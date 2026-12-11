@@ -71,5 +71,14 @@ const archiveView = new DataView(archiveBytes.buffer);
 assert.equal(archiveView.getUint32(0, true), 0x04034b50, 'ZIP local-file header is invalid.');
 assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 'ZIP end record is invalid.');
 
+const pwaContext = vm.createContext({
+  safeSlug: value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game'
+});
+vm.runInContext(extract(tools, 'function createServiceWorkerSource(', 'async function generatePWA()') + '\nthis.createServiceWorkerSource = createServiceWorkerSource;', pwaContext);
+const workerSource = pwaContext.createServiceWorkerSource('Validation Game', ['./', './index.html']);
+new vm.Script(workerSource, { filename: 'service-worker.js' });
+assert.match(workerSource, /CACHE_PREFIX/);
+assert.match(workerSource, /offline\.html/);
+
 console.log('Moonlight Game Studio validation passed.');
 console.log('Checked core/tool JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');
