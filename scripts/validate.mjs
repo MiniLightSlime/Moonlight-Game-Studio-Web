@@ -109,6 +109,10 @@ assert.match(html, /MAX_WORKSPACE_IMPORT_BYTES=48\*1024\*1024/, 'Ordinary file i
 assert.match(html, /safeWorkspacePath\(rawPath\)/, 'Ordinary file imports must reject unsafe or case-conflicting paths.');
 assert.match(html, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout must use cached line metrics rather than rescanning the full file.');
 assert.match(html, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
+assert.match(html, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
+assert.match(html, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
+assert.match(tools, /caseConflicts = generatedPaths\.map/, 'PWA file generation must avoid case-insensitive filename collisions.');
+assert.match(tools, /toLocaleLowerCase\('en-US'\)/, 'Generated paths must be unique on case-insensitive file systems.');
 
 function extract(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -162,6 +166,9 @@ assert.equal(safeContext.safeProjectPath('CON.txt'), null, 'Windows reserved dev
 assert.equal(safeContext.safeProjectPath('assets/bad:name.png'), null, 'Windows-invalid path characters must be rejected.');
 assert.equal(safeContext.safeProjectPath('assets/trailing./file.png'), null, 'Windows trailing dots must be rejected.');
 assert.equal(safeContext.safeProjectPath('assets/trailing /file.png'), null, 'Windows trailing spaces must be rejected.');
+const uniquePathContext = vm.createContext({ allFiles: () => [{ path: 'Assets/player.png' }] });
+vm.runInContext(extract(tools, 'function uniqueProjectPath(', 'function addOrUpdateTextFile(') + '\nthis.uniqueProjectPath = uniqueProjectPath;', uniquePathContext);
+assert.equal(uniquePathContext.uniqueProjectPath('assets/player.png'), 'assets/player-2.png', 'Generated paths must avoid case-insensitive collisions.');
 const workspacePathContext = vm.createContext({});
 vm.runInContext(extract(inlineScripts[0][1], 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
 assert.equal(workspacePathContext.safeWorkspacePath('assets/player.png'), 'assets/player.png');
