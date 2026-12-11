@@ -97,7 +97,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Frame-time, memory, draw-call, and asset-size inspection.
 - [ ] Touch and gamepad input simulator.
 - [ ] Automated test scenes and repeatable regression checks.
-- [x] GitHub Actions validation for JavaScript syntax, tool interface IDs, templates, snippets, project-path safety, and ZIP structure.
+- [x] GitHub Actions validation for JavaScript syntax, tool interface IDs, templates, snippets, project-path safety, ZIP structure, and generated PWA worker syntax.
 - [ ] Runtime pause, step, variable watch, and event tracing.
 
 ## 8. Export and publishing
