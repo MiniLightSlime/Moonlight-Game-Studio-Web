@@ -4,6 +4,8 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.1.1] - 2026-12-11
+
 ### Added
 - Start the pixel-art editor with a 16 × 16 canvas that automatically fits the available screen space, with a one-click Fit control.
 - Add a dedicated pixel-art sprite editor with pencil, eraser, flood fill, eyedropper, line and rectangle tools, palette, mirror drawing, undo/redo, canvas transforms, and transparent PNG export.
