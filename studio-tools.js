@@ -5,13 +5,9 @@
   const $ = id => document.getElementById(id);
   const PROJECT_KEY = 'moonlight-game-studio-project-meta-v1';
   const project = { name: 'Untitled Game', width: 1280, height: 720, startFile: 'index.html', template: 'blank' };
-  const scene = { width: 1280, height: 720, background: '#101827', objects: [] };
-  let selectedSceneId = null;
-  let sceneDrag = null;
   let selectedAssetId = null;
   let selectedSnippetId = null;
   let diagnostics = [];
-  const imageCache = new Map();
   const ext = name => (String(name).split('.').pop() || '').toLowerCase();
   const allFiles = () => core.getFiles();
   const assets = () => allFiles().filter(file => file.binary || /\.svg$/i.test(file.name));
@@ -186,7 +182,7 @@
     if (!clean.length) throw new Error('The project file does not contain any usable files.');
     if (allFiles().length && !confirm('Replace the current project? Files and unsaved edits in this workspace will be removed.')) return;
     await core.clearFiles();
-    selectedAssetId = null; imageCache.clear();
+    selectedAssetId = null;
     for (const item of clean) {
       if (item.binary) {
         core.addFile(item.name, '', { path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize, quiet: true });
@@ -379,7 +375,7 @@
     const template = $('projectTemplate').value;
     if (allFiles().length && !confirm('Create a new project and replace the current workspace?')) return;
     await core.clearFiles();
-    selectedAssetId = null; imageCache.clear();
+    selectedAssetId = null;
     Object.assign(project, { name, width, height, template, startFile: 'index.html' });
     makeTemplateFiles(template, name).forEach(file => core.addFile(file.name, file.content, { path: file.path, quiet: true }));
     const start = allFiles().find(file => file.path === 'index.html');
@@ -892,341 +888,6 @@
     core.showToast('Inserted ' + item.title);
     hide('snippetsModal');
   }
-  const MAX_SCENE_OBJECTS = 500;
-  function normalizeSceneObjects(items) {
-    const seenIds = new Set();
-    const allowedTypes = new Set(['rect', 'circle', 'text', 'image', 'tilemap']);
-    const bounded = (value, fallback, minimum, maximum) => {
-      const number = Number(value);
-      return Number.isFinite(number) ? Math.max(minimum, Math.min(maximum, number)) : fallback;
-    };
-    return items.slice(0, MAX_SCENE_OBJECTS).map((item, index) => {
-      if (!item || typeof item !== 'object' || !allowedTypes.has(item.type)) return null;
-      let id = typeof item.id === 'string' ? item.id.slice(0, 100) : '';
-      if (!id || seenIds.has(id)) id = 'scene-' + index + '-' + Math.random().toString(36).slice(2);
-      seenIds.add(id);
-      const type = item.type;
-      const color = /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : (type === 'text' ? '#f2f6ff' : '#3679a8');
-      const object = {
-        id,
-        type,
-        name: typeof item.name === 'string' ? item.name.slice(0, 80) : type + ' ' + (index + 1),
-        x: bounded(item.x, 80, -3840, 3840),
-        y: bounded(item.y, 80, -2160, 2160),
-        w: bounded(item.w, type === 'text' ? 240 : 150, 1, 3840),
-        h: bounded(item.h, type === 'text' ? 44 : 100, 1, 2160),
-        color,
-        text: typeof item.text === 'string' ? item.text.slice(0, 4000) : '',
-        fontSize: bounded(item.fontSize, 28, 1, 256),
-        assetPath: safeProjectPath(item.assetPath) || ''
-      };
-      if (type === 'tilemap') {
-        object.columns = Math.round(bounded(item.columns, 16, 1, 64));
-        object.rows = Math.round(bounded(item.rows, 8, 1, 64));
-        object.cellSize = Math.round(bounded(item.cellSize, 32, 8, 128));
-        const sourceTiles = Array.isArray(item.tiles) ? item.tiles : [];
-        object.tiles = Array.from({ length: object.columns * object.rows }, (_, tile) => sourceTiles[tile] ? 1 : 0);
-        object.w = object.columns * object.cellSize;
-        object.h = object.rows * object.cellSize;
-      }
-      return object;
-    }).filter(Boolean);
-  }
-  function openSceneDesigner() {
-    const saved = allFiles().find(file => !file.binary && file.path === 'scene.json');
-    if (saved) {
-      try {
-        if (saved.content.length > 4 * 1024 * 1024) throw new Error('The saved scene exceeds the 4 MB editor safety limit.');
-        const parsed = JSON.parse(saved.content);
-        if (parsed && Array.isArray(parsed.objects)) {
-          scene.width = Math.max(320, Math.min(3840, Number(parsed.width) || 960));
-          scene.height = Math.max(240, Math.min(2160, Number(parsed.height) || 540));
-          scene.background = /^#[0-9a-f]{6}$/i.test(parsed.background) ? parsed.background : '#101827';
-          scene.objects = normalizeSceneObjects(parsed.objects);
-          if (parsed.objects.length > MAX_SCENE_OBJECTS) core.showToast('This scene was limited to ' + MAX_SCENE_OBJECTS + ' objects to keep editing responsive.', true);
-        }
-      } catch { core.showToast('The saved scene file could not be read.', true); }
-    } else {
-      scene.width = project.width; scene.height = project.height; scene.background = '#101827'; scene.objects = [];
-    }
-    $('sceneWidth').value = scene.width;
-    $('sceneHeight').value = scene.height;
-    $('sceneBackground').value = scene.background;
-    selectedSceneId = scene.objects[0]?.id || null;
-    renderScene();
-    show('sceneModal');
-  }
-  function selectedSceneObject() { return scene.objects.find(item => item.id === selectedSceneId) || null; }
-  function addSceneObject(type) {
-    if (scene.objects.length >= MAX_SCENE_OBJECTS) { core.showToast('A scene can contain up to ' + MAX_SCENE_OBJECTS + ' objects.', true); return; }
-    const count = scene.objects.filter(item => item.type === type).length + 1;
-    const object = {
-      id: window.crypto?.randomUUID?.() || 'scene-' + Date.now() + '-' + Math.random().toString(36).slice(2),
-      type,
-      name: (type === 'rect' ? 'Rectangle ' : type === 'circle' ? 'Circle ' : type === 'text' ? 'Text ' : 'Image ') + count,
-      x: 100 + (count - 1) * 24,
-      y: 90 + (count - 1) * 20,
-      w: type === 'circle' ? 90 : type === 'text' ? 240 : 150,
-      h: type === 'circle' ? 90 : type === 'text' ? 44 : 100,
-      color: type === 'text' ? '#f2f6ff' : type === 'circle' ? '#66b9ee' : '#3679a8',
-      text: type === 'text' ? 'Your text' : '',
-      fontSize: 28,
-      assetPath: ''
-    };
-    if (type === 'image') {
-      const image = assets().find(file => classifyAsset(file) === 'image');
-      if (!image) { hide('sceneModal'); core.showToast('Import an image before adding a sprite.', true); openAssetBrowser(); return; }
-      object.assetPath = image.path;
-    }
-    scene.objects.push(object);
-    selectedSceneId = object.id;
-    renderScene();
-  }
-  function addTilemapObject() {
-    if (scene.objects.length >= MAX_SCENE_OBJECTS) { core.showToast('A scene can contain up to ' + MAX_SCENE_OBJECTS + ' objects.', true); return; }
-    const columns = 16, rows = 8, cellSize = 32;
-    const object = {
-      id: window.crypto?.randomUUID?.() || 'scene-tilemap-' + Date.now(),
-      type: 'tilemap',
-      name: 'Tilemap ' + (scene.objects.filter(item => item.type === 'tilemap').length + 1),
-      x: 80, y: 80, columns, rows, cellSize,
-      w: columns * cellSize, h: rows * cellSize,
-      color: '#4b91b6',
-      tiles: new Array(columns * rows).fill(0)
-    };
-    scene.objects.push(object); selectedSceneId = object.id; renderScene();
-  }
-  function renderSceneLayers() {
-    const list = $('sceneLayers');
-    list.replaceChildren();
-    [...scene.objects].reverse().forEach(object => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'scene-layer' + (object.id === selectedSceneId ? ' selected' : '');
-      button.textContent = (object.type === 'rect' ? '▰ ' : object.type === 'circle' ? '● ' : object.type === 'image' ? '▧ ' : object.type === 'tilemap' ? '▦ ' : 'T ') + object.name;
-      button.addEventListener('click', () => { selectedSceneId = object.id; renderScene(); });
-      list.append(button);
-    });
-    if (!scene.objects.length) {
-      const empty = document.createElement('span'); empty.className = 'muted-copy'; empty.textContent = 'No objects yet. Add a shape or text.'; list.append(empty);
-    }
-  }
-  function renderSceneInspector() {
-    const panel = $('sceneInspector');
-    panel.replaceChildren();
-    const object = selectedSceneObject();
-    if (!object) {
-      const hint = document.createElement('span'); hint.className = 'muted-copy'; hint.textContent = 'Select an object to edit its properties.'; panel.append(hint); return;
-    }
-    const addField = (label, key, type, value) => {
-      const wrapper = document.createElement('label'); wrapper.textContent = label;
-      const input = document.createElement(type === 'textarea' ? 'textarea' : 'input');
-      if (type !== 'textarea') input.type = type;
-      input.value = value ?? '';
-      input.addEventListener('input', () => {
-        if (type === 'number') object[key] = key === 'fontSize' ? Math.max(1, Math.min(256, Number(input.value) || 1)) : Number(input.value) || 0;
-        else object[key] = key === 'name' ? input.value.slice(0, 80) : key === 'text' ? input.value.slice(0, 4000) : input.value;
-        drawSceneCanvas();
-      });
-      wrapper.append(input); panel.append(wrapper);
-    };
-    addField('Name', 'name', 'text', object.name);
-    panel.insertAdjacentHTML('beforeend', '<div class="field-pair"></div>');
-    const pair = panel.lastElementChild;
-    (object.type === 'tilemap' ? ['x', 'y'] : ['x', 'y', 'w', 'h']).forEach(key => {
-      const label = document.createElement('label'); label.textContent = key.toUpperCase();
-      const input = document.createElement('input'); input.type = 'number'; input.min = key === 'w' || key === 'h' ? '1' : '-3840'; input.max = key === 'w' ? '3840' : key === 'h' ? '2160' : '3840'; input.value = Math.round(Number(object[key]) || 0);
-      input.addEventListener('input', () => { const value = Number(input.value) || 0; object[key] = key === 'w' || key === 'h' ? Math.max(1, value) : Math.max(-3840, Math.min(3840, value)); drawSceneCanvas(); });
-      label.append(input); pair.append(label);
-    });
-    if (object.type !== 'image') addField('Color', 'color', 'color', object.color || '#ffffff');
-    if (object.type === 'text') {
-      addField('Text', 'text', 'textarea', object.text || '');
-      addField('Font size', 'fontSize', 'number', object.fontSize || 28);
-    }
-    if (object.type === 'tilemap') {
-      const addTileSetting = (labelText, key, minimum, maximum) => {
-        const label = document.createElement('label'); label.textContent = labelText;
-        const input = document.createElement('input'); input.type = 'number'; input.min = minimum; input.max = maximum; input.value = object[key];
-        input.addEventListener('change', () => {
-          const oldColumns = object.columns, oldRows = object.rows, oldTiles = object.tiles || [];
-          object[key] = Math.max(minimum, Math.min(maximum, Number(input.value) || minimum));
-          const next = new Array(object.columns * object.rows).fill(0);
-          for (let row = 0; row < Math.min(oldRows, object.rows); row++) {
-            for (let column = 0; column < Math.min(oldColumns, object.columns); column++) next[row * object.columns + column] = oldTiles[row * oldColumns + column] || 0;
-          }
-          object.tiles = next; object.w = object.columns * object.cellSize; object.h = object.rows * object.cellSize; renderScene();
-        });
-        label.append(input); panel.append(label);
-      };
-      addTileSetting('Cell size', 'cellSize', 8, 128);
-      addTileSetting('Columns', 'columns', 1, 64);
-      addTileSetting('Rows', 'rows', 1, 64);
-    }
-    if (object.type === 'image') {
-      const label = document.createElement('label'); label.textContent = 'Image asset';
-      const select = document.createElement('select');
-      assets().filter(file => classifyAsset(file) === 'image').forEach(file => {
-        const option = document.createElement('option'); option.value = file.path; option.textContent = file.path; select.append(option);
-      });
-      select.value = object.assetPath || '';
-      select.addEventListener('change', () => { object.assetPath = select.value; drawSceneCanvas(); });
-      label.append(select); panel.append(label);
-    }
-  }
-  function drawSceneCanvas() {
-    const canvas = $('sceneCanvas');
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = scene.background; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.strokeStyle = '#ffffff12'; ctx.lineWidth = 1;
-    for (let x = 0; x <= canvas.width; x += 32) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, canvas.height); ctx.stroke(); }
-    for (let y = 0; y <= canvas.height; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(canvas.width, y + .5); ctx.stroke(); }
-    scene.objects.forEach(object => {
-      const x = Number(object.x) || 0, y = Number(object.y) || 0, w = Number(object.w) || 0, h = Number(object.h) || 0;
-      if (object.type === 'rect') { ctx.fillStyle = object.color || '#3679a8'; ctx.fillRect(x, y, w, h); }
-      else if (object.type === 'circle') { ctx.fillStyle = object.color || '#66b9ee'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2); ctx.fill(); }
-      else if (object.type === 'text') { ctx.fillStyle = object.color || '#f2f6ff'; ctx.font = '600 ' + (Number(object.fontSize) || 28) + 'px system-ui'; ctx.textBaseline = 'top'; ctx.fillText(object.text || 'Text', x, y, Math.max(w, 20)); }
-      else if (object.type === 'tilemap') {
-        const cell = Number(object.cellSize) || 32, columns = Number(object.columns) || 1, rows = Number(object.rows) || 1;
-        ctx.strokeStyle = '#d5edff45'; ctx.lineWidth = 1;
-        for (let row = 0; row < rows; row++) {
-          for (let column = 0; column < columns; column++) {
-            const index = row * columns + column;
-            if (object.tiles?.[index]) { ctx.fillStyle = object.color || '#4b91b6'; ctx.fillRect(x + column * cell, y + row * cell, cell, cell); }
-            ctx.strokeRect(x + column * cell + .5, y + row * cell + .5, cell, cell);
-          }
-        }
-      }
-      else if (object.type === 'image') {
-        const file = allFiles().find(item => item.path === object.assetPath);
-        const source = assetSource(file);
-        if (source) {
-          const cacheKey = file.id + ':' + object.assetPath;
-          let image = imageCache.get(cacheKey);
-          if (!image) {
-            image = new Image(); image.onload = drawSceneCanvas; image.src = source; imageCache.set(cacheKey, image);
-          }
-          if (image.complete && image.naturalWidth) ctx.drawImage(image, x, y, w, h);
-          else { ctx.fillStyle = '#27445c'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#c9e4f8'; ctx.fillText('Loading image', x + 8, y + 8); }
-        }
-      }
-      if (object.id === selectedSceneId) {
-        ctx.save(); ctx.strokeStyle = '#a9e1ff'; ctx.lineWidth = 2; ctx.setLineDash([7, 4]);
-        ctx.strokeRect(x - 3, y - 3, w + 6, h + 6); ctx.restore();
-      }
-    });
-    ctx.restore();
-  }
-  function renderScene() {
-    const canvas = $('sceneCanvas');
-    canvas.width = scene.width; canvas.height = scene.height;
-    $('sceneWidth').value = scene.width; $('sceneHeight').value = scene.height; $('sceneBackground').value = scene.background;
-    renderSceneLayers(); renderSceneInspector(); drawSceneCanvas();
-  }
-  function sceneHit(object, x, y) {
-    const ox = Number(object.x) || 0, oy = Number(object.y) || 0, w = Number(object.w) || 0, h = Number(object.h) || 0;
-    if (object.type === 'circle') {
-      const dx = (x - (ox + w / 2)) / Math.max(1, w / 2);
-      const dy = (y - (oy + h / 2)) / Math.max(1, h / 2);
-      return dx * dx + dy * dy <= 1;
-    }
-    return x >= ox && x <= ox + w && y >= oy && y <= oy + h;
-  }
-  function setupSceneCanvas() {
-    const canvas = $('sceneCanvas');
-    canvas.addEventListener('pointerdown', event => {
-      const bounds = canvas.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
-      const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
-      const hit = [...scene.objects].reverse().find(object => sceneHit(object, x, y));
-      selectedSceneId = hit?.id || null;
-      if (hit?.type === 'tilemap') {
-        const cell = Number(hit.cellSize) || 32;
-        const column = Math.floor((x - hit.x) / cell), row = Math.floor((y - hit.y) / cell);
-        const index = row * hit.columns + column;
-        if (column >= 0 && column < hit.columns && row >= 0 && row < hit.rows) {
-          if (!Array.isArray(hit.tiles) || hit.tiles.length !== hit.columns * hit.rows) hit.tiles = Array.from({ length: hit.columns * hit.rows }, (_, index) => hit.tiles?.[index] ? 1 : 0);
-          hit.tiles[index] = hit.tiles[index] ? 0 : 1;
-          sceneDrag = { id: hit.id, paint: hit.tiles[index], lastIndex: index };
-          canvas.setPointerCapture(event.pointerId);
-        } else sceneDrag = null;
-      } else {
-        sceneDrag = hit ? { id: hit.id, dx: x - hit.x, dy: y - hit.y } : null;
-        if (sceneDrag) canvas.setPointerCapture(event.pointerId);
-      }
-      renderScene();
-    });
-    canvas.addEventListener('pointermove', event => {
-      if (!sceneDrag) return;
-      const bounds = canvas.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
-      const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
-      const object = selectedSceneObject();
-      if (!object) return;
-      if (object.type === 'tilemap' && Object.prototype.hasOwnProperty.call(sceneDrag, 'paint')) {
-        const cell = Number(object.cellSize) || 32;
-        const column = Math.floor((x - object.x) / cell), row = Math.floor((y - object.y) / cell);
-        const index = row * object.columns + column;
-        if (column >= 0 && column < object.columns && row >= 0 && row < object.rows && index !== sceneDrag.lastIndex) {
-          object.tiles[index] = sceneDrag.paint; sceneDrag.lastIndex = index; drawSceneCanvas();
-        }
-        return;
-      }
-      object.x = Math.round(x - sceneDrag.dx); object.y = Math.round(y - sceneDrag.dy);
-      renderSceneLayers(); renderSceneInspector(); drawSceneCanvas();
-    });
-    const stop = () => { sceneDrag = null; };
-    canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
-  }
-  function saveScene() {
-    const content = JSON.stringify(scene, null, 2);
-    let file = allFiles().find(item => !item.binary && item.path === 'scene.json');
-    if (file) { file.content = content; file.savedContent = content; }
-    else file = core.addFile('scene.json', content, { path: 'scene.json', quiet: true });
-    core.syncExternalChanges();
-    core.showToast('Scene saved to scene.json');
-  }
-  function generateSceneHTML() {
-    const data = JSON.stringify(scene).replace(/</g, '\\u003c');
-    const embeddedAssets = {};
-    scene.objects.filter(object => object.type === 'image').forEach(object => {
-      const file = allFiles().find(item => item.path === object.assetPath);
-      const source = assetSource(file);
-      if (source) embeddedAssets[object.assetPath] = source;
-    });
-    const images = JSON.stringify(embeddedAssets).replace(/</g, '\\u003c');
-    const html = [
-      '<!doctype html>',
-      '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escapeHTML(project.name) + ' - Scene</title>',
-      '<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1420;color:#eaf2ff;font-family:system-ui,sans-serif}main{width:min(100%,960px);padding:12px}canvas{display:block;width:100%;height:auto;background:#101827;border:1px solid #48627b;border-radius:8px}</style></head>',
-      '<body><main><canvas id="scene" width="' + scene.width + '" height="' + scene.height + '" aria-label="Game scene"></canvas></main>',
-      '<script>',
-      'const sceneData = ' + data + ';',
-      'const assets = ' + images + ';',
-      'const canvas = document.querySelector("#scene"); const ctx = canvas.getContext("2d"); const loaded = new Map();',
-      'function draw() {',
-      '  ctx.fillStyle = sceneData.background; ctx.fillRect(0, 0, canvas.width, canvas.height);',
-      '  for (const item of sceneData.objects) {',
-      '    const x = item.x || 0, y = item.y || 0, w = item.w || 0, h = item.h || 0;',
-      '    if (item.type === "rect") { ctx.fillStyle = item.color; ctx.fillRect(x, y, w, h); }',
-      '    else if (item.type === "circle") { ctx.fillStyle = item.color; ctx.beginPath(); ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2); ctx.fill(); }',
-      '    else if (item.type === "text") { ctx.fillStyle = item.color; ctx.font = "600 " + (item.fontSize || 28) + "px system-ui"; ctx.textBaseline = "top"; ctx.fillText(item.text || "Text", x, y, w); }',
-      '    else if (item.type === "tilemap") { const cell = item.cellSize || 32; ctx.strokeStyle = "#d5edff45"; for (let row = 0; row < item.rows; row++) for (let column = 0; column < item.columns; column++) { const index = row * item.columns + column; if (item.tiles && item.tiles[index]) { ctx.fillStyle = item.color; ctx.fillRect(x + column * cell, y + row * cell, cell, cell); } ctx.strokeRect(x + column * cell + .5, y + row * cell + .5, cell, cell); } }',
-      '    else if (item.type === "image" && assets[item.assetPath]) { let image = loaded.get(item.assetPath); if (!image) { image = new Image(); image.onload = draw; image.src = assets[item.assetPath]; loaded.set(item.assetPath, image); } if (image.complete && image.naturalWidth) ctx.drawImage(image, x, y, w, h); }',
-      '  }',
-      '}',
-      'draw();',
-      '</script></body></html>'
-    ].join('\n');
-    let file = allFiles().find(item => !item.binary && item.path === 'scene-preview.html');
-    if (file) { file.content = html; file.savedContent = html; }
-    else file = core.addFile('scene-preview.html', html, { path: 'scene-preview.html', quiet: true });
-    core.syncExternalChanges();
-    core.activate(file.id);
-    hide('sceneModal');
-    core.showToast('Generated editable scene-preview.html');
-  }
   function uniqueProjectPath(requested) {
     const existing = new Set(allFiles().map(file => file.path));
     if (!existing.has(requested)) return requested;
@@ -1429,27 +1090,6 @@
     $('assetInput').addEventListener('change', async event => { await core.readInputs([...event.target.files]); event.target.value = ''; selectedAssetId = null; renderAssetBrowser(); updateProjectUI(); });
     $('assetSearch').addEventListener('input', renderAssetBrowser);
     $('assetFilter').addEventListener('change', renderAssetBrowser);
-    $('sceneAddRect').addEventListener('click', () => addSceneObject('rect'));
-    $('sceneAddCircle').addEventListener('click', () => addSceneObject('circle'));
-    $('sceneAddText').addEventListener('click', () => addSceneObject('text'));
-    $('sceneAddImage').addEventListener('click', () => addSceneObject('image'));
-    $('sceneAddTilemap').addEventListener('click', addTilemapObject);
-    $('sceneDuplicate').addEventListener('click', () => {
-      const current = selectedSceneObject(); if (!current) return;
-      if (scene.objects.length >= MAX_SCENE_OBJECTS) { core.showToast('A scene can contain up to ' + MAX_SCENE_OBJECTS + ' objects.', true); return; }
-      const copy = Object.assign({}, current, { id: window.crypto?.randomUUID?.() || 'scene-' + Date.now(), name: current.name + ' copy', x: current.x + 20, y: current.y + 20 });
-      if (Array.isArray(current.tiles)) copy.tiles = current.tiles.slice();
-      scene.objects.push(copy); selectedSceneId = copy.id; renderScene();
-    });
-    $('sceneDelete').addEventListener('click', () => {
-      const index = scene.objects.findIndex(item => item.id === selectedSceneId); if (index < 0) return;
-      scene.objects.splice(index, 1); selectedSceneId = scene.objects[Math.max(0, index - 1)]?.id || null; renderScene();
-    });
-    $('sceneSave').addEventListener('click', saveScene);
-    $('sceneGenerate').addEventListener('click', generateSceneHTML);
-    $('sceneWidth').addEventListener('change', () => { scene.width = Math.max(320, Math.min(3840, Number($('sceneWidth').value) || 960)); renderScene(); });
-    $('sceneHeight').addEventListener('change', () => { scene.height = Math.max(240, Math.min(2160, Number($('sceneHeight').value) || 540)); renderScene(); });
-    $('sceneBackground').addEventListener('input', () => { scene.background = $('sceneBackground').value; drawSceneCanvas(); });
     $('diagnosticsRefresh').addEventListener('click', runDiagnostics);
     $('insertSnippetBtn').addEventListener('click', insertSelectedSnippet);
     $('snippetSearch').addEventListener('input', renderSnippets);
@@ -1461,7 +1101,6 @@
       const tool = button.dataset.openTool;
       if (tool === 'assets') openAssetBrowser();
       else if (tool === 'sprites') window.MoonlightPixelEditor?.open();
-      else if (tool === 'scene') openSceneDesigner();
       else if (tool === 'diagnostics') openDiagnostics();
       else if (tool === 'snippets') openSnippets();
       else if (tool === 'build') openBuildTools();
@@ -1498,7 +1137,6 @@
         else await $('viewbox').requestFullscreen();
       } catch { core.showToast('Fullscreen preview is not available in this browser.', true); }
     });
-    setupSceneCanvas();
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         const open = [...document.querySelectorAll('.studio-modal.open')].pop();
@@ -1508,8 +1146,6 @@
       if (mod && event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveProject(); }
       else if (mod && event.shiftKey && event.key.toLowerCase() === 'e') { event.preventDefault(); exportZip(); }
       else if (mod && event.shiftKey && event.key.toLowerCase() === 'a') { event.preventDefault(); openAssetBrowser(); }
-      else if (mod && event.shiftKey && event.key.toLowerCase() === 'l') { event.preventDefault(); openSceneDesigner(); }
-      else if (event.key === 'Delete' && $('sceneModal').classList.contains('open') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) $('sceneDelete').click();
     });
     applyViewport();
   }
