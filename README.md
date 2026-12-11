@@ -39,7 +39,7 @@ See [docs/FEATURES.md](docs/FEATURES.md) for a feature guide, [ROADMAP.md](ROADM
 
 ## Run it
 
-Open `index.html` in a modern browser. Keep `studio-tools.js` and `studio-tools.css` beside it. There is no package installation, build command, required account, or external runtime dependency.
+Open `index.html` in a modern browser. Keep `studio-tools.js` and `studio-tools.css` beside it. There is no package installation, build command, required account, or external runtime dependency. A GitHub Actions check validates the editor scripts, tool interfaces, templates, snippets, project-path safety, and ZIP structure on pushes and pull requests.
 
 Most editing works from a local file. PWA service workers require a secure context, such as HTTPS or localhost.
 
