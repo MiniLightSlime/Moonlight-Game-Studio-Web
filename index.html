@@ -2571,36 +2571,15 @@
   }
   async function saveAssets(assets){
     if(!Array.isArray(assets)||!assets.length)return;
-    const backups=new Map();
-    for(const asset of assets){
-      const key=ASSET_FALLBACK_PREFIX+encodeURIComponent(asset.path);
-      try{backups.set(key,localStorage.getItem(key));}catch{backups.set(key,null);}
-    }
-    try{
-      const db=await openAssetDB();
-      await new Promise((resolve,reject)=>{
-        const tx=db.transaction(ASSET_STORE,'readwrite');
-        const store=tx.objectStore(ASSET_STORE);
-        for(const asset of assets)store.put(asset);
-        tx.oncomplete=resolve;
-        tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
-        tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
-      });
-      for(const asset of assets){try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(asset.path));}catch{}}
-      return;
-    }catch(indexedError){
-      try{
-        for(const asset of assets){
-          if(typeof asset.imageData!=='string'||asset.imageData.length>ASSET_FALLBACK_LIMIT)throw indexedError;
-          localStorage.setItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(asset.path),JSON.stringify(asset));
-        }
-      }catch(fallbackError){
-        for(const [key,value] of backups){
-          try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}
-        }
-        throw new Error('The browser could not store every imported asset. The current project was not replaced. '+(fallbackError?.message||'Storage is full.'));
-      }
-    }
+    const db=await openAssetDB();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(ASSET_STORE,'readwrite');
+      const store=tx.objectStore(ASSET_STORE);
+      for(const asset of assets)store.put(asset);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
+      tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
+    });
   }
   async function readAsset(path){
     try{
@@ -3197,6 +3176,13 @@
     }
     return bytes;
   }
+  function safeWorkspacePath(value){
+    const normalized=String(value||'').normalize('NFC').replace(/\\/g,'/');
+    if(!normalized||normalized.startsWith('/')||/^[a-z]:/i.test(normalized)||normalized.length>240||normalized.includes(String.fromCharCode(0)))return null;
+    const parts=normalized.split('/').filter(part=>part&&part!=='.');
+    if(!parts.length||parts.some(part=>part==='..'||/[<>:"|?*\\x00-\\x1f]/.test(part)||/[. ]$/.test(part)||/^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\\..*)?$/i.test(part)))return null;
+    return parts.join('/');
+  }
   async function readInputs(inputFiles){
     const selectedBytes=inputFiles.reduce((sum,file)=>sum+(Number(file.size)||0),0);
     const existingBytes=files.reduce((sum,file)=>sum+(file.binary?(Number(file.byteSize)||0):utf8ByteLength(file.content||'')),0);
@@ -3208,7 +3194,10 @@
     for(const file of inputFiles){
       if(file.size>MAX_IMPORT_FILE_BYTES){skipped++;showToast('Skipped '+file.name+': larger than 15 MB',true);continue;}
       try{
-        const path=file.webkitRelativePath||file.name,old=files.find(x=>x.path===path);
+        const rawPath=file.webkitRelativePath||file.name,path=safeWorkspacePath(rawPath);
+        if(!path)throw new Error('This file has an unsafe or unsupported path: '+rawPath);
+        const old=files.find(x=>x.path.toLocaleLowerCase('en-US')===path.toLocaleLowerCase('en-US'));
+        if(old&&old.path!==path)throw new Error('This file conflicts with an existing path on case-insensitive file systems: '+path);
         if(old&&(!old.binary&&old.content!==old.savedContent)&&!confirm('Replace unsaved changes in '+old.name+'?')){skipped++;continue;}
         let staged;
         if(BINARY_ASSETS.test(file.name)){
