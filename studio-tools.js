@@ -1310,13 +1310,20 @@
     addOrUpdateTextFile('offline.html', offline);
     addOrUpdateTextFile('service-worker.js', worker);
     let page = startFile.content;
-    if (!/rel\s*=\s*['"]manifest['"]/i.test(page)) {
-      const linkTag = '<link rel="manifest" href="' + '../'.repeat(Math.max(0, startPath.split('/').length - 1)) + 'manifest.webmanifest">';
-      if (/<\/head>/i.test(page)) page = page.replace(/<\/head>/i, linkTag + '\n</head>');
-      else page = linkTag + '\n' + page;
+    const prefix = '../'.repeat(Math.max(0, startPath.split('/').length - 1));
+    const linkTag = '<link rel="manifest" href="' + prefix + 'manifest.webmanifest">';
+    if (/<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])[^>]*>/i.test(page)) {
+      page = page.replace(/<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])[^>]*>/i, linkTag);
+    } else if (/<\/head>/i.test(page)) {
+      page = page.replace(/<\/head>/i, linkTag + '\n</head>');
+    } else {
+      page = linkTag + '\n' + page;
     }
-    if (!/name\s*=\s*['"]theme-color['"]/i.test(page)) {
-      page = page.replace(/<head\b[^>]*>/i, match => match + '\n<meta name="theme-color" content="#155a96">');
+    const themeTag = '<meta name="theme-color" content="#155a96">';
+    if (/<meta\b(?=[^>]*name\s*=\s*['"]theme-color['"])[^>]*>/i.test(page)) {
+      page = page.replace(/<meta\b(?=[^>]*name\s*=\s*['"]theme-color['"])[^>]*>/i, themeTag);
+    } else {
+      page = page.replace(/<head\b[^>]*>/i, match => match + '\n' + themeTag);
     }
     if (!page.includes('navigator.serviceWorker.register')) {
       const prefix = '../'.repeat(Math.max(0, startPath.split('/').length - 1));
