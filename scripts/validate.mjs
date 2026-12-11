@@ -69,7 +69,7 @@ assert.equal(fitContext.calculateFitZoom(300, 200, 256, 128), 1, 'Large sprites 
 assert.equal(fitContext.calculateFitZoom(0, 200, 16, 16), 1, 'A hidden workspace should use a safe fallback scale.');
 
 const checkerboardContext = vm.createContext({ Math });
-vm.runInContext(extract(spriteEditor, 'function checkerboardMetrics(', 'function updateCanvasDisplay()') + '\\nthis.checkerboardMetrics = checkerboardMetrics;', checkerboardContext);
+vm.runInContext(extract(spriteEditor, 'function checkerboardMetrics(', 'function updateCanvasDisplay()') + '\nthis.checkerboardMetrics = checkerboardMetrics;', checkerboardContext);
 assert.equal(checkerboardContext.checkerboardMetrics(1).squareSize, 4, 'At 1× zoom, one checkerboard square should span four sprite pixels.');
 assert.equal(checkerboardContext.checkerboardMetrics(1).patternSize, 8);
 assert.equal(checkerboardContext.checkerboardMetrics(12).squareSize, 48, 'At 12× zoom, one checkerboard square should still span four sprite pixels.');
