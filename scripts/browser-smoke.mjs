@@ -36,12 +36,21 @@ await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen))
 const address = server.address();
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const pageErrors = [];
+const pageErrors = [], consoleErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+async function waitForStudio() {
+  try {
+    await page.waitForFunction(() => Boolean(window.MoonlightStudio?.ready), null, { timeout: 10000 });
+    await page.evaluate(() => window.MoonlightStudio.ready);
+  } catch (error) {
+    throw new Error('Studio did not initialize. Page errors: ' + pageErrors.join(' | ') + '. Console errors: ' + consoleErrors.join(' | ') + '. ' + error.message);
+  }
+}
 
 try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
-  await page.evaluate(() => window.MoonlightStudio.ready);
+  await waitForStudio();
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   for (const label of ['Open project manager', 'Open local files', 'Load a folder and its related web files', 'Save a numbered copy']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
@@ -145,7 +154,7 @@ try {
   assert.equal(await preview.locator('#powerUpgrade span').textContent(), 'Cost: 42');
   await page.waitForTimeout(300);
   await page.reload();
-  await page.evaluate(() => window.MoonlightStudio.ready);
+  await waitForStudio();
   await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'index.html');
   const restoredPrice = page.frameLocator('#preview').locator('#powerUpgrade span');
   await restoredPrice.waitFor();
