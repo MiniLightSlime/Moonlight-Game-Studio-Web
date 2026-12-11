@@ -2188,18 +2188,17 @@
   <header class="topbar">
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.1.1</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
-    <button class="btn" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
-    <div class="topbar-tools" role="toolbar" aria-label="Studio tools">
-      <button class="btn topbar-tool" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Asset browser">▧ <span class="text-wide">Assets</span></button>
-      <button class="btn topbar-tool" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Pixel sprite editor">▦ <span class="text-wide">Sprite</span></button>
-      <button class="btn topbar-tool" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Project checks">⌁ <span class="text-wide">Checks</span></button>
-      <button class="btn topbar-tool" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Game code snippets">{ } <span class="text-wide">Snippets</span></button>
-      <button class="btn topbar-tool" type="button" data-open-tool="build" aria-label="Open build and export" title="Build and export">⇧ <span class="text-wide">Build</span></button>
+    <div class="topbar-actions" role="toolbar" aria-label="Main studio actions">
+      <button class="btn topbar-action" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
+      <button class="btn topbar-action" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Asset browser">▧ <span class="text-wide">Assets</span></button>
+      <button class="btn topbar-action" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Pixel sprite editor">▦ <span class="text-wide">Sprite</span></button>
+      <button class="btn topbar-action" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Project checks">⌁ <span class="text-wide">Checks</span></button>
+      <button class="btn topbar-action" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Game code snippets">{ } <span class="text-wide">Snippets</span></button>
+      <button class="btn topbar-action" type="button" data-open-tool="build" aria-label="Open build and export" title="Build and export">⇧ <span class="text-wide">Build</span></button>
+      <button class="btn topbar-action" id="openBtn" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
+      <button class="btn topbar-action" id="folderBtn" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
+      <button class="btn primary topbar-action" id="saveBtn" title="Save a numbered copy (Ctrl+S)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg><span class="text-wide">Save</span></button>
     </div>
-    <button class="btn" id="openBtn" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
-    <button class="btn" id="folderBtn" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
-    
-    <button class="btn primary" id="saveBtn" title="Save a numbered copy (Ctrl+S)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>Save</button>
   </header>
   <div class="body">
     <aside class="sidebar" id="sidebar" aria-label="File explorer">
