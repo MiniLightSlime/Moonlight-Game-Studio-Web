@@ -374,29 +374,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 @media (prefers-reduced-motion: reduce) { .tool-card { transition: none; } }
 
-/* Direct tool launchers in the main application bar. */
-.topbar-tools {
+/* All nine actions in the main application bar share one button grid. */
+.topbar-actions {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   align-items: center;
-  flex: 0 1 27rem;
-  width: 27rem;
+  flex: 0 1 52rem;
+  width: 52rem;
   gap: 0;
   min-width: 0;
   overflow: visible;
 }
-.topbar-tool {
-  flex: 1 1 0;
+.topbar-action {
   width: 100%;
   min-width: 0;
   justify-content: center;
-  padding-inline: 8px;
+  padding-inline: 4px;
   white-space: nowrap;
 }
 @media (max-width: 1300px) {
-  .topbar .topbar-tool .text-wide { display: none; }
-  .topbar-tools { flex: 0 1 14rem; width: 14rem; gap: 0; }
-  .topbar-tool { width: 100%; min-width: 0; padding: 0; }
+  .topbar-actions { flex: 0 1 27rem; width: 27rem; }
+  .topbar-actions .text-wide { display: none; }
+  .topbar-action { width: 100%; min-width: 0; padding: 0; }
 }
 @media (max-width: 740px) {
   .app { grid-template-rows: auto minmax(0, 1fr); }
@@ -410,32 +409,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   }
   .top-spacer { display: none; }
   .brand { flex: 1 1 auto; min-width: 0; }
-  .topbar-tools {
+  .topbar-actions {
     order: 2;
     flex: 1 0 100%;
     width: 100%;
     max-width: none;
     overflow: visible;
   }
-  .topbar-tool {
-    flex: 1 1 0;
-    width: auto;
+  .topbar-action {
+    width: 100%;
     min-width: 0;
     height: 30px;
     padding: 0 3px;
   }
-  .topbar > .btn {
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-  }
-  .topbar .btn .text-wide { display: none; }
+  .topbar-actions .btn { min-width: 0; }
+  .topbar-actions .text-wide { display: none; }
 }
 @media (max-width: 450px) {
   .topbar { min-height: 5.75rem; gap: .25rem; padding-inline: .5rem; }
-  .topbar > .btn { flex-basis: 30px; width: 30px; height: 30px; }
-  .topbar-tool { height: 28px; }
+  .topbar-action { height: 28px; }
 }
 
 
