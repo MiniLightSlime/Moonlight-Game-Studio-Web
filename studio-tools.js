@@ -177,7 +177,7 @@
       }
     }
     if (!clean.length) throw new Error('The project file does not contain any usable files.');
-    if (allFiles().some(file => !file.binary && file.content !== file.savedContent) && !confirm('Replace the current project? Unsaved edits will be lost.')) return;
+    if (allFiles().length && !confirm('Replace the current project? Files and unsaved edits in this workspace will be removed.')) return;
     await core.clearFiles();
     for (const item of clean) {
       if (item.binary) {
@@ -369,7 +369,7 @@
     const width = Math.max(320, Math.min(7680, Number($('projectWidth').value) || 1280));
     const height = Math.max(240, Math.min(4320, Number($('projectHeight').value) || 720));
     const template = $('projectTemplate').value;
-    if (allFiles().some(file => !file.binary && file.content !== file.savedContent) && !confirm('Create a new project and replace the current unsaved work?')) return;
+    if (allFiles().length && !confirm('Create a new project and replace the current workspace?')) return;
     await core.clearFiles();
     Object.assign(project, { name, width, height, template, startFile: 'index.html' });
     makeTemplateFiles(template, name).forEach(file => core.addFile(file.name, file.content, { path: file.path, quiet: true }));
@@ -892,7 +892,7 @@
     };
     if (type === 'image') {
       const image = assets().find(file => classifyAsset(file) === 'image');
-      if (!image) { core.showToast('Import an image before adding a sprite.', true); openAssetBrowser(); return; }
+      if (!image) { hide('sceneModal'); core.showToast('Import an image before adding a sprite.', true); openAssetBrowser(); return; }
       object.assetPath = image.path;
     }
     scene.objects.push(object);
@@ -1253,7 +1253,7 @@
       '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
     ].join('');
     const worker = [
-      "const CACHE_NAME = 'moonlight-" + safeSlug(project.name) + "-v1';",
+      "const CACHE_NAME = 'moonlight-" + safeSlug(project.name) + "-' + Date.now().toString(36);",
       'const APP_SHELL = ' + JSON.stringify([...new Set(appShell)]) + ';',
       "self.addEventListener('install', event => {",
       '  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).catch(error => console.warn("Some files could not be cached during install.", error))).then(() => self.skipWaiting()));',
