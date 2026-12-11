@@ -712,7 +712,7 @@
       "  catch (error) { console.warn('Could not save game', error); }",
       '}',
       'function loadGame(defaultState) {',
-      '  try { return { ...defaultState, ...JSON.parse(localStorage.getItem(SAVE_KEY) || \\'{}\\') }; }',
+      '  try { return { ...defaultState, ...JSON.parse(localStorage.getItem(SAVE_KEY) || \'{}\') }; }',
       '  catch { return { ...defaultState }; }',
       '}'
     ].join('\n') },
@@ -767,7 +767,7 @@
       '  if (!original) return;',
       '  const sound = original.cloneNode();',
       '  sound.volume = Math.max(0, Math.min(1, volume));',
-      '  sound.play().catch(error => console.warn(\\'Audio playback was blocked\\', error));',
+      '  sound.play().catch(error => console.warn(\'Audio playback was blocked\', error));',
       '}'
     ].join('\n') },
     { id: 'touch', title: 'Pointer and touch input', category: 'Input', description: 'Use Pointer Events for mouse, pen, and touch with one handler.', code: [
@@ -776,7 +776,7 @@
       '  const bounds = surface.getBoundingClientRect();',
       '  const x = event.clientX - bounds.left;',
       '  const y = event.clientY - bounds.top;',
-      '  console.log(\\'Pointer at\\', x, y);',
+      '  console.log(\'Pointer at\', x, y);',
       '});'
     ].join('\n') },
     { id: 'tilemap', title: 'Grid tile lookup', category: 'Worlds', description: 'Convert world coordinates to a tile and read a simple tilemap.', code: [
