@@ -585,6 +585,7 @@
     } else {
       $('assetPreview').innerHTML = '<strong>Select an asset</strong><span>Images, audio, and video can be previewed here.</span>';
       $('assetDetails').textContent = '';
+      $('spriteSlicer').hidden = true;
     }
     show('assetModal');
   }
@@ -1277,13 +1278,14 @@
       '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
     ].join('');
     const worker = [
-      "const CACHE_NAME = 'moonlight-" + safeSlug(project.name) + "-' + Date.now().toString(36);",
+      "const CACHE_PREFIX = 'moonlight-" + safeSlug(project.name) + "-';",
+      'const CACHE_NAME = CACHE_PREFIX + Date.now().toString(36);',
       'const APP_SHELL = ' + JSON.stringify([...new Set(appShell)]) + ';',
       "self.addEventListener('install', event => {",
       '  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).catch(error => console.warn("Some files could not be cached during install.", error))).then(() => self.skipWaiting()));',
       '});',
       "self.addEventListener('activate', event => {",
-      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("moonlight-") && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
+      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
       '});',
       "self.addEventListener('fetch', event => {",
       '  const request = event.request;',
