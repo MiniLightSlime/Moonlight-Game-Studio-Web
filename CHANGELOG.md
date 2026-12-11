@@ -16,7 +16,7 @@ Notable project changes are recorded newest first.
 - Added reusable game-development snippets for game loops, input, collision, save data, scenes, particles, audio, tile lookup, and more.
 - Added PWA generation for a web manifest, icon, service worker, and offline fallback page.
 - Added separate local tool CSS and JavaScript files while keeping the original editor core and browser storage identifiers intact.
-- Added automated GitHub Actions validation for editor syntax, interface wiring, templates, snippets, path safety, and ZIP structure.
+- Added automated GitHub Actions validation for editor syntax, interface wiring, templates, snippets, path safety, ZIP structure, and generated PWA worker syntax.
 - Migrated the Offline HTML Studio v1.12.0 Sapphire Redesign into this repository as the starting point for Moonlight Game Studio.
 - Updated the visible application branding while preserving the editor's existing behavior and browser storage keys.
 - Added the project overview, roadmap, and architecture notes.
