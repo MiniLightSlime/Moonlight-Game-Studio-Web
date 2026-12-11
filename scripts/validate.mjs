@@ -91,6 +91,11 @@ assert.match(spriteEditor, /key === 's'.*saveToProject/s, 'Ctrl+S should save th
 assert.match(tools, /MAX_PROJECT_FILE_BYTES = 32 \* 1024 \* 1024/);
 assert.match(tools, /MAX_PROJECT_FILES = 512/);
 assert.match(tools, /MAX_PROJECT_TOTAL_BYTES = 28 \* 1024 \* 1024/);
+assert.match(tools, /MAX_PROJECT_ASSET_BYTES = 20 \* 1024 \* 1024/);
+assert.match(tools, /contentBytes > MAX_PROJECT_TOTAL_BYTES/, 'Project and ZIP exports must enforce the same aggregate content limit.');
+assert.match(tools, /Cannot save unsafe or case-conflicting project path/, 'Project exports must reject paths that cannot be safely reimported.');
+assert.match(tools, /dialog\.setAttribute\('aria-modal', 'true'\)/, 'The modal dialog element itself must expose aria-modal.');
+assert.match(tools, /setAttribute\('aria-modal', 'false'\)/, 'Closing a dialog must clear its modal state.');
 assert.match(tools, /file\.size > MAX_PROJECT_FILE_BYTES/, 'Project import must check the file size before reading JSON.');
 assert.match(tools, /await core\.saveAssets\(importedAssets\)/, 'Project assets must be persisted before the current workspace is cleared.');
 assert.match(tools, /preserveAssetPaths: new Set\(importedAssets\.map\(asset => asset\.path\)\)/, 'Replacing a project must preserve the assets just committed to IndexedDB.');
