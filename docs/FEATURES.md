@@ -95,6 +95,16 @@ Open **Tools → Game code snippets** to insert reusable examples for:
 
 Snippets are inserted into the active text file at the current cursor selection.
 
+## Tool shortcuts
+
+- `Ctrl+Shift+S`: save the editable project file.
+- `Ctrl+Shift+E`: export the static web ZIP.
+- `Ctrl+Shift+A`: open the asset browser.
+- `Ctrl+Shift+P`: open the game design tools.
+- `Ctrl+Shift+L`: open the 2D scene designer.
+
+These are in addition to the original editor shortcuts.
+
 ## PWA generation
 
 Open **Tools → Build & export** and choose **Generate offline / PWA files**. This adds:
