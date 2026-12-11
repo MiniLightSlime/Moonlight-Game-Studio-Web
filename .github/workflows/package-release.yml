@@ -123,7 +123,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="/tmp/Moonlight-Game-Studio-Web-${TAG}.zip"
+          archive_name="Moonlight-Game-Studio-Web-${TAG}.zip"
+          archive="/tmp/$archive_name"
           if [[ "$RELEASE_ALREADY_EXISTS" != "true" ]]; then
             gh release create "$TAG" "$archive" \
               --repo "$GITHUB_REPOSITORY" \
@@ -134,7 +135,7 @@ jobs:
           release_info="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets \
             --jq '.tagName + " | draft=" + (.isDraft | tostring) + " | assets=" + ([.assets[].name] | join(", "))')"
           assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
-          if ! grep -Fx "$archive" <<< "$assets" >/dev/null; then
+          if ! grep -Fx "$archive_name" <<< "$assets" >/dev/null; then
             echo "::error::Published release $TAG is missing the expected archive."
             exit 1
           fi
