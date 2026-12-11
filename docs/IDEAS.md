@@ -2,15 +2,6 @@
 
 This is the wider product vision. Items in this document are ideas, not current features. The [roadmap](../ROADMAP.md) tracks implementation status.
 
-## Scene and visual authoring
-
-- Multi-select, alignment, snapping, guides, transform handles, zoom, and pan.
-- Reusable prefabs, nested scenes, components, and property overrides.
-- UI layout editor for menus, HUDs, anchors, responsive constraints, and navigation.
-- Rich tilemap workflow: tileset palette, collision flags, layers, autotiling, and terrain rules.
-- Scene graph search, grouping, locking, visibility, and reusable object collections.
-- Optional 3D scene editor as a separate renderer rather than complicating the 2D workflow.
-
 ## Animation
 
 - Timeline with tracks, keyframes, markers, easing curves, and playback controls.
@@ -45,7 +36,7 @@ This is the wider product vision. Items in this document are ideas, not current 
 - Audio conversion and format recommendations.
 - Font preview controls, bitmap-font import, and text measurement.
 - Asset tags, folders, usage references, and missing/unused asset reports.
-- Drag-and-drop asset assignment from the browser into scenes and UI layouts.
+- Drag-and-drop asset assignment from the browser into project files and code.
 
 ## Coding and debugging
 

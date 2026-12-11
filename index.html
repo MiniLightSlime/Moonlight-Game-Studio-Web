@@ -2189,10 +2189,9 @@
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.1.1</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
     <button class="btn" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
-    <div class="topbar-tools" role="toolbar" aria-label="Game design tools">
+    <div class="topbar-tools" role="toolbar" aria-label="Studio tools">
       <button class="btn topbar-tool" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Asset browser">▧ <span class="text-wide">Assets</span></button>
       <button class="btn topbar-tool" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Pixel sprite editor">▦ <span class="text-wide">Sprite</span></button>
-      <button class="btn topbar-tool" type="button" data-open-tool="scene" aria-label="Open 2D scene designer" title="2D scene designer">◇ <span class="text-wide">Scene</span></button>
       <button class="btn topbar-tool" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Project checks">⌁ <span class="text-wide">Checks</span></button>
       <button class="btn topbar-tool" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Game code snippets">{ } <span class="text-wide">Snippets</span></button>
       <button class="btn topbar-tool" type="button" data-open-tool="build" aria-label="Open build and export" title="Build and export">⇧ <span class="text-wide">Build</span></button>
@@ -2375,17 +2374,6 @@
 </div>
 <input id="pixelLocalImport" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml" hidden>
 
-<div class="studio-modal" id="sceneModal" aria-hidden="true">
-  <section class="studio-dialog scene-dialog" role="dialog" aria-modal="true" aria-labelledby="sceneTitle">
-    <header class="studio-dialog-header"><div><h2 id="sceneTitle">2D scene designer</h2><p>Build a visual layout, then generate editable HTML and JavaScript.</p></div><button class="btn quiet square" data-close-modal="sceneModal" aria-label="Close scene designer">×</button></header>
-    <div class="scene-toolbar"><button class="btn small" id="sceneAddRect">＋ Rectangle</button><button class="btn small" id="sceneAddCircle">＋ Circle</button><button class="btn small" id="sceneAddText">＋ Text</button><button class="btn small" id="sceneAddImage">＋ Image</button><button class="btn small" id="sceneAddTilemap">＋ Tilemap</button><span class="scene-toolbar-spacer"></span><button class="btn small" id="sceneDuplicate">Duplicate</button><button class="btn small quiet" id="sceneDelete">Delete</button><button class="btn small" id="sceneSave">Save scene</button><button class="btn small primary" id="sceneGenerate">Generate HTML</button></div>
-    <div class="scene-workspace">
-      <aside class="scene-side-panel"><h3>Layers</h3><div id="sceneLayers" class="scene-layers"></div><div class="scene-size"><label>Width<input id="sceneWidth" type="number" min="320" max="3840" value="1280"></label><label>Height<input id="sceneHeight" type="number" min="240" max="2160" value="720"></label><label>Background<input id="sceneBackground" type="color" value="#101827"></label></div></aside>
-      <div class="scene-stage-wrap"><canvas id="sceneCanvas" width="1280" height="720" aria-label="2D scene canvas"></canvas><p class="scene-help">Select an object to edit it. Drag objects to move them. Click or drag inside a tilemap to paint cells. The grid is only a guide.</p></div>
-      <aside class="scene-side-panel inspector-panel"><h3>Inspector</h3><div id="sceneInspector" class="scene-inspector"><span class="muted-copy">Select an object to edit its properties.</span></div></aside>
-    </div>
-  </section>
-</div>
 <div class="studio-modal" id="diagnosticsModal" aria-hidden="true">
   <section class="studio-dialog diagnostics-dialog" role="dialog" aria-modal="true" aria-labelledby="diagnosticsTitle">
     <header class="studio-dialog-header"><div><h2 id="diagnosticsTitle">Project checks</h2><p id="diagnosticsSummary">Scan your project for issues.</p></div><button class="btn quiet square" data-close-modal="diagnosticsModal" aria-label="Close project checks">×</button></header>

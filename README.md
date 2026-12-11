@@ -8,7 +8,7 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 
 ## Current status
 
-**Editor foundation plus the first integrated game-design toolset.** The application is still early, but it now has working project, asset, scene, diagnostics, and export workflows.
+**Editor foundation plus the first integrated game-design toolset.** The application is still early, but it now has working project, asset, sprite, diagnostics, and export workflows.
 
 ### Code workspace
 
@@ -30,8 +30,6 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 - Asset browser with image, audio, video, font, and other-file previews.
 - Pixel-art sprite editor with drawing tools, a color palette, mirror mode, undo/redo, pixel zoom/grid, and transparent PNG export.
 - Sprite-sheet slicer that exports individual PNG frames and frame metadata.
-- 2D scene designer with layers, rectangles, circles, text, imported images, and paintable tilemaps.
-- Save scenes as `scene.json` and generate editable `scene-preview.html` output.
 
 ### Testing and publishing
 
@@ -69,7 +67,7 @@ If Pages needs to be configured again, open **Settings → Pages**, choose **Dep
 
 ## Known limits
 
-The visual scene editor is a lightweight 2D layout tool, not yet a full engine editor. Tilemaps are basic paintable grids; there is not yet a full tileset/autotile workflow. Animation timelines, physics, collision authoring, audio mixing, visual scripting, advanced profiling, and automated publishing are still planned.
+The studio is a browser-based code and asset workspace, not a full game engine. Animation timelines, physics, collision authoring, audio mixing, visual scripting, advanced profiling, and automated publishing are still planned.
 
 Project checks are static heuristics, not a complete JavaScript/CSS compiler or a guarantee that the game will run correctly. ZIP files are currently stored without compression.
 

@@ -28,21 +28,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Project schema migrations and automatic backup snapshots.
 - [ ] Dependency graph and unused-file report.
 
-## 3. Visual design tools
-
-**Status: basic 2D scene workflow available**
-
-- [x] Canvas scene designer with rectangle, circle, text, and image objects.
-- [x] Layer selection, object dragging, and property inspector.
-- [x] Basic paintable tilemap layers.
-- [x] Save scene data as JSON and generate editable HTML output.
-- [ ] Transform gizmos, snapping, alignment guides, and multi-select.
-- [ ] Reusable prefabs/components and nested scene composition.
-- [ ] UI layout editor for menus, HUDs, anchors, and responsive constraints.
-- [ ] Tileset palette, tile collision flags, autotiling, and map layers.
-- [ ] Scene transitions and a multi-scene project view.
-
-## 4. Assets and sprites
+## 3. Assets and sprites
 
 **Status: asset browser, pixel-art drawing, and sprite slicing available**
 
@@ -60,7 +46,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Image optimization, audio conversion, and web export size reports.
 - [ ] Font preview controls and bitmap-font import.
 
-## 5. Animation and audio
+## 4. Animation and audio
 
 **Status: asset preview only**
 
@@ -71,7 +57,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Audio timeline, looping regions, and event triggers.
 - [ ] Spatial audio helpers and volume automation.
 
-## 6. Game systems
+## 5. Game systems
 
 **Status: starter templates and code snippets available**
 
@@ -86,7 +72,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Visual event sheets or node-based scripting.
 - [ ] Multiplayer/networking starter systems.
 
-## 7. Test, debug, and profile
+## 6. Test, debug, and profile
 
 **Status: static checks and device preview available**
 
@@ -104,7 +90,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [x] GitHub Actions validation for JavaScript syntax, tool interface IDs, templates, snippets, project-path safety, ZIP structure, and generated PWA worker syntax.
 - [ ] Runtime pause, step, variable watch, and event tracing.
 
-## 8. Export and publishing
+## 7. Export and publishing
 
 **Status: static ZIP and PWA file generation available**
 
@@ -118,7 +104,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Optional desktop wrapper packaging.
 - [ ] Versioned builds and reproducible release manifests.
 
-## 9. Extensibility and quality of life
+## 8. Extensibility and quality of life
 
 - [ ] Command palette and configurable shortcuts.
 - [ ] Theme and editor preference settings.
@@ -130,7 +116,7 @@ This roadmap distinguishes working features from planned systems. A checked item
 ## Suggested development order
 
 1. Stabilize the project format, file tree, and asset references.
-2. Improve the 2D scene editor, tilemaps, and UI layout tools.
+2. Improve sprite-sheet workflows, asset references, and editor navigation.
 3. Add a real runtime layer for scenes, input, cameras, and collision.
 4. Build the animation and audio workflows on top of that runtime.
 5. Improve validation, profiling, and export automation.
