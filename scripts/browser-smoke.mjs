@@ -62,6 +62,7 @@ try {
     const modal = document.querySelector('#projectModal');
     return modal?.getAttribute('aria-hidden') === 'false' && modal.contains(document.activeElement);
   });
+  assert.equal(await page.locator('#projectModal [role="dialog"]').getAttribute('aria-modal'), 'true');
   assert.equal(await page.locator('.app').evaluate(element => element.inert), true, 'Background content should be inert while the project dialog is open.');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#projectModal').evaluate(element => element.contains(document.activeElement)), true, 'Keyboard focus must stay inside the dialog.');
