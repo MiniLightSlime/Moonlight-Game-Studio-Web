@@ -39,8 +39,10 @@ assert.doesNotMatch(studioCss, /\.scene-|#sceneCanvas/, 'Scene-designer styles s
 assert.doesNotMatch(html, /id="toolsModal"/, 'The separate Tools submenu should be removed.');
 const topbarStyles = studioCss.slice(studioCss.indexOf('/* Direct tool launchers in the main application bar. */'));
 assert.match(topbarStyles, /\.topbar-tools\s*\{[^}]*overflow:\s*visible/s, 'The top-bar tools must not use a horizontal scroll area.');
+assert.match(topbarStyles, /\.topbar-tools\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/s, 'Each direct tool launcher should occupy an equal-width action-bar slot.');
+assert.match(topbarStyles, /@media \(max-width: 1300px\)[\s\S]*?\.topbar-tools\s*\{[^}]*width:\s*14rem/s, 'The compact action bar should retain equal icon slots when labels are hidden.');
 assert.doesNotMatch(topbarStyles, /overflow-x:\s*auto|scrollbar-width|::-webkit-scrollbar/, 'The top-bar must not hide tools behind horizontal scrolling.');
-assert.match(topbarStyles, /@media \(max-width: 740px\)[\s\S]*?\.topbar-tools\s*\{[^}]*flex:\s*1 0 100%/s, 'The tools should wrap into a second visible row on narrow screens.');
+assert.match(topbarStyles, /@media \(max-width: 740px\)[\s\S]*?\.topbar-tools\s*\{[^}]*flex:\s*1 0 100%[^}]*width:\s*100%/s, 'The tools should wrap into a full-width second row on narrow screens.');
 assert.match(topbarStyles, /\.app\s*\{[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\)/s, 'The application layout should make room for the wrapped mobile top bar.');
 assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
 assert.match(studioCss, /\/\* Unified visual overhaul: one palette, type system, and control rhythm\. \*\//, 'The interface should have a single documented visual system.');
