@@ -39,17 +39,6 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message));
 
-async function replaceWorkspace(setup) {
-  await page.evaluate(async callbackSource => {
-    const core = window.MoonlightStudio;
-    await core.clearFiles();
-    const add = (name, source, path = name) => core.addFile(name, source, { path, quiet: true });
-    const entry = await (new Function('core', 'add', callbackSource))(core, add);
-    if (entry) core.setPreview(entry.id);
-    core.refreshPreview();
-  }, setup.toString().replace(/^async\s*\(\)\s*=>\s*\{?|\}$/g, ''));
-}
-
 try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await page.evaluate(() => window.MoonlightStudio.ready);
@@ -116,12 +105,14 @@ try {
   await preview.locator('#clickButton').waitFor();
   for (let i = 0; i < 25; i++) await preview.locator('#clickButton').click();
   await preview.locator('#powerUpgrade').click();
-  await page.waitForFunction(() => document.querySelector('#preview')?.contentDocument?.querySelector('#powerUpgrade span')?.textContent === 'Cost: 42');
+  assert.equal(await preview.locator('#powerUpgrade span').textContent(), 'Cost: 42');
   await page.waitForTimeout(300);
   await page.reload();
   await page.evaluate(() => window.MoonlightStudio.ready);
-  await page.frameLocator('#preview').locator('#powerUpgrade span').waitFor();
-  await page.waitForFunction(() => document.querySelector('#preview')?.contentDocument?.querySelector('#powerUpgrade span')?.textContent === 'Cost: 42', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'index.html');
+  const restoredPrice = page.frameLocator('#preview').locator('#powerUpgrade span');
+  await restoredPrice.waitFor();
+  assert.equal(await restoredPrice.textContent(), 'Cost: 42', 'Clicker upgrade prices should survive a page reload.');
 
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
   console.log('Browser smoke tests passed: accessible action bar, modal focus management, project start-page preview, local HTML navigation, ES module imports, and clicker save restoration.');
