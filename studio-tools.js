@@ -306,7 +306,7 @@
       topdown: {
         html: [
           '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + escapeHTML(title) + '</title><link rel="stylesheet" href="style.css"><script src="game.js" defer></script></head>',
-          '<body><main><h1>' + escapeHTML(title) + '</h1><canvas id="game" width="800" height="560" aria-label="Top-down adventure"></canvas><p>Move with WASD or arrow keys. Collect the glowing crystals.</p><strong id="score">Crystals: 0</strong></main></body></html>'
+          '<body><main><h1>' + escapeHTML(title) + '</h1><canvas id="game" width="800" height="480" aria-label="Top-down adventure"></canvas><p>Move with WASD or arrow keys. Collect the glowing crystals.</p><strong id="score">Crystals: 0</strong></main></body></html>'
         ].join('\n'),
         css: [
           '* { box-sizing: border-box; } body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 18px; background: #101827; color: #eaf3ff; font-family: system-ui, sans-serif; } main { width: min(800px, 100%); text-align: center; } canvas { display: block; width: 100%; height: auto; border: 1px solid #476c89; border-radius: 10px; background: #182b32; } p { color: #9db4c9; }'
