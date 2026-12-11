@@ -28,6 +28,7 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 ### Visual and asset tools
 
 - Asset browser with image, audio, video, font, and other-file previews.
+- Pixel-art sprite editor with drawing tools, a color palette, mirror mode, undo/redo, pixel zoom/grid, and transparent PNG export.
 - Sprite-sheet slicer that exports individual PNG frames and frame metadata.
 - 2D scene designer with layers, rectangles, circles, text, imported images, and paintable tilemaps.
 - Save scenes as `scene.json` and generate editable `scene-preview.html` output.

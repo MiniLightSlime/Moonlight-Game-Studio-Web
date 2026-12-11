@@ -259,7 +259,7 @@
     $('pixelCoords').textContent = 'X: ' + point.x + ' · Y: ' + point.y;
     if (state.tool === 'eyedropper') {
       const sample = ctx.getImageData(point.x, point.y, 1, 1).data;
-      const hex = sample[3] === 0 ? '#000000' : '#' + sample.slice(0, 3).map(value => value.toString(16).padStart(2, '0')).join('');
+      const hex = sample[3] === 0 ? '#000000' : '#' + Array.from(sample.slice(0, 3), value => value.toString(16).padStart(2, '0')).join('');
       setColor(hex);
       setTool('pencil');
       setStatus('Picked ' + hex.toUpperCase());
@@ -467,6 +467,7 @@
       : 'Imported ' + width + ' × ' + height + ' px');
   }
   async function openSelectedAsset() {
+    if (state.dirty && !window.confirm('Discard the current sprite edits and open another image?')) return;
     const path = $('pixelAssetSelect').value;
     const file = core.getFiles().find(item => item.path === path);
     if (!file) { setStatus('Choose an image from the project first.'); return; }
@@ -482,6 +483,7 @@
     }
   }
   async function importLocalImage(event) {
+    if (state.dirty && !window.confirm('Discard the current sprite edits and import another image?')) { event.target.value = ''; return; }
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     const objectUrl = URL.createObjectURL(file);
