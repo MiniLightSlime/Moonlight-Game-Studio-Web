@@ -2411,11 +2411,12 @@
   const ASSET_FALLBACK_LIMIT=1500000;
   const MAX_IMPORT_FILE_BYTES=15*1024*1024;
   const MAX_WORKSPACE_IMPORT_BYTES=48*1024*1024;
+  const MAX_DRAFT_BACKUP_BYTES=2*1024*1024;
   let assetDBPromise=null;
   const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
   const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
-  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
+  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let draftWarningShown=false;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
   const measuringContext=document.createElement('canvas').getContext('2d');
   const active=()=>files.find(f=>f.id===activeId)||null;
   const pickPreview=()=>files.find(f=>f.id===previewId)||files.find(f=>/\.html?$/i.test(f.name))||null;
@@ -2593,10 +2594,25 @@
     try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
     try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
   }
-  function scheduleDraft(){if(isRestoringDraft)return;clearTimeout(draftTimer);draftTimer=setTimeout(persistDraft,700);}
+  function scheduleDraft(){
+    if(isRestoringDraft)return;
+    clearTimeout(draftTimer);
+    const delay=(active()?.content?.length||0)>250000?1800:700;
+    draftTimer=setTimeout(persistDraft,delay);
+  }
   function persistDraft(){
     try{
-      const payload={files:files.filter(f=>!f.binary).map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent,version:f.version})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
+      const textFiles=files.filter(f=>!f.binary);
+      let draftBytes=0;
+      for(const file of textFiles){draftBytes+=utf8ByteLength(file.content||'');if(draftBytes>MAX_DRAFT_BACKUP_BYTES)break;}
+      if(draftBytes>MAX_DRAFT_BACKUP_BYTES){
+        localStorage.removeItem(KEY);
+        els.savedStatus.textContent='Draft backup paused — save a project file';
+        if(!draftWarningShown){showToast('Automatic draft backup is paused for projects over 2 MB. Use Save project file to keep a copy.',true);draftWarningShown=true;}
+        return;
+      }
+      draftWarningShown=false;
+      const payload={files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent,version:f.version})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
       localStorage.setItem(KEY,JSON.stringify(payload));els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
     }catch(e){els.savedStatus.textContent='Draft backup unavailable';}
   }
