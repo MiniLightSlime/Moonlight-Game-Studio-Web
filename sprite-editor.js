@@ -64,16 +64,24 @@
     for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) return false;
     return true;
   }
+  function checkerboardMetrics(zoom) {
+    const squareSize = Math.max(1, zoom * 4);
+    return { squareSize, patternSize: squareSize * 2 };
+  }
   function updateCanvasDisplay() {
     if (state.autoFit) fitCanvasToViewport();
     const cssWidth = state.width * state.zoom;
     const cssHeight = state.height * state.zoom;
+    const checkerboard = checkerboardMetrics(state.zoom);
+    const wrap = $('pixelCanvasWrap');
     canvas.style.width = cssWidth + 'px';
     canvas.style.height = cssHeight + 'px';
     gridCanvas.style.width = cssWidth + 'px';
     gridCanvas.style.height = cssHeight + 'px';
-    $('pixelCanvasWrap').style.width = cssWidth + 'px';
-    $('pixelCanvasWrap').style.height = cssHeight + 'px';
+    wrap.style.width = cssWidth + 'px';
+    wrap.style.height = cssHeight + 'px';
+    wrap.style.backgroundSize = checkerboard.patternSize + 'px ' + checkerboard.patternSize + 'px';
+    wrap.style.backgroundPosition = '0 0, ' + checkerboard.squareSize + 'px ' + checkerboard.squareSize + 'px';
     $('pixelCanvasInfo').textContent = state.width + ' × ' + state.height + ' px';
     $('pixelWidth').value = state.width;
     $('pixelHeight').value = state.height;
