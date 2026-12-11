@@ -1272,7 +1272,7 @@
       '    return response;',
       '  }).catch(() => caches.match("./offline.html"))));',
       '});'
-    ].join('\\n');
+    ].join('\n');
   }
   async function generatePWA() {
     const startPath = safeProjectPath(project.startFile || 'index.html');
