@@ -3029,8 +3029,38 @@
       return output;
     };
     const buildLocalModuleImportMap=()=>{
-      const imports=Object.create(null);
-      for(const module of files.filter(file=>!file.binary&&/\.m?js$/i.test(file.name))){
+      const imports=Object.create(null),pending=[],seen=new Set();
+      const addDependencies=(source,base)=>{
+        const patterns=[
+          /\b(?:import|export)\s+(?:[^'";]*?\bfrom\s*)?(["'])([^"']+)\1/g,
+          /\bimport\s*\(\s*(["'])([^"']+)\1/g
+        ];
+        for(const pattern of patterns){
+          let match;
+          while((match=pattern.exec(source))){
+            const specifier=match[2].split(/[?#]/)[0];
+            if(!specifier.startsWith('.')&&!specifier.startsWith('/'))continue;
+            const dependency=localFile(specifier,base);
+            if(dependency&&!dependency.binary&&/\.m?js$/i.test(dependency.name)&&!seen.has(dependency.path))pending.push(dependency);
+          }
+        }
+      };
+      const scriptPattern=/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
+      let script;
+      while((script=scriptPattern.exec(f.content))){
+        const tagEnd=script[0].indexOf('>'),tag=script[0].slice(0,tagEnd+1);
+        if((getAttr(tag,'type')||'').toLowerCase()!=='module')continue;
+        const src=getAttr(tag,'src');
+        if(src){
+          const entry=localFile(src,f.path);
+          if(entry&&!entry.binary&&/\.m?js$/i.test(entry.name))pending.push(entry);
+        }else addDependencies(script[0].slice(tagEnd+1,script[0].lastIndexOf('</script')),f.path);
+      }
+      while(pending.length){
+        const module=pending.shift();
+        if(seen.has(module.path))continue;
+        seen.add(module.path);
+        addDependencies(module.content,module.path);
         const source=rewriteModuleSpecifiers(module.content,module.path);
         imports['moonlight-local:'+encodeURIComponent(module.path)]='data:text/javascript;charset=utf-8,'+encodeURIComponent(source);
       }
