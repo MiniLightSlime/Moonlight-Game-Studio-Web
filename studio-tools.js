@@ -1393,6 +1393,7 @@
       hide('toolsModal');
       const tool = button.dataset.openTool;
       if (tool === 'assets') openAssetBrowser();
+      else if (tool === 'sprites') window.MoonlightPixelEditor?.open();
       else if (tool === 'scene') openSceneDesigner();
       else if (tool === 'diagnostics') openDiagnostics();
       else if (tool === 'snippets') openSnippets();

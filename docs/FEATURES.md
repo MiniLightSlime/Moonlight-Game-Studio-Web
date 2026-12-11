@@ -40,6 +40,21 @@ Select an image and configure:
 
 The slicer creates individual PNG files and a JSON metadata file with each frame's source coordinates and dimensions. It does not alter the original image.
 
+### Pixel sprite editor
+
+Open **Tools → Pixel sprite editor** to draw sprites on a transparent pixel canvas.
+
+- Draw with pencil, eraser, flood fill, eyedropper, line, and rectangle tools.
+- Choose from a built-in palette or set a custom color.
+- Set brush size, enable horizontal mirror drawing, and toggle the pixel grid.
+- Zoom in for precise work while keeping pixels crisp.
+- Undo and redo up to 30 editing steps.
+- Resize, flip, rotate, and clear the canvas.
+- Import a project image or a local image. Large images are scaled down to fit the 256-pixel canvas limit; the original stays unchanged.
+- Save a transparent PNG into the project's `sprites/` folder or download it directly.
+
+Keyboard shortcuts while the sprite editor is open: `B` pencil, `E` eraser, `G` fill, `I` eyedropper, `L` line, `R` rectangle, `Ctrl+Z` undo, `Ctrl+Y` redo, and `[` / `]` brush size.
+
 ## 2D scene designer
 
 Open **Tools → 2D scene designer** to create a visual layout.

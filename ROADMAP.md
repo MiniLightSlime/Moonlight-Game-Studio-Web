@@ -44,10 +44,14 @@ This roadmap distinguishes working features from planned systems. A checked item
 
 ## 4. Assets and sprites
 
-**Status: asset browser and basic sprite slicing available**
+**Status: asset browser, pixel-art drawing, and sprite slicing available**
 
 - [x] Asset browser with image, audio, video, font, and generic file previews.
 - [x] Import assets and retain their project-relative paths.
+- [x] Pixel-art sprite editor with pencil, eraser, fill, eyedropper, line, rectangle, color palette, and mirror drawing.
+- [x] Pixel-perfect zoom and grid, undo/redo history, canvas resizing, flipping, and rotation.
+- [x] Import project images or local images into the sprite editor without changing the source asset.
+- [x] Export transparent PNG sprites and save them into the project.
 - [x] Sprite-sheet slicing by rows, columns, margin, and spacing.
 - [x] Export individual PNG frames and JSON frame metadata.
 - [ ] Sprite atlas packing and automatic trimming.

@@ -5,8 +5,14 @@ Notable project changes are recorded newest first.
 ## Unreleased
 
 ### Added
+- Add a dedicated pixel-art sprite editor with pencil, eraser, flood fill, eyedropper, line and rectangle tools, palette, mirror drawing, undo/redo, canvas transforms, and transparent PNG export.
+- Add project-image import and non-destructive sprite saving into the project's `sprites/` folder.
 - Publish the studio through GitHub Pages from the root of the `main` branch, with automatic updates on pushes.
 - Document the live website URL and the GitHub Pages setup in the project README.
+
+### Improved
+- Refresh the editor and tool panels with a calmer, more consistent dark-blue interface, clearer hierarchy, and more responsive layouts.
+- Fix duplicated scene-designer help text and keep the sprite-sheet slicer alongside the new drawing workflow.
 
 ## [0.1.0] - 2026-12-11
 

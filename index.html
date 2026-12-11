@@ -2270,6 +2270,7 @@
     <header class="studio-dialog-header"><div><h2 id="toolsTitle">Game design tools</h2><p>Extra tools for building, testing, and organizing your game.</p></div><button class="btn quiet square" data-close-modal="toolsModal" aria-label="Close tools">×</button></header>
     <div class="studio-dialog-body"><div class="tool-grid">
       <button class="tool-card" data-open-tool="assets"><span class="tool-icon">▧</span><strong>Asset browser</strong><small>Preview and organize images, audio, fonts, and other files.</small></button>
+      <button class="tool-card" data-open-tool="sprites"><span class="tool-icon">▦</span><strong>Pixel sprite editor</strong><small>Draw crisp pixel art with a palette, pixel grid, undo, and PNG export.</small></button>
       <button class="tool-card" data-open-tool="scene"><span class="tool-icon">▦</span><strong>2D scene designer</strong><small>Arrange shapes, text, and sprites on a visual canvas.</small></button>
       <button class="tool-card" data-open-tool="diagnostics"><span class="tool-icon">⌁</span><strong>Project checks</strong><small>Find missing files, broken references, and common HTML issues.</small></button>
       <button class="tool-card" data-open-tool="snippets"><span class="tool-icon">{ }</span><strong>Game code snippets</strong><small>Insert reusable game loops, input, collision, saving, and more.</small></button>
@@ -2286,13 +2287,106 @@
     </div>
   </section>
 </div>
+
+<div class="studio-modal" id="pixelEditorModal" aria-hidden="true">
+  <section class="studio-dialog pixel-dialog" role="dialog" aria-modal="true" aria-labelledby="pixelEditorTitle">
+    <header class="studio-dialog-header pixel-dialog-header">
+      <div class="pixel-title-wrap">
+        <h2 id="pixelEditorTitle">Pixel sprite editor</h2>
+        <p>Draw crisp sprites, build a palette, and export transparent PNGs.</p>
+      </div>
+      <div class="pixel-header-actions">
+        <label class="pixel-name-label">Sprite name<input id="pixelSpriteName" value="new-sprite" maxlength="64" spellcheck="false"></label>
+        <button class="btn small" id="pixelNewBtn" type="button">New</button>
+        <button class="btn small" id="pixelImportBtn" type="button">Import image</button>
+        <button class="btn small" id="pixelSaveBtn" type="button">Save to project</button>
+        <button class="btn small primary" id="pixelDownloadBtn" type="button">Download PNG</button>
+        <button class="btn quiet square" data-close-modal="pixelEditorModal" aria-label="Close pixel sprite editor">×</button>
+      </div>
+    </header>
+    <div class="pixel-toolbar">
+      <div class="pixel-tool-group" role="toolbar" aria-label="Drawing tools">
+        <button class="btn small pixel-tool active" type="button" data-pixel-tool="pencil" aria-pressed="true" title="Pencil (B)">Pencil</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="eraser" aria-pressed="false" title="Eraser (E)">Eraser</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="fill" aria-pressed="false" title="Fill (G)">Fill</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="eyedropper" aria-pressed="false" title="Eyedropper (I)">Pick</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="line" aria-pressed="false" title="Line (L)">Line</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="rectangle" aria-pressed="false" title="Rectangle (R)">Rectangle</button>
+      </div>
+      <span class="pixel-toolbar-spacer"></span>
+      <div class="pixel-tool-group">
+        <button class="btn small" id="pixelUndoBtn" type="button" title="Undo (Ctrl+Z)" disabled>Undo</button>
+        <button class="btn small" id="pixelRedoBtn" type="button" title="Redo (Ctrl+Y)" disabled>Redo</button>
+        <span class="pixel-toolbar-divider"></span>
+        <button class="btn small" id="pixelFlipHBtn" type="button" title="Flip horizontally">Flip H</button>
+        <button class="btn small" id="pixelFlipVBtn" type="button" title="Flip vertically">Flip V</button>
+        <button class="btn small" id="pixelRotateBtn" type="button" title="Rotate clockwise">Rotate</button>
+        <button class="btn small quiet" id="pixelClearBtn" type="button" title="Clear the canvas">Clear</button>
+      </div>
+    </div>
+    <div class="pixel-editor-layout">
+      <aside class="pixel-panel pixel-palette-panel">
+        <div class="pixel-panel-heading"><strong>Palette</strong><span id="pixelColorValue">#F8FAFC</span></div>
+        <div class="pixel-current-color"><span id="pixelCurrentColorSwatch"></span><label>Current color<input id="pixelColor" type="color" value="#f8fafc"></label></div>
+        <div class="pixel-palette" id="pixelPalette" aria-label="Color palette"></div>
+        <label class="pixel-control-label">Brush size
+          <select id="pixelBrushSize">
+            <option value="1">1 px</option>
+            <option value="2">2 px</option>
+            <option value="3">3 px</option>
+            <option value="4">4 px</option>
+            <option value="6">6 px</option>
+            <option value="8">8 px</option>
+          </select>
+        </label>
+        <label class="pixel-check-label"><input id="pixelMirrorToggle" type="checkbox"> Mirror drawing</label>
+      </aside>
+      <main class="pixel-stage-panel">
+        <div class="pixel-stage-toolbar">
+          <span class="pixel-canvas-label" id="pixelCanvasInfo">32 × 32 px</span>
+          <span class="pixel-stage-spacer"></span>
+          <label class="pixel-check-label"><input id="pixelGridToggle" type="checkbox" checked> Pixel grid</label>
+          <span class="pixel-toolbar-divider"></span>
+          <button class="btn small square" id="pixelZoomOut" type="button" aria-label="Zoom out">−</button>
+          <span class="pixel-zoom-label" id="pixelZoomLabel">12×</span>
+          <button class="btn small square" id="pixelZoomIn" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <div class="pixel-canvas-viewport" id="pixelCanvasViewport">
+          <div class="pixel-canvas-wrap" id="pixelCanvasWrap">
+            <canvas id="pixelCanvas" width="32" height="32" tabindex="0" aria-label="Pixel art drawing canvas"></canvas>
+            <canvas id="pixelGridCanvas" width="32" height="32" aria-hidden="true"></canvas>
+          </div>
+        </div>
+        <div class="pixel-statusbar"><span id="pixelStatus">Ready to draw</span><span id="pixelCoords">X: — · Y: —</span></div>
+      </main>
+      <aside class="pixel-panel pixel-inspector-panel">
+        <div class="pixel-panel-heading"><strong>Canvas</strong><span>PIXEL ART</span></div>
+        <div class="pixel-size-fields">
+          <label>Width<input id="pixelWidth" type="number" min="1" max="256" value="32"></label>
+          <label>Height<input id="pixelHeight" type="number" min="1" max="256" value="32"></label>
+        </div>
+        <button class="btn small pixel-full-btn" id="pixelResizeBtn" type="button">Resize canvas</button>
+        <div class="pixel-inspector-divider"></div>
+        <label class="pixel-control-label">Load project image
+          <select id="pixelAssetSelect"><option value="">Choose an image…</option></select>
+        </label>
+        <button class="btn small pixel-full-btn" id="pixelOpenAssetBtn" type="button">Open selected image</button>
+        <p class="pixel-hint" id="pixelAssetHint">Imported images are copied into the editor. Your original asset stays unchanged.</p>
+        <div class="pixel-inspector-divider"></div>
+        <p class="pixel-shortcuts"><strong>Shortcuts</strong><span>B Pencil · E Eraser</span><span>G Fill · I Pick color</span><span>L Line · R Rectangle</span><span>Ctrl+Z Undo · Ctrl+Y Redo</span><span>[ / ] Brush size</span></p>
+      </aside>
+    </div>
+  </section>
+</div>
+<input id="pixelLocalImport" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml" hidden>
+
 <div class="studio-modal" id="sceneModal" aria-hidden="true">
   <section class="studio-dialog scene-dialog" role="dialog" aria-modal="true" aria-labelledby="sceneTitle">
     <header class="studio-dialog-header"><div><h2 id="sceneTitle">2D scene designer</h2><p>Build a visual layout, then generate editable HTML and JavaScript.</p></div><button class="btn quiet square" data-close-modal="sceneModal" aria-label="Close scene designer">×</button></header>
     <div class="scene-toolbar"><button class="btn small" id="sceneAddRect">＋ Rectangle</button><button class="btn small" id="sceneAddCircle">＋ Circle</button><button class="btn small" id="sceneAddText">＋ Text</button><button class="btn small" id="sceneAddImage">＋ Image</button><button class="btn small" id="sceneAddTilemap">＋ Tilemap</button><span class="scene-toolbar-spacer"></span><button class="btn small" id="sceneDuplicate">Duplicate</button><button class="btn small quiet" id="sceneDelete">Delete</button><button class="btn small" id="sceneSave">Save scene</button><button class="btn small primary" id="sceneGenerate">Generate HTML</button></div>
     <div class="scene-workspace">
       <aside class="scene-side-panel"><h3>Layers</h3><div id="sceneLayers" class="scene-layers"></div><div class="scene-size"><label>Width<input id="sceneWidth" type="number" min="320" max="3840" value="1280"></label><label>Height<input id="sceneHeight" type="number" min="240" max="2160" value="720"></label><label>Background<input id="sceneBackground" type="color" value="#101827"></label></div></aside>
-      <div class="scene-stage-wrap"><canvas id="sceneCanvas" width="1280" height="720" aria-label="2D scene canvas"></canvas><p class="scene-help">Select an object to edit it. Drag objects to move them. Drag objects to move them. Click or drag inside a tilemap to paint cells. The grid is only a guide.</p></div>
+      <div class="scene-stage-wrap"><canvas id="sceneCanvas" width="1280" height="720" aria-label="2D scene canvas"></canvas><p class="scene-help">Select an object to edit it. Drag objects to move them. Click or drag inside a tilemap to paint cells. The grid is only a guide.</p></div>
       <aside class="scene-side-panel inspector-panel"><h3>Inspector</h3><div id="sceneInspector" class="scene-inspector"><span class="muted-copy">Select an object to edit its properties.</span></div></aside>
     </div>
   </section>
@@ -3128,5 +3222,6 @@
 })();
 </script>
 <script src="studio-tools.js" defer></script>
+<script src="sprite-editor.js" defer></script>
 </body>
 </html>

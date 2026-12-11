@@ -6,7 +6,8 @@ The application is a browser-first workspace made from local files:
 
 - `index.html` contains the original editor shell, code editor, preview, console, draft recovery, and asset storage.
 - `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, scene design, diagnostics, snippets, PWA generation, and ZIP export.
-- `studio-tools.css` contains the additional tool and modal styling.
+- `sprite-editor.js` provides a separate pixel-art editor that uses the core asset bridge to import and save project sprites.
+- `studio-tools.css` contains the additional tool and modal styling, including the pixel-art workspace.
 
 The files are loaded locally by the browser. There is no package installation, build step, remote runtime library, or required backend. The `scripts/validate.mjs` check is run by GitHub Actions on pushes and pull requests.
 
@@ -26,7 +27,7 @@ The original `offline-html-studio-*` storage identifiers are intentionally retai
 
 ## Tool integration boundary
 
-The core editor exposes a small `window.MoonlightStudio` bridge after initialization. The tool layer uses it for file access, file creation/removal, asset persistence, editor activation, diagnostics navigation, and preview refresh.
+The core editor exposes a small `window.MoonlightStudio` bridge after initialization. The tool layer and pixel-art editor use it for file access, file creation/removal, asset persistence, editor activation, diagnostics navigation, and preview refresh.
 
 The bridge is an integration boundary, not a public plugin API yet. New tools should avoid reaching into core closure variables directly.
 
