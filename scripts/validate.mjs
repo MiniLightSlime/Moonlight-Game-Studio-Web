@@ -229,7 +229,8 @@ assert.doesNotMatch(workerSource, /caches\.match\(/, 'Runtime lookups must stay 
 assert.match(workerSource, /cache\.match\(request\)/, 'Offline requests must use the active project cache.');
 assert.match(workerSource, /await cache\.put\(request, response\.clone\(\)\)/, 'Runtime cache writes must finish while the fetch response is active.');
 assert.match(workerSource, /APP_SHELL\.map\(async path/);
-assert.match(workerSource, /cache\.add\(new URL\(path, self\.registration\.scope\)\.href\)/, 'Precache entries must be handled individually.');
+assert.match(workerSource, /cache\.add\(new Request\(new URL\(path, self\.registration\.scope\)\.href, \{ cache: "reload" \}\)\)/, 'Precache entries must be handled individually and bypass stale HTTP cache.');
+assert.match(workerSource, /fetch\(request, \{ cache: "no-cache" \}\)/, 'Runtime requests must revalidate against the network.');
 assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
 assert.match(tools, /const appShell = \['\.\/manifest\.webmanifest'/, 'PWA precache must include the selected start page instead of assuming a root index.html.');
 assert.doesNotMatch(tools, /const appShell = \['\.\/'/, 'PWA generation must not unconditionally precache the root directory.');
