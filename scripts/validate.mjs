@@ -30,11 +30,18 @@ assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/
 assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
-assert.match(topbarMarkup, /<div class="topbar-tools"[^>]*role="toolbar"[^>]*aria-label="Game design tools"/, 'Game design tools should be grouped in the main top bar.');
-const topbarTools = [...topbarMarkup.matchAll(/data-open-tool="(assets|sprites|scene|diagnostics|snippets|build)"/g)].map(match => match[1]);
-assert.deepEqual(topbarTools, ['assets', 'sprites', 'scene', 'diagnostics', 'snippets', 'build'], 'All six tools should have direct top-bar launchers in a predictable order.');
+assert.match(topbarMarkup, /<div class="topbar-tools"[^>]*role="toolbar"[^>]*aria-label="Studio tools"/, 'Game design tools should be grouped in the main top bar.');
+const topbarTools = [...topbarMarkup.matchAll(/data-open-tool="(assets|sprites|diagnostics|snippets|build)"/g)].map(match => match[1]);
+assert.deepEqual(topbarTools, ['assets', 'sprites', 'diagnostics', 'snippets', 'build'], 'All five remaining tools should have direct top-bar launchers in a predictable order.');
+assert.doesNotMatch(html, /id="sceneModal"|data-open-tool="scene"/, 'The 2D scene designer should be removed.');
+assert.doesNotMatch(tools, /openSceneDesigner|normalizeSceneObjects|MAX_SCENE_OBJECTS|sceneModal|sceneCanvas|sceneAddTilemap/, 'The 2D scene designer implementation should be removed.');
+assert.doesNotMatch(studioCss, /\\.scene-|#sceneCanvas/, 'Scene-designer styles should be removed.');
 assert.doesNotMatch(html, /id="toolsModal"/, 'The separate Tools submenu should be removed.');
-assert.match(studioCss, /\.topbar-tools\s*\{[^}]*overflow-x:\s*auto/s, 'The top-bar tool launchers should remain reachable on narrow screens.');
+const topbarStyles = studioCss.slice(studioCss.indexOf('/* Direct tool launchers in the main application bar. */'));
+assert.match(topbarStyles, /\.topbar-tools\s*\{[^}]*overflow:\s*visible/s, 'The top-bar tools must not use a horizontal scroll area.');
+assert.doesNotMatch(topbarStyles, /overflow-x:\s*auto|scrollbar-width|::-webkit-scrollbar/, 'The top-bar must not hide tools behind horizontal scrolling.');
+assert.match(topbarStyles, /@media \(max-width: 740px\)[\s\S]*?\.topbar-tools\s*\{[^}]*flex:\s*1 0 100%/s, 'The tools should wrap into a second visible row on narrow screens.');
+assert.match(topbarStyles, /\.app\s*\{[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\)/s, 'The application layout should make room for the wrapped mobile top bar.');
 assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
 assert.match(studioCss, /\.pixel-canvas-wrap\s*\{[^}]*background-position:\s*0 0,\s*48px 48px;[^}]*background-size:\s*96px 96px;/s, 'The default transparency checkerboard should represent four sprite pixels per square at 12× zoom.');
 assert.match(spriteEditor, /checkerboardMetrics\(state\.zoom\)/, 'The transparency checkerboard must scale with the sprite canvas zoom.');
@@ -47,7 +54,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['projectModal', 'assetModal', 'sceneModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'sceneAddTilemap', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
 assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
@@ -123,22 +130,6 @@ assert.equal(archiveView.getUint32(0, true), 0x04034b50, 'ZIP local-file header 
 assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 'ZIP end record is invalid.');
 assert.throws(() => zipContext.zipStored(new Array(65536).fill({ name: 'x', data: '' })), /65,535/, 'ZIP32 must reject too many entries.');
 
-const sceneContext = vm.createContext({ safeProjectPath: safeContext.safeProjectPath, MAX_SCENE_OBJECTS: 500, Math });
-vm.runInContext(extract(tools, 'function normalizeSceneObjects(', 'function openSceneDesigner()') + '\nthis.normalizeSceneObjects = normalizeSceneObjects;', sceneContext);
-const unsafeScene = sceneContext.normalizeSceneObjects([
-  { id: 'same', type: 'tilemap', columns: 9999, rows: 9999, cellSize: 9999, tiles: 'not-an-array', x: 1e20 },
-  { id: 'same', type: 'rect', w: -5, h: 0, text: '<unsafe>' },
-  { type: 'unknown' }
-]);
-assert.equal(unsafeScene.length, 2, 'Unknown scene object types should be ignored.');
-assert.equal(unsafeScene[0].columns, 64);
-assert.equal(unsafeScene[0].rows, 64);
-assert.equal(unsafeScene[0].cellSize, 128);
-assert.equal(unsafeScene[0].tiles.length, 4096);
-assert.equal(unsafeScene[0].x, 3840);
-assert.ok(unsafeScene[1].w >= 1 && unsafeScene[1].h >= 1);
-assert.notEqual(unsafeScene[0].id, unsafeScene[1].id, 'Scene object IDs should be unique.');
-
 const pwaContext = vm.createContext({
   safeSlug: value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game'
 });
@@ -148,10 +139,7 @@ new vm.Script(workerSource, { filename: 'service-worker.js' });
 assert.match(workerSource, /CACHE_PREFIX/);
 assert.match(workerSource, /offline\.html/);
 assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
-assert.match(tools, /MAX_SCENE_OBJECTS = 500/);
-assert.match(tools, /normalizeSceneObjects/);
-assert.match(tools, /scene\.objects = normalizeSceneObjects\(parsed\.objects\)/);
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, four-pixel checkerboard scaling, core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
+console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, four-pixel checkerboard scaling, core/tool/sprite-editor JavaScript, five direct top-bar tools, responsive no-scroll navigation, scene-designer removal, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
