@@ -14,7 +14,7 @@ assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>')
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 const studioCss = readFileSync('studio-tools.css', 'utf8');
 
-const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const inlineScripts = [...html.matchAll(/<script>\s*((?:\(\(\)\s*=>)[\s\S]*?)\n<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
 new vm.Script(inlineScripts[0][1], { filename: 'index.html:inline-core' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
@@ -30,7 +30,10 @@ assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/
 assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
-assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="toolbar"[^>]*aria-label="Main studio actions"/, 'All main actions should be grouped in one top-bar toolbar.');
+assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="group"[^>]*aria-label="Main studio actions"/, 'The main action buttons should be exposed as a labeled group rather than an incomplete keyboard toolbar.');
+for (const id of ['projectBtn', 'openBtn', 'folderBtn', 'saveBtn']) {
+  assert.match(topbarMarkup, new RegExp('id="' + id + '"[^>]*aria-label='), id + ' needs an explicit accessible name when its visible label is hidden.');
+}
 const topbarTools = [...topbarMarkup.matchAll(/data-open-tool="(assets|sprites|diagnostics|snippets|build)"/g)].map(match => match[1]);
 assert.deepEqual(topbarTools, ['assets', 'sprites', 'diagnostics', 'snippets', 'build'], 'All five studio tools should keep their direct top-bar launchers in a predictable order.');
 assert.doesNotMatch(html, /id="sceneModal"|data-open-tool="scene"/, 'The 2D scene designer should be removed.');
@@ -82,8 +85,40 @@ assert.match(inlineScripts[0][1], /\.flac/);
 assert.match(inlineScripts[0][1], /\.mov/);
 assert.match(inlineScripts[0][1], /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
 assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
+assert.match(spriteEditor, /await assertSafeImageSource\(source\)/, 'The sprite editor must inspect image dimensions before decoding.');
 assert.match(spriteEditor, /pointercancel', cancelStroke/, 'Interrupted sprite strokes should be cancelled.');
 assert.match(spriteEditor, /key === 's'.*saveToProject/s, 'Ctrl+S should save the open sprite.');
+assert.match(tools, /MAX_PROJECT_FILE_BYTES = 32 \* 1024 \* 1024/);
+assert.match(tools, /MAX_PROJECT_FILES = 512/);
+assert.match(tools, /MAX_PROJECT_TOTAL_BYTES = 28 \* 1024 \* 1024/);
+assert.match(tools, /MAX_PROJECT_ASSET_BYTES = 20 \* 1024 \* 1024/);
+assert.match(tools, /contentBytes > MAX_PROJECT_TOTAL_BYTES/, 'Project and ZIP exports must enforce the same aggregate content limit.');
+assert.match(tools, /Cannot save unsafe or case-conflicting project path/, 'Project exports must reject paths that cannot be safely reimported.');
+assert.match(tools, /dialog\.setAttribute\('aria-modal', 'true'\)/, 'The modal dialog element itself must expose aria-modal.');
+assert.match(tools, /setAttribute\('aria-modal', 'false'\)/, 'Closing a dialog must clear its modal state.');
+assert.match(tools, /file\.size > MAX_PROJECT_FILE_BYTES/, 'Project import must check the file size before reading JSON.');
+assert.match(tools, /await core\.saveAssets\(importedAssets\)/, 'Project assets must be persisted before the current workspace is cleared.');
+assert.match(tools, /preserveAssetPaths: new Set\(importedAssets\.map\(asset => asset\.path\)\)/, 'Replacing a project must preserve the assets just committed to IndexedDB.');
+assert.doesNotMatch(tools, /saveAsset\([^;]+\)\.catch\(\(\) => \{\}\)/, 'Project import must not silently ignore asset storage failures.');
+assert.match(tools, /document\.addEventListener\('keydown', event => \{\s*if \(event\.key !== 'Tab'\)/, 'Modal dialogs must trap keyboard focus.');
+assert.match(tools, /sibling\.inert = true/, 'The page behind an open dialog must be inert.');
+assert.match(tools, /returnTarget\.focus\(\)/, 'Closing a dialog must restore focus to its opener.');
+assert.match(html, /Design dimensions are saved with the project/, 'Project design-size metadata must explain how preview sizing works.');
+assert.match(html, /setPreview\(id\)/, 'The core editor must support selecting the preview page independently.');
+assert.match(tools, /core\.setPreview\(start\.id\)/, 'The project start-page setting must update the live preview.');
+assert.match(html, /const rewriteModuleSpecifiers/, 'The preview must rewrite project-relative ES module imports.');
+assert.match(html, /type="importmap"/, 'The preview must provide a local module import map.');
+assert.match(html, /deferredScripts\.push\(scriptMarkup\)/, 'Deferred external scripts must execute after the page body has been parsed.');
+assert.match(html, /data-studio-page/, 'Local links to sibling HTML pages must be routed through the project preview.');
+assert.match(html, /navigate:link\.getAttribute\('data-studio-page'\)/, 'The preview must notify the editor when a local HTML page is opened.');
+assert.match(html, /MAX_WORKSPACE_IMPORT_BYTES=48\*1024\*1024/, 'Ordinary file imports must enforce an aggregate workspace limit.');
+assert.match(html, /safeWorkspacePath\(rawPath\)/, 'Ordinary file imports must reject unsafe or case-conflicting paths.');
+assert.match(html, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout must use cached line metrics rather than rescanning the full file.');
+assert.match(html, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
+assert.match(html, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
+assert.match(html, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
+assert.match(tools, /caseConflicts = generatedPaths\.map/, 'PWA file generation must avoid case-insensitive filename collisions.');
+assert.match(tools, /toLocaleLowerCase\('en-US'\)/, 'Generated paths must be unique on case-insensitive file systems.');
 
 function extract(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -92,6 +127,26 @@ function extract(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
+
+function fakePNG(width, height) {
+  const bytes = new Uint8Array(24);
+  bytes.set([0x89, 0x50, 0x4e, 0x47], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(16, width, false);
+  view.setUint32(20, height, false);
+  return bytes.buffer;
+}
+let imageBuffer = fakePNG(256, 256);
+const imageGuardContext = vm.createContext({
+  fetch: async () => ({ ok: true, arrayBuffer: async () => imageBuffer }),
+  Uint8Array, DataView, TextDecoder,
+  MAX_SOURCE_IMAGE_PIXELS: 12000000,
+  MAX_SOURCE_IMAGE_DIMENSION: 8192
+});
+vm.runInContext(extract(tools, 'async function assertSafeImageSource(', 'async function sliceSpriteSheet()') + '\nthis.assertSafeImageSource = assertSafeImageSource;', imageGuardContext);
+await imageGuardContext.assertSafeImageSource('mock-image');
+imageBuffer = fakePNG(5000, 5000);
+await assert.rejects(imageGuardContext.assertSafeImageSource('mock-image'), /too large to decode safely/, 'Oversized images must be rejected before canvas decoding.');
 const fitContext = vm.createContext({});
 vm.runInContext(extract(spriteEditor, 'function calculateFitZoom(', 'function fitCanvasToViewport()') + '\nthis.calculateFitZoom = calculateFitZoom;', fitContext);
 assert.equal(fitContext.calculateFitZoom(640, 480, 16, 16), 30, '16 × 16 sprites should scale to fit the shorter workspace dimension.');
@@ -113,6 +168,18 @@ assert.equal(safeContext.safeProjectPath('folder/./script.js'), 'folder/script.j
 assert.equal(safeContext.safeProjectPath('../outside.txt'), null);
 assert.equal(safeContext.safeProjectPath('/absolute.txt'), null);
 assert.equal(safeContext.safeProjectPath('C:\\outside.txt'), null);
+assert.equal(safeContext.safeProjectPath('CON.txt'), null, 'Windows reserved device names must be rejected.');
+assert.equal(safeContext.safeProjectPath('assets/bad:name.png'), null, 'Windows-invalid path characters must be rejected.');
+assert.equal(safeContext.safeProjectPath('assets/trailing./file.png'), null, 'Windows trailing dots must be rejected.');
+assert.equal(safeContext.safeProjectPath('assets/trailing /file.png'), null, 'Windows trailing spaces must be rejected.');
+const uniquePathContext = vm.createContext({ allFiles: () => [{ path: 'Assets/player.png' }] });
+vm.runInContext(extract(tools, 'function uniqueProjectPath(', 'function addOrUpdateTextFile(') + '\nthis.uniqueProjectPath = uniqueProjectPath;', uniquePathContext);
+assert.equal(uniquePathContext.uniqueProjectPath('assets/player.png'), 'assets/player-2.png', 'Generated paths must avoid case-insensitive collisions.');
+const workspacePathContext = vm.createContext({});
+vm.runInContext(extract(inlineScripts[0][1], 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
+assert.equal(workspacePathContext.safeWorkspacePath('assets/player.png'), 'assets/player.png');
+assert.equal(workspacePathContext.safeWorkspacePath('CON.txt'), null, 'Ordinary file imports must reject Windows device names.');
+assert.equal(workspacePathContext.safeWorkspacePath('folder/bad:name.png'), null, 'Ordinary file imports must reject Windows-invalid characters.');
 
 const templateContext = vm.createContext({
   escapeHTML: value => String(value).replace(/[&<>"']/g, character => ({
@@ -128,6 +195,11 @@ for (const name of ['blank', 'clicker', 'platformer', 'topdown', 'puzzle', 'visu
   const game = files.find(file => file.name === 'game.js');
   assert.ok(page && css && game, name + ' template is missing a starter file.');
   new vm.Script(game.content, { filename: name + '/game.js' });
+  if (name === 'clicker') {
+    assert.match(game.content, /JSON\.stringify\(\{ \.\.\.state, costs \}\)/, 'Clicker saves must include upgrade prices.');
+    assert.match(game.content, /savedCosts\.power/, 'Clicker must restore the saved power-upgrade price.');
+    assert.match(game.content, /savedCosts\.auto/, 'Clicker must restore the saved auto-upgrade price.');
+  }
 }
 
 const snippetStart = tools.indexOf('const snippets = [') + 'const snippets = '.length;
@@ -149,12 +221,27 @@ assert.throws(() => zipContext.zipStored(new Array(65536).fill({ name: 'x', data
 const pwaContext = vm.createContext({
   safeSlug: value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game'
 });
-vm.runInContext(extract(tools, 'function createServiceWorkerSource(', 'async function generatePWA()') + '\nthis.createServiceWorkerSource = createServiceWorkerSource;', pwaContext);
-const workerSource = pwaContext.createServiceWorkerSource('Validation Game', ['./', './index.html']);
+vm.runInContext(extract(tools, 'function projectContentVersion(', 'async function generatePWA()') + '\nthis.projectContentVersion = projectContentVersion; this.createServiceWorkerSource = createServiceWorkerSource;', pwaContext);
+const sampleFiles = [{ path: 'index.html', content: '<h1>One</h1>' }, { path: 'game.js', content: 'const value = 1;' }];
+const projectVersion = pwaContext.projectContentVersion(sampleFiles);
+assert.equal(projectVersion, pwaContext.projectContentVersion(sampleFiles), 'The PWA cache version must be stable for unchanged project content.');
+assert.notEqual(projectVersion, pwaContext.projectContentVersion([{ ...sampleFiles[0], content: '<h1>Two</h1>' }, sampleFiles[1]]), 'Project changes must produce a new PWA cache version.');
+const workerSource = pwaContext.createServiceWorkerSource('Validation Game', ['./index.html', './offline.html'], projectVersion);
 new vm.Script(workerSource, { filename: 'service-worker.js' });
 assert.match(workerSource, /CACHE_PREFIX/);
-assert.match(workerSource, /offline\.html/);
+assert.match(workerSource, /const CACHE_NAME =/);
+assert.doesNotMatch(workerSource, /Date\.now\(\)/, 'A service-worker restart must not create a new cache name.');
+assert.doesNotMatch(workerSource, /caches\.match\(/, 'Runtime lookups must stay inside the versioned project cache.');
+assert.match(workerSource, /cache\.match\(request\)/, 'Offline requests must use the active project cache.');
+assert.match(workerSource, /await cache\.put\(request, response\.clone\(\)\)/, 'Runtime cache writes must finish while the fetch response is active.');
+assert.match(workerSource, /APP_SHELL\.map\(async path/);
+assert.match(workerSource, /cache\.add\(new Request\(new URL\(path, self\.registration\.scope\)\.href, \{ cache: "reload" \}\)\)/, 'Precache entries must be handled individually and bypass stale HTTP cache.');
+assert.match(workerSource, /fetch\(request, \{ cache: "no-cache" \}\)/, 'Runtime requests must revalidate against the network.');
 assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
+assert.match(tools, /const appShell = \['\.\/manifest\.webmanifest'/, 'PWA precache must include the selected start page instead of assuming a root index.html.');
+assert.doesNotMatch(tools, /const appShell = \['\.\/'/, 'PWA generation must not unconditionally precache the root directory.');
+assert.match(tools, /!confirm\('Replace existing PWA files or PWA setup/, 'Existing generated PWA files must be protected by a confirmation.');
+assert.ok(tools.includes("const metadataPath = uniqueProjectPath(directory + base + '.spritesheet.json');"), 'Sprite metadata generation must not overwrite an existing project file.');
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');

@@ -2188,16 +2188,16 @@
   <header class="topbar">
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.1.1</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
-    <div class="topbar-actions" role="toolbar" aria-label="Main studio actions">
-      <button class="btn topbar-action" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
+    <div class="topbar-actions" role="group" aria-label="Main studio actions">
+      <button class="btn topbar-action" id="projectBtn" aria-label="Open project manager" title="Open project manager">▦ <span class="text-wide">Project</span></button>
       <button class="btn topbar-action" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Asset browser">▧ <span class="text-wide">Assets</span></button>
       <button class="btn topbar-action" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Pixel sprite editor">▦ <span class="text-wide">Sprite</span></button>
       <button class="btn topbar-action" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Project checks">⌁ <span class="text-wide">Checks</span></button>
       <button class="btn topbar-action" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Game code snippets">{ } <span class="text-wide">Snippets</span></button>
       <button class="btn topbar-action" type="button" data-open-tool="build" aria-label="Open build and export" title="Build and export">⇧ <span class="text-wide">Build</span></button>
-      <button class="btn topbar-action" id="openBtn" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
-      <button class="btn topbar-action" id="folderBtn" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
-      <button class="btn primary topbar-action" id="saveBtn" title="Save a numbered copy (Ctrl+S)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg><span class="text-wide">Save</span></button>
+      <button class="btn topbar-action" id="openBtn" aria-label="Open local files" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
+      <button class="btn topbar-action" id="folderBtn" aria-label="Load a folder and its related web files" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
+      <button class="btn primary topbar-action" id="saveBtn" aria-label="Save a numbered copy" title="Save a numbered copy (Ctrl+S)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg><span class="text-wide">Save</span></button>
     </div>
   </header>
   <div class="body">
@@ -2254,6 +2254,7 @@
           <h3>Project settings</h3>
           <label>Project name<input id="projectName" maxlength="80" value="Untitled Game"></label>
           <div class="field-pair"><label>Design width<input id="projectWidth" type="number" min="320" max="7680" value="1280"></label><label>Design height<input id="projectHeight" type="number" min="240" max="4320" value="720"></label></div>
+          <p class="muted-copy">Design dimensions are saved with the project. The live preview size is controlled by the Preview size selector.</p>
           <label>Starting page<select id="projectStartFile"><option value="index.html">index.html</option></select></label>
           <label>Starter template<select id="projectTemplate"><option value="blank">Blank web game</option><option value="clicker">Idle / clicker game</option><option value="platformer">2D platformer</option><option value="topdown">Top-down adventure</option><option value="puzzle">Grid puzzle</option><option value="visualnovel">Visual novel</option></select></label>
           <button class="btn primary block-btn" id="createProjectBtn">Create project from template</button>
@@ -2408,11 +2409,14 @@
   const ASSET_STORE='assets';
   const ASSET_FALLBACK_PREFIX='offline-html-studio-asset-fallback-v1:';
   const ASSET_FALLBACK_LIMIT=1500000;
+  const MAX_IMPORT_FILE_BYTES=15*1024*1024;
+  const MAX_WORKSPACE_IMPORT_BYTES=48*1024*1024;
+  const MAX_DRAFT_BACKUP_BYTES=2*1024*1024;
   let assetDBPromise=null;
   const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
   const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
-  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
+  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let draftWarningShown=false;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
   const measuringContext=document.createElement('canvas').getContext('2d');
   const active=()=>files.find(f=>f.id===activeId)||null;
   const pickPreview=()=>files.find(f=>f.id===previewId)||files.find(f=>/\.html?$/i.test(f.name))||null;
@@ -2474,7 +2478,35 @@
   function closeFile(id){const i=files.findIndex(f=>f.id===id);if(i<0)return;const f=files[i];const warning=!f.binary&&f.content!==f.savedContent?' This file has unsaved changes.':'';if(!confirm('Remove '+f.path+' from this project?'+warning+' The file and any stored asset data will be removed from this workspace.'))return;files.splice(i,1);if(f.binary)deleteAsset(f.path);if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;if(previewId===id)previewId=null;const next=active();if(next)activate(next.id);else{els.code.value='';renderFiles();renderStats();schedulePreview();}scheduleDraft();}
   function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}
   const formatBytes=bytes=>bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB';
-  function renderStats(){scheduleHighlight();scheduleLint();const f=active(),content=els.code.value;let lines=1;for(let i=0;i<content.length;i++)if(content.charCodeAt(i)===10)lines++;if(lines!==lastLineCount){const numbers=[];for(let i=1;i<=lines;i++)numbers.push(String(i));els.lineNumberContent.textContent=numbers.join('\n');lastLineCount=lines;}els.charStatus.textContent=content.length.toLocaleString()+' characters';els.fileSize.textContent=f?(f.binary?formatBytes(f.byteSize||0):formatBytes(new Blob([content]).size)):'—';updateCursor();updateScrollLayout();}
+  function measureEditorContent(value){
+    let lines=1,columns=0,longest=0,bytes=0;
+    for(let i=0;i<value.length;){
+      const code=value.charCodeAt(i);
+      if(code===10){lines++;if(columns>longest)longest=columns;columns=0;bytes++;i++;continue;}
+      if(code===13){bytes++;i++;continue;}
+      if(code===9){columns+=2-columns%2;bytes++;i++;continue;}
+      if(code>=0xd800&&code<=0xdbff&&i+1<value.length){
+        const next=value.charCodeAt(i+1);
+        if(next>=0xdc00&&next<=0xdfff){columns++;bytes+=4;i+=2;continue;}
+      }
+      columns++;
+      bytes+=code<=0x7f?1:code<=0x7ff?2:3;
+      i++;
+    }
+    return {lines,longestLineColumns:Math.max(longest,columns),byteSize:bytes};
+  }
+  function renderStats(){
+    scheduleHighlight();scheduleLint();
+    const f=active(),content=els.code.value,metrics=measureEditorContent(content);
+    if(metrics.lines!==lastLineCount){
+      const numbers=[];for(let i=1;i<=metrics.lines;i++)numbers.push(String(i));
+      els.lineNumberContent.textContent=numbers.join('\n');lastLineCount=metrics.lines;
+    }
+    lastLongestLineColumns=metrics.longestLineColumns;
+    els.charStatus.textContent=content.length.toLocaleString()+' characters';
+    els.fileSize.textContent=f?(f.binary?formatBytes(f.byteSize||0):formatBytes(metrics.byteSize)):'—';
+    updateCursor();updateScrollLayout();
+  }
   function visualColumns(text){let col=0;for(let i=0;i<text.length;i++){if(text[i]==='\t')col+=2-col%2;else if(text[i]!=='\r')col++;}return col;}
   function longestLineColumns(value){let max=0,col=0;for(let i=0;i<value.length;i++){const char=value[i];if(char==='\n'){if(col>max)max=col;col=0;}else if(char==='\t')col+=2-col%2;else if(char!=='\r')col++;}return Math.max(max,col);}
   function codeCharWidth(){const style=getComputedStyle(els.code);if(measuringContext){measuringContext.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;return measuringContext.measureText('0').width;}return parseFloat(style.fontSize)*.6;}
@@ -2495,10 +2527,11 @@
       const gutter=wordWrap?0:els.lineNumbers.offsetWidth;
       const availableWidth=Math.max(1,viewport.clientWidth-gutter);
       const runway=192; // 12rem at the normal UI size, guaranteed beyond the longest line.
-      const textWidth=longestLineColumns(code.value)*codeCharWidth()+start+runway+16;
+      const maxLayoutWidth=12000;
+      const textWidth=Math.min(maxLayoutWidth,lastLongestLineColumns*codeCharWidth()+start+runway+16);
       code.style.width=(wordWrap?availableWidth:Math.max(availableWidth,Math.ceil(textWidth)))+'px';
-      // For characters wider than one monospace cell, use the browser's actual overflow.
-      if(!wordWrap&&code.scrollWidth>code.clientWidth)code.style.width=(code.scrollWidth+runway)+'px';
+      // Keep minified or unusually long lines from creating a page-sized layout surface.
+      if(!wordWrap&&code.scrollWidth>code.clientWidth)code.style.width=Math.min(maxLayoutWidth,code.scrollWidth+runway)+'px';
       const top=parseFloat(style.paddingTop)||0,bottom=parseFloat(style.paddingBottom)||0;
       if(wordWrap){
         const previousTop=viewport.scrollTop;
@@ -2537,6 +2570,18 @@
       throw error;
     }
   }
+  async function saveAssets(assets){
+    if(!Array.isArray(assets)||!assets.length)return;
+    const db=await openAssetDB();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(ASSET_STORE,'readwrite');
+      const store=tx.objectStore(ASSET_STORE);
+      for(const asset of assets)store.put(asset);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
+      tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
+    });
+  }
   async function readAsset(path){
     try{
       const db=await openAssetDB();
@@ -2549,10 +2594,25 @@
     try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
     try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
   }
-  function scheduleDraft(){if(isRestoringDraft)return;clearTimeout(draftTimer);draftTimer=setTimeout(persistDraft,700);}
+  function scheduleDraft(){
+    if(isRestoringDraft)return;
+    clearTimeout(draftTimer);
+    const delay=(active()?.content?.length||0)>250000?1800:700;
+    draftTimer=setTimeout(persistDraft,delay);
+  }
   function persistDraft(){
     try{
-      const payload={files:files.filter(f=>!f.binary).map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent,version:f.version})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
+      const textFiles=files.filter(f=>!f.binary);
+      let draftBytes=0;
+      for(const file of textFiles){draftBytes+=utf8ByteLength(file.content||'');if(draftBytes>MAX_DRAFT_BACKUP_BYTES)break;}
+      if(draftBytes>MAX_DRAFT_BACKUP_BYTES){
+        localStorage.removeItem(KEY);
+        els.savedStatus.textContent='Draft backup paused — save a project file';
+        if(!draftWarningShown){showToast('Automatic draft backup is paused for projects over 2 MB. Use Save project file to keep a copy.',true);draftWarningShown=true;}
+        return;
+      }
+      draftWarningShown=false;
+      const payload={files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent,version:f.version})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
       localStorage.setItem(KEY,JSON.stringify(payload));els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
     }catch(e){els.savedStatus.textContent='Draft backup unavailable';}
   }
@@ -2910,10 +2970,16 @@
             const statement=match[0],path=(match[2]??match[3]??match[5]??match[6]??'').trim(),media=(match[7]||'').trim(),imported=localFile(path,base);
             if(imported&&/\.css$/i.test(imported.name)&&stack.has(imported.path)){
               out+='/* Skipped cyclic local CSS import */';
-            }else if(imported&&/\.css$/i.test(imported.name)&&!/^\s*(?:layer|supports)\b/i.test(media)){
+            }else if(imported&&/\.css$/i.test(imported.name)){
               const nextStack=new Set(stack);nextStack.add(imported.path);
-              const content=replaceImageURLs(replaceCSSImports(imported.content,imported.path,nextStack),imported.path);
-              out+=media?'@media '+media+'{'+content+'}':content;
+              let importedCSS=replaceImageURLs(replaceCSSImports(imported.content,imported.path,nextStack),imported.path);
+              let remaining=media;
+              const layer=/^layer(?:\(([^)]*)\))?\s*/i.exec(remaining);
+              if(layer){importedCSS='@layer'+(layer[1]?' '+layer[1]:'')+'{'+importedCSS+'}';remaining=remaining.slice(layer[0].length);}
+              const supports=/^supports\(([^)]*)\)\s*/i.exec(remaining);
+              if(supports){importedCSS='@supports ('+supports[1]+'){'+importedCSS+'}';remaining=remaining.slice(supports[0].length);}
+              if(remaining.trim())importedCSS='@media '+remaining.trim()+'{'+importedCSS+'}';
+              out+=importedCSS;
             }else out+=statement;
             i+=statement.length;continue;
           }
@@ -2935,8 +3001,67 @@
       });
       result=result.replace(/(^|\s)(srcset)(\s*=\s*)(["'])([\s\S]*?)\4/gi,(whole,prefix,attr,equals,q,value)=>prefix+attr+equals+q+replaceSrcset(value,base)+q);
       result=result.replace(/(^|\s)(style)(\s*=\s*)(["'])([\s\S]*?)\4/gi,(whole,prefix,attr,equals,q,value)=>prefix+attr+equals+q+replaceImageURLs(value,base)+q);
+      if(/^<\s*a\b/i.test(tag)){
+        result=result.replace(/(^|\s)href(\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i,(whole,prefix,equals,dq,sq,bare)=>{
+          const value=dq??sq??bare,path=value.split(/[?#]/)[0],page=localFile(path,base);
+          if(!page||page.binary||!/\.html?$/i.test(page.name))return whole;
+          return prefix+'href="#studio-local-page" data-studio-page="'+esc(page.path)+'"';
+        });
+      }
       return result;
     };
+    const rewriteModuleSpecifiers=(source,base)=>{
+      const rewrite=(whole,prefix,quote,specifier)=>{
+        const cleanSpecifier=specifier.split(/[?#]/)[0];
+        const module=localFile(cleanSpecifier,base);
+        if(!module||module.binary||!/\.m?js$/i.test(module.name))return whole;
+        return prefix+quote+'moonlight-local:'+encodeURIComponent(module.path)+quote;
+      };
+      let output=source;
+      output=output.replace(/(\b(?:import|export)\s+[^'";]*?\bfrom\s*)(["'])([^"']+)\2/g,rewrite);
+      output=output.replace(/(\bimport\s*\(\s*)(["'])([^"']+)\2/g,rewrite);
+      output=output.replace(/(\bimport\s*)(["'])([^"']+)\2/g,rewrite);
+      return output;
+    };
+    const buildLocalModuleImportMap=()=>{
+      const imports=Object.create(null),pending=[],seen=new Set();
+      const addDependencies=(source,base)=>{
+        const patterns=[
+          /\b(?:import|export)\s+(?:[^'";]*?\bfrom\s*)?(["'])([^"']+)\1/g,
+          /\bimport\s*\(\s*(["'])([^"']+)\1/g
+        ];
+        for(const pattern of patterns){
+          let match;
+          while((match=pattern.exec(source))){
+            const specifier=match[2].split(/[?#]/)[0];
+            if(!specifier.startsWith('.')&&!specifier.startsWith('/'))continue;
+            const dependency=localFile(specifier,base);
+            if(dependency&&!dependency.binary&&/\.m?js$/i.test(dependency.name)&&!seen.has(dependency.path))pending.push(dependency);
+          }
+        }
+      };
+      const scriptPattern=/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
+      let script;
+      while((script=scriptPattern.exec(f.content))){
+        const tagEnd=script[0].indexOf('>'),tag=script[0].slice(0,tagEnd+1);
+        if((getAttr(tag,'type')||'').toLowerCase()!=='module')continue;
+        const src=getAttr(tag,'src');
+        if(src){
+          const entry=localFile(src,f.path);
+          if(entry&&!entry.binary&&/\.m?js$/i.test(entry.name))pending.push(entry);
+        }else addDependencies(script[0].slice(tagEnd+1,script[0].lastIndexOf('<\/script')),f.path);
+      }
+      while(pending.length){
+        const module=pending.shift();
+        if(seen.has(module.path))continue;
+        seen.add(module.path);
+        addDependencies(module.content,module.path);
+        const source=rewriteModuleSpecifiers(module.content,module.path);
+        imports['moonlight-local:'+encodeURIComponent(module.path)]='data:text/javascript;charset=utf-8,'+encodeURIComponent(source);
+      }
+      return Object.keys(imports).length?'<script type="importmap">'+JSON.stringify({imports})+'<\/script>':'';
+    };
+    const deferredScripts=[];
     const rawTags=/^(script|style|textarea|title|xmp|iframe|noembed|noframes|noscript|plaintext)$/i;
     let html='',i=0;
     while(i<f.content.length){
@@ -2962,10 +3087,15 @@
           const body=f.content.slice(end+1,bodyEnd),closeText=close?close[0]:'';
           if(name==='script'){
             const js=localFile(getAttr(tag,'src')||'',f.path);
+            const moduleScript=(getAttr(tag,'type')||'').toLowerCase()==='module';
             if(js&&/\.m?js$/i.test(js.name)&&!body.trim()){
               const clean=removeAttr(tag.slice(0,-1),'src');
-              html+=clean+'>'+mark('js',js)+js.content.replace(/<\/script/gi,'<\\/script')+'</scr'+'ipt>';
-            }else html+=tag+body+closeText;
+              const deferredClassic=!moduleScript&&/\sdefer(?:\s|=|>)/i.test(tag)&&!/\sasync(?:\s|=|>)/i.test(tag);
+              const source=moduleScript?rewriteModuleSpecifiers(js.content,js.path):js.content;
+              const scriptMarkup=clean+'>'+mark('js',js)+source.replace(/<\/script/gi,'<\\/script')+'</scr'+'ipt>';
+              if(deferredClassic)deferredScripts.push(scriptMarkup);else html+=scriptMarkup;
+            }else if(moduleScript)html+=tag+rewriteModuleSpecifiers(body,f.path)+closeText;
+            else html+=tag+body+closeText;
           }else if(name==='style'){
             const cssText=replaceImageURLs(replaceCSSImports(body,f.path,new Set()),f.path).replace(/<\/style/gi,'<\\/style');
             html+=tag+cssText+closeText;
@@ -2975,6 +3105,24 @@
         html+=rewriteTag(tag,f.path);i=end+1;continue;
       }
       const next=f.content.indexOf('<',i),stop=next<0?f.content.length:next===i?i+1:next;html+=f.content.slice(i,stop);i=stop;
+    }
+    if(deferredScripts.length){
+      const lowerHTML=html.toLowerCase();
+      const bodyClose=lowerHTML.lastIndexOf('</body>');
+      const htmlClose=lowerHTML.lastIndexOf('</html>');
+      const insertAt=bodyClose>=0?bodyClose:htmlClose;
+      if(insertAt>=0)html=html.slice(0,insertAt)+deferredScripts.join('')+html.slice(insertAt);
+      else html+=deferredScripts.join('');
+    }
+    const importMap=buildLocalModuleImportMap();
+    if(importMap){
+      const headEnd=findOpeningTagEnd(html,'head');
+      if(headEnd>=0)html=html.slice(0,headEnd)+importMap+html.slice(headEnd);
+      else{
+        const htmlEnd=findOpeningTagEnd(html,'html');
+        if(htmlEnd>=0)html=html.slice(0,htmlEnd)+'<head>'+importMap+'</head>'+html.slice(htmlEnd);
+        else html=importMap+html;
+      }
     }
     return html;
   }
@@ -3024,6 +3172,12 @@
       for(const level of ['log','info','warn','error','debug']){const prev=console[level].bind(console);console[level]=(...a)=>{send(level,a);prev(...a)}}
       window.addEventListener('error',e=>{try{parent.postMessage({__studio:k,previewToken:p,level:'error',lines:e.message,line:e.lineno},'*')}catch{}});
       window.addEventListener('unhandledrejection',e=>send('error',['Unhandled rejection:',String(e.reason)]));
+      document.addEventListener('click',event=>{
+        const link=event.target.closest?.('a[data-studio-page]');
+        if(!link)return;
+        event.preventDefault();
+        parent.postMessage({__studio:k,previewToken:p,navigate:link.getAttribute('data-studio-page')},'*');
+      });
     })();`;
     const injection='<script>'+script+'<\/script>';
     const headEnd=findOpeningTagEnd(html,'head');if(headEnd>=0)return html.slice(0,headEnd)+injection+html.slice(headEnd);
@@ -3038,29 +3192,60 @@
     if(logs===0)els.consoleOutput.replaceChildren();logs++;const div=document.createElement('div');div.className='log '+(level==='error'?'error':level==='warn'?'warn':level==='info'?'info':'');const safeMessage=String(message);div.textContent='['+level+'] '+(safeMessage.length>4000?safeMessage.slice(0,4000)+'…':safeMessage);
     const loc=level==='error'&&line?locate(line):null;
     if(loc){div.textContent+='  — '+loc.name+':'+loc.line;div.classList.add('jump');div.title='Click to jump to this line';div.addEventListener('click',()=>jumpTo(loc.id,loc.line));}els.consoleOutput.append(div);els.consoleOutput.scrollTop=els.consoleOutput.scrollHeight;if(level==='error'){els.errorCount.textContent='●';els.console.classList.add('visible');}}
+  function utf8ByteLength(value){
+    let bytes=0;
+    for(let i=0;i<value.length;i++){
+      const code=value.charCodeAt(i);
+      if(code<=0x7f)bytes++;
+      else if(code<=0x7ff)bytes+=2;
+      else if(code>=0xd800&&code<=0xdbff&&i+1<value.length&&value.charCodeAt(i+1)>=0xdc00&&value.charCodeAt(i+1)<=0xdfff){bytes+=4;i++;}
+      else bytes+=3;
+    }
+    return bytes;
+  }
+  function safeWorkspacePath(value){
+    const normalized=String(value||'').normalize('NFC').replace(/\\/g,'/');
+    if(!normalized||normalized.startsWith('/')||/^[a-z]:/i.test(normalized)||normalized.length>240||normalized.includes(String.fromCharCode(0)))return null;
+    const parts=normalized.split('/').filter(part=>part&&part!=='.');
+    if(!parts.length||parts.some(part=>part==='..'||/[<>:"|?*\x00-\x1f]/.test(part)||/[. ]$/.test(part)||/^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i.test(part)))return null;
+    return parts.join('/');
+  }
   async function readInputs(inputFiles){
-    let count=0,skipped=0,assetWarnings=0;
+    const selectedBytes=inputFiles.reduce((sum,file)=>sum+(Number(file.size)||0),0);
+    const existingBytes=files.reduce((sum,file)=>sum+(file.binary?(Number(file.byteSize)||0):utf8ByteLength(file.content||'')),0);
+    if(selectedBytes+existingBytes>MAX_WORKSPACE_IMPORT_BYTES){
+      showToast('This workspace would exceed the 48 MB import limit. Open fewer or smaller files.',true);
+      return;
+    }
+    let count=0,skipped=0;
     for(const file of inputFiles){
-      if(file.size>15*1024*1024){skipped++;showToast('Skipped '+file.name+': larger than 15 MB',true);continue;}
+      if(file.size>MAX_IMPORT_FILE_BYTES){skipped++;showToast('Skipped '+file.name+': larger than 15 MB',true);continue;}
       try{
-        const path=file.webkitRelativePath||file.name,old=files.find(x=>x.path===path);
+        const rawPath=file.webkitRelativePath||file.name,path=safeWorkspacePath(rawPath);
+        if(!path)throw new Error('This file has an unsafe or unsupported path: '+rawPath);
+        const old=files.find(x=>x.path.toLocaleLowerCase('en-US')===path.toLocaleLowerCase('en-US'));
+        if(old&&old.path!==path)throw new Error('This file conflicts with an existing path on case-insensitive file systems: '+path);
         if(old&&(!old.binary&&old.content!==old.savedContent)&&!confirm('Replace unsaved changes in '+old.name+'?')){skipped++;continue;}
         let staged;
         if(BINARY_ASSETS.test(file.name)){
           const rawData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('File read failed'));reader.onabort=()=>reject(new Error('File read was cancelled'));reader.readAsDataURL(file);});
           const mimeType=file.type&&file.type!=='application/octet-stream'?file.type:mime(file.name),imageData=String(rawData).replace(/^data:[^;,]*/i,'data:'+mimeType);
           staged={binary:true,imageData,mimeType,byteSize:file.size};
+          await saveAsset({path,name:file.name,imageData,mimeType,byteSize:file.size});
         }else staged={binary:false,content:await file.text()};
-        if(old){files.splice(files.indexOf(old),1);if(old.binary)await deleteAsset(old.path);if(activeId===old.id)activeId=null;if(previewId===old.id)previewId=null;}
-        let f;
-        if(staged.binary){
-          f=addFile(file.name,'',{...staged,path,quiet:true});
-          try{await saveAsset({path,name:file.name,imageData:staged.imageData,mimeType:staged.mimeType,byteSize:file.size});}catch{assetWarnings++;}
-        }else f=addFile(file.name,staged.content,{path,quiet:true});
+        if(old){
+          files.splice(files.indexOf(old),1);
+          if(old.binary&&!staged.binary)await deleteAsset(old.path);
+          if(activeId===old.id)activeId=null;
+          if(previewId===old.id)previewId=null;
+        }
+        const f=staged.binary
+          ?addFile(file.name,'',{...staged,path,quiet:true})
+          :addFile(file.name,staged.content,{path,quiet:true});
         count++;if(count===1&&!f.binary)activeId=f.id;
       }catch(error){skipped++;showToast('Could not open '+file.name+': '+(error?.message||'file read failed'),true);}
     }
-    if(count){const target=active()||files.find(f=>!f.binary)||files[0];if(target)activate(target.id);renderFiles();schedulePreview();scheduleDraft();showToast('Opened '+count+' file'+(count===1?'':'s')+(skipped?'; skipped '+skipped:'')+(assetWarnings?'; '+assetWarnings+' asset'+(assetWarnings===1?'':'s')+' not backed up':''),assetWarnings>0);}
+    if(count){const target=active()||files.find(f=>!f.binary)||files[0];if(target)activate(target.id);renderFiles();schedulePreview();scheduleDraft();showToast('Opened '+count+' file'+(count===1?'':'s')+(skipped?'; skipped '+skipped:''));}
     else if(skipped)showToast('No files opened; skipped '+skipped+' file'+(skipped===1?'':'s'),true);
   }
   async function openFiles(){if('showOpenFilePicker' in window){try{const handles=await window.showOpenFilePicker({multiple:true});const inputFiles=await Promise.all(handles.map(h=>h.getFile()));await readInputs(inputFiles);return;}catch(e){if(e.name==='AbortError')return;}}
@@ -3154,6 +3339,11 @@
       const token=typeof e.data.previewToken==='string'?e.data.previewToken:null,key=typeof e.data.storeKey==='string'?e.data.storeKey:'';
       if(!token||!previewTokenStores.has(token))return;
       const expectedStoreKey=previewTokenStores.get(token);
+      if(token===activePreviewToken&&typeof e.data.navigate==='string'){
+        const target=files.find(file=>file.path===e.data.navigate&&!file.binary&&/\.html?$/i.test(file.name));
+        if(target){previewId=target.id;refreshPreview();}
+        return;
+      }
       if(blockedPreviewTokens.has(token)){
         if(e.data.cleared===key&&key===expectedStoreKey){saveStore(key,{});blockedPreviewTokens.delete(token);}
         return;
@@ -3174,6 +3364,7 @@
     getPreview:()=>pickPreview(),
     getFileByPath:path=>files.find(f=>f.path===path)||null,
     addFile:(name,content,opts)=>addFile(name,content,opts||{}),
+    setPreview(id){const file=files.find(item=>item.id===id&&!item.binary&&/\.html?$/i.test(item.name));if(!file)return false;previewId=file.id;schedulePreview();return true;},
     activate,
     createNew,
     renderFiles,
@@ -3181,6 +3372,7 @@
     schedulePreview,
     refreshPreview,
     saveAsset,
+    saveAssets,
     readAsset,
     deleteAsset,
     readInputs,
@@ -3189,8 +3381,9 @@
     lintHTML,
     showToast,
     setStatus:status,
-    async clearFiles(){
-      for(const f of files)if(f.binary)await deleteAsset(f.path);
+    async clearFiles(options={}){
+      const preserve=options.preserveAssetPaths instanceof Set?options.preserveAssetPaths:new Set();
+      for(const f of files)if(f.binary&&!preserve.has(f.path))await deleteAsset(f.path);
       files=[];activeId=null;previewId=null;els.code.value='';
       renderFiles();renderStats();scheduleDraft();schedulePreview();
     },

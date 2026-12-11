@@ -4,6 +4,13 @@
   if (!core) return;
   const $ = id => document.getElementById(id);
   const PROJECT_KEY = 'moonlight-game-studio-project-meta-v1';
+  const MAX_PROJECT_FILE_BYTES = 32 * 1024 * 1024;
+  const MAX_PROJECT_FILES = 512;
+  const MAX_PROJECT_ASSET_BYTES = 20 * 1024 * 1024;
+  const MAX_PROJECT_TEXT_BYTES = 8 * 1024 * 1024;
+  const MAX_PROJECT_TOTAL_BYTES = 28 * 1024 * 1024;
+  const MAX_SOURCE_IMAGE_PIXELS = 12000000;
+  const MAX_SOURCE_IMAGE_DIMENSION = 8192;
   const project = { name: 'Untitled Game', width: 1280, height: 720, startFile: 'index.html', template: 'blank' };
   let selectedAssetId = null;
   let selectedSnippetId = null;
@@ -13,26 +20,91 @@
   const assets = () => allFiles().filter(file => file.binary || /\.svg$/i.test(file.name));
   const safeSlug = value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game';
   function safeProjectPath(value) {
-    const normalized = String(value || '').replace(/\\/g, '/');
-    if (!normalized || normalized.startsWith('/') || /^[a-z]:/i.test(normalized) || normalized.includes(String.fromCharCode(0))) return null;
+    const normalized = String(value || '').normalize('NFC').replace(/\\/g, '/');
+    if (!normalized || normalized.startsWith('/') || /^[a-z]:/i.test(normalized) || normalized.length > 240 || normalized.includes(String.fromCharCode(0))) return null;
     const parts = normalized.split('/').filter(part => part && part !== '.');
-    if (!parts.length || parts.some(part => part === '..')) return null;
+    if (!parts.length || parts.some(part =>
+      part === '..' ||
+      /[<>:"|?*\x00-\x1f]/.test(part) ||
+      /[. ]$/.test(part) ||
+      /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i.test(part)
+    )) return null;
     return parts.join('/');
   }
+  function utf8ByteLength(value) {
+    let bytes = 0;
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i);
+      if (code <= 0x7f) bytes++;
+      else if (code <= 0x7ff) bytes += 2;
+      else if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length && value.charCodeAt(i + 1) >= 0xdc00 && value.charCodeAt(i + 1) <= 0xdfff) { bytes += 4; i++; }
+      else bytes += 3;
+    }
+    return bytes;
+  }
   const escapeHTML = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const modalFocusReturn = new WeakMap();
+  const modalInertStates = new WeakMap();
+  const modalFocusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const modal = [...document.querySelectorAll('.studio-modal.open')].pop();
+    if (!modal) return;
+    const items = [...modal.querySelectorAll(modalFocusableSelector)].filter(element =>
+      !element.closest('[hidden],[inert]') && element.getClientRects().length > 0
+    );
+    if (!items.length) {
+      event.preventDefault();
+      modal.querySelector('[role="dialog"]')?.focus();
+      return;
+    }
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+      event.preventDefault(); first.focus();
+    }
+  }, true);
   const show = id => {
     const modal = $(id);
     if (!modal) return;
+    modalFocusReturn.set(modal, document.activeElement);
+    const inertStates = new Map();
+    for (const sibling of document.body.children) {
+      if (sibling === modal) continue;
+      inertStates.set(sibling, sibling.inert);
+      sibling.inert = true;
+    }
+    modalInertStates.set(modal, inertStates);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
-    const focusable = modal.querySelector('input,select,button,textarea');
-    if (focusable) setTimeout(() => focusable.focus(), 30);
+    const dialog = modal.querySelector('[role="dialog"]');
+    if (dialog) {
+      dialog.setAttribute('aria-modal', 'true');
+      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
+    }
+    requestAnimationFrame(() => {
+      if (!modal.classList.contains('open')) return;
+      const focusable = [...modal.querySelectorAll(modalFocusableSelector)].find(element => element.getClientRects().length > 0);
+      (focusable || dialog || modal).focus();
+    });
   };
   const hide = id => {
     const modal = $(id);
     if (!modal) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    modal.querySelector('[role="dialog"]')?.setAttribute('aria-modal', 'false');
+    const inertStates = modalInertStates.get(modal);
+    if (inertStates) {
+      for (const [element, wasInert] of inertStates) element.inert = wasInert;
+      modalInertStates.delete(modal);
+    }
+    const returnTarget = modalFocusReturn.get(modal);
+    modalFocusReturn.delete(modal);
+    requestAnimationFrame(() => {
+      if (returnTarget?.isConnected && typeof returnTarget.focus === 'function') returnTarget.focus();
+    });
   };
   const download = (blob, filename) => {
     const url = URL.createObjectURL(blob);
@@ -129,14 +201,49 @@
   }
   async function saveProject() {
     const payload = projectData();
+    if (payload.files.length > MAX_PROJECT_FILES) {
+      core.showToast('Projects are limited to 512 files. Remove some files before saving.', true);
+      return;
+    }
+    const paths = new Set();
+    let contentBytes = 0;
     for (const item of payload.files) {
+      const safePath = safeProjectPath(item.path);
+      const pathKey = safePath?.toLocaleLowerCase('en-US');
+      if (!safePath || safePath !== item.path || paths.has(pathKey)) {
+        core.showToast('Cannot save unsafe or case-conflicting project path: ' + item.path, true);
+        return;
+      }
+      paths.add(pathKey);
       if (item.binary && !item.imageData) {
         const stored = await core.readAsset(item.path).catch(() => null);
         if (stored?.imageData) item.imageData = stored.imageData;
         else { core.showToast('Could not retrieve asset data for ' + item.path + '. Re-import that asset before saving.', true); return; }
       }
+      if (item.binary) {
+        if (item.imageData.length > MAX_PROJECT_ASSET_BYTES || (Number(item.byteSize) || 0) > 15 * 1024 * 1024) {
+          core.showToast('Asset ' + item.path + ' exceeds the project asset limit.', true);
+          return;
+        }
+        contentBytes += item.imageData.length;
+      } else {
+        const size = utf8ByteLength(item.content || '');
+        if (size > MAX_PROJECT_TEXT_BYTES) {
+          core.showToast('Text file ' + item.path + ' exceeds the 8 MB project-file limit.', true);
+          return;
+        }
+        contentBytes += size;
+      }
+      if (contentBytes > MAX_PROJECT_TOTAL_BYTES) {
+        core.showToast('This project exceeds the 28 MB combined content limit.', true);
+        return;
+      }
     }
     const text = JSON.stringify(payload, null, 2);
+    if (utf8ByteLength(text) > MAX_PROJECT_FILE_BYTES) {
+      core.showToast('This project is larger than the 32 MB project-file limit. Remove some assets or files before saving.', true);
+      return;
+    }
     const filename = safeSlug(project.name) + '.mgsp';
     const blob = new Blob([text], { type: 'application/json' });
     let saved = false;
@@ -163,30 +270,51 @@
     if (!data || data.format !== 'moonlight-game-studio-project' || data.formatVersion !== 1 || !Array.isArray(data.files)) {
       throw new Error('This is not a supported Moonlight Game Studio project file.');
     }
-    if (data.files.length > 1500) throw new Error('The project contains too many files to open safely.');
-    const clean = [];
+    if (data.files.length > MAX_PROJECT_FILES) throw new Error('The project contains more than 512 files and is too large to open safely.');
+    const clean = [], seenPaths = new Set();
+    let assetBytes = 0, textBytes = 0;
     for (const item of data.files) {
-      if (!item || typeof item.path !== 'string' || typeof item.name !== 'string') continue;
+      if (!item || typeof item.path !== 'string' || typeof item.name !== 'string') {
+        throw new Error('The project contains a malformed file entry. Nothing was imported.');
+      }
       const safePath = safeProjectPath(item.path);
-      if (!safePath) throw new Error('The project contains an unsafe file path: ' + item.path);
-      if (clean.some(existing => existing.path === safePath)) throw new Error('The project contains duplicate file paths: ' + safePath);
-      if (item.binary) {
-        if (typeof item.imageData !== 'string' || !item.imageData.startsWith('data:')) continue;
-        if (item.imageData.length > 45 * 1024 * 1024) throw new Error('An asset is too large to import in this browser.');
-        clean.push({ name: item.name, path: safePath, binary: true, imageData: item.imageData, mimeType: item.mimeType || '', byteSize: Number(item.byteSize) || 0 });
+      if (!safePath) throw new Error('The project contains an unsafe or unsupported file path: ' + item.path);
+      const pathKey = safePath.toLocaleLowerCase('en-US');
+      if (seenPaths.has(pathKey)) throw new Error('The project contains duplicate or case-conflicting file paths: ' + safePath);
+      seenPaths.add(pathKey);
+      const name = safePath.split('/').pop();
+      if (item.binary === true) {
+        if (typeof item.imageData !== 'string' || !/^data:[^,]+,/i.test(item.imageData)) {
+          throw new Error('The binary asset ' + safePath + ' is missing valid data. Nothing was imported.');
+        }
+        if (item.imageData.length > MAX_PROJECT_ASSET_BYTES) throw new Error('The asset ' + safePath + ' is larger than the 16 MB import limit.');
+        const byteSize = Number(item.byteSize) || 0;
+        if (byteSize > 15 * 1024 * 1024) throw new Error('The asset ' + safePath + ' is larger than the 15 MB decoded asset limit.');
+        assetBytes += item.imageData.length;
+        clean.push({ name, path: safePath, binary: true, imageData: item.imageData, mimeType: item.mimeType || '', byteSize });
       } else if (typeof item.content === 'string') {
-        if (item.content.length > 12 * 1024 * 1024) throw new Error(item.name + ' is too large to import as a text file.');
-        clean.push({ name: item.name, path: safePath, binary: false, content: item.content });
+        const size = utf8ByteLength(item.content);
+        if (size > MAX_PROJECT_TEXT_BYTES) throw new Error(name + ' is larger than the 8 MB text-file import limit.');
+        textBytes += size;
+        clean.push({ name, path: safePath, binary: false, content: item.content });
+      } else {
+        throw new Error('The file ' + safePath + ' has no readable content. Nothing was imported.');
+      }
+      if (assetBytes + textBytes > MAX_PROJECT_TOTAL_BYTES) {
+        throw new Error('The project exceeds the 28 MB combined content limit. Nothing was imported.');
       }
     }
     if (!clean.length) throw new Error('The project file does not contain any usable files.');
     if (allFiles().length && !confirm('Replace the current project? Files and unsaved edits in this workspace will be removed.')) return;
-    await core.clearFiles();
+    const importedAssets = clean.filter(item => item.binary).map(item => ({
+      path: item.path, name: item.name, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize
+    }));
+    if (importedAssets.length) await core.saveAssets(importedAssets);
+    await core.clearFiles({ preserveAssetPaths: new Set(importedAssets.map(asset => asset.path)) });
     selectedAssetId = null;
     for (const item of clean) {
       if (item.binary) {
         core.addFile(item.name, '', { path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize, quiet: true });
-        await core.saveAsset({ path: item.path, name: item.name, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize }).catch(() => {});
       } else {
         core.addFile(item.name, item.content, { path: item.path, quiet: true });
       }
@@ -196,14 +324,17 @@
     project.width = Math.max(320, Math.min(7680, Number(incoming.width) || 1280));
     project.height = Math.max(240, Math.min(4320, Number(incoming.height) || 720));
     project.template = typeof incoming.template === 'string' ? incoming.template : 'blank';
-    project.startFile = typeof incoming.startFile === 'string' ? incoming.startFile : 'index.html';
+    const requestedStart = safeProjectPath(incoming.startFile || '');
+    const startFile = clean.find(file => !file.binary && file.path === requestedStart && /\.html?$/i.test(file.name))
+      || clean.find(file => !file.binary && /\.html?$/i.test(file.name));
+    project.startFile = startFile?.path || 'index.html';
     $('projectName').value = project.name;
     $('projectWidth').value = project.width;
     $('projectHeight').value = project.height;
     $('projectTemplate').value = project.template;
     saveProjectMeta();
     core.syncExternalChanges();
-    const start = allFiles().find(file => file.path === project.startFile) || allFiles().find(file => !file.binary && /\.html?$/i.test(file.name));
+    const start = allFiles().find(file => file.path === project.startFile);
     if (start) core.activate(start.id);
     markProjectSaved();
     core.showToast('Opened ' + project.name);
@@ -211,6 +342,7 @@
   }
   async function openProjectFile(file) {
     try {
+      if (file.size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 32 MB. The current project was not changed.');
       const text = await file.text();
       await importProjectObject(JSON.parse(text));
     } catch (error) {
@@ -269,8 +401,8 @@
           "const costs = { power: 25, auto: 100 };",
           "const currency = document.querySelector('#currency');",
           "function render() { currency.textContent = Math.floor(state.coins).toLocaleString(); document.querySelector('#powerUpgrade span').textContent = 'Cost: ' + costs.power; document.querySelector('#autoUpgrade span').textContent = 'Cost: ' + costs.auto; }",
-          "function save() { try { localStorage.setItem(saveKey, JSON.stringify(state)); } catch (error) { console.warn('Save unavailable', error); } }",
-          "try { Object.assign(state, JSON.parse(localStorage.getItem(saveKey) || '{}')); } catch {}",
+          "function save() { try { localStorage.setItem(saveKey, JSON.stringify({ ...state, costs })); } catch (error) { console.warn('Save unavailable', error); } }",
+          "try { const saved = JSON.parse(localStorage.getItem(saveKey) || '{}'); if (saved && typeof saved === 'object') { const { costs: savedCosts, ...savedState } = saved; Object.assign(state, savedState); if (savedCosts && Number.isFinite(savedCosts.power) && savedCosts.power >= 25) costs.power = Math.min(1000000000000, Math.ceil(savedCosts.power)); if (savedCosts && Number.isFinite(savedCosts.auto) && savedCosts.auto >= 100) costs.auto = Math.min(1000000000000, Math.ceil(savedCosts.auto)); } } catch {}",
           "document.querySelector('#clickButton').addEventListener('click', () => { state.coins += state.power; render(); save(); });",
           "document.querySelector('#powerUpgrade').addEventListener('click', () => { if (state.coins < costs.power) return; state.coins -= costs.power; state.power += 1; costs.power = Math.ceil(costs.power * 1.65); render(); save(); });",
           "document.querySelector('#autoUpgrade').addEventListener('click', () => { if (state.coins < costs.auto) return; state.coins -= costs.auto; state.auto += 1; costs.auto = Math.ceil(costs.auto * 1.8); render(); save(); });",
@@ -455,13 +587,16 @@
         core.showToast('Add an HTML starting page before exporting.', true);
         return;
       }
+      if (files.length > MAX_PROJECT_FILES) throw new Error('Projects are limited to 512 files.');
       const entries = [];
       const paths = new Set();
+      let contentBytes = 0;
       for (const file of files) {
         const safePath = safeProjectPath(file.path);
-        if (!safePath) throw new Error('Cannot export unsafe project path: ' + file.path);
-        if (paths.has(safePath)) throw new Error('Duplicate project path cannot be exported: ' + safePath);
-        paths.add(safePath);
+        const pathKey = safePath?.toLocaleLowerCase('en-US');
+        if (!safePath || safePath !== file.path) throw new Error('Cannot export unsafe project path: ' + file.path);
+        if (paths.has(pathKey)) throw new Error('Case-conflicting project path cannot be exported: ' + safePath);
+        paths.add(pathKey);
         if (file.binary) {
           let data = file.imageData;
           if (!data) {
@@ -469,10 +604,16 @@
             data = stored?.imageData || '';
           }
           if (!data) throw new Error('Could not include asset ' + file.path + ' in the ZIP.');
+          if (data.length > MAX_PROJECT_ASSET_BYTES || (Number(file.byteSize) || 0) > 15 * 1024 * 1024) throw new Error('Asset ' + file.path + ' exceeds the project asset limit.');
+          contentBytes += data.length;
           entries.push({ name: safePath, data: bytesFromDataURL(data) });
         } else {
+          const size = utf8ByteLength(file.content || '');
+          if (size > MAX_PROJECT_TEXT_BYTES) throw new Error('Text file ' + file.path + ' exceeds the 8 MB project-file limit.');
+          contentBytes += size;
           entries.push({ name: safePath, data: new TextEncoder().encode(file.content) });
         }
+        if (contentBytes > MAX_PROJECT_TOTAL_BYTES) throw new Error('The project exceeds the 28 MB combined content limit.');
       }
       const manifest = {
         name: project.name,
@@ -889,22 +1030,81 @@
     hide('snippetsModal');
   }
   function uniqueProjectPath(requested) {
-    const existing = new Set(allFiles().map(file => file.path));
-    if (!existing.has(requested)) return requested;
+    const existing = new Set(allFiles().map(file => file.path.toLocaleLowerCase('en-US')));
+    if (!existing.has(requested.toLocaleLowerCase('en-US'))) return requested;
     const dot = requested.lastIndexOf('.');
     const base = dot > requested.lastIndexOf('/') ? requested.slice(0, dot) : requested;
     const suffix = dot > requested.lastIndexOf('/') ? requested.slice(dot) : '';
     let number = 2;
-    while (existing.has(base + '-' + number + suffix)) number++;
+    while (existing.has((base + '-' + number + suffix).toLocaleLowerCase('en-US'))) number++;
     return base + '-' + number + suffix;
   }
-  function addOrUpdateTextFile(path, content) {
-    const existing = allFiles().find(item => item.path === path);
+  function addOrUpdateTextFile(path, content, allowOverwrite = false) {
+    const existing = allFiles().find(item => item.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US'));
+    if (existing && existing.path !== path) throw new Error('A file already uses the case-insensitive path ' + path + ' as ' + existing.path + '. Rename it before generating this file.');
     if (existing?.binary) throw new Error('A binary asset already uses ' + path + '. Remove or rename it before generating this file.');
+    if (existing && !allowOverwrite) throw new Error('A file already exists at ' + path + '. Choose another name or explicitly confirm replacement first.');
     let file = existing;
     if (file) { file.content = content; file.savedContent = content; }
     else file = core.addFile(path.split('/').pop(), content, { path, quiet: true });
     return file;
+  }
+  async function assertSafeImageSource(source) {
+    const response = await fetch(source);
+    if (!response.ok) throw new Error('The image could not be read before decoding.');
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > 24 * 1024 * 1024) throw new Error('This image is larger than the 24 MB source-image limit.');
+    const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+    let width = 0, height = 0;
+    const ascii = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+    if (bytes.length >= 24 && ascii(1, 3) === 'PNG') {
+      width = view.getUint32(16, false); height = view.getUint32(20, false);
+    } else if (bytes.length >= 10 && (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a')) {
+      width = view.getUint16(6, true); height = view.getUint16(8, true);
+    } else if (bytes.length >= 30 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') {
+      const kind = ascii(12, 4);
+      if (kind === 'VP8X') {
+        width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+        height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+      } else if (kind === 'VP8 ') {
+        width = view.getUint16(26, true) & 0x3fff; height = view.getUint16(28, true) & 0x3fff;
+      } else if (kind === 'VP8L' && bytes.length >= 25 && bytes[20] === 0x2f) {
+        width = 1 + (((bytes[22] & 0x3f) << 8) | bytes[21]);
+        height = 1 + (((bytes[24] & 0x0f) << 10) | (bytes[23] << 2) | ((bytes[22] & 0xc0) >> 6));
+      }
+    } else if (bytes.length >= 26 && ascii(0, 2) === 'BM') {
+      width = Math.abs(view.getInt32(18, true)); height = Math.abs(view.getInt32(22, true));
+    } else if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 9 < bytes.length) {
+        if (bytes[offset] !== 0xff) { offset++; continue; }
+        const marker = bytes[offset + 1]; offset += 2;
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (offset + 7 >= bytes.length) break;
+        const length = view.getUint16(offset, false);
+        if ((marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf)) {
+          height = view.getUint16(offset + 3, false); width = view.getUint16(offset + 5, false); break;
+        }
+        if (length < 2) break;
+        offset += length;
+      }
+    } else {
+      const head = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 8192)));
+      const svg = /<svg\b[^>]*>/i.exec(head)?.[0] || '';
+      if (svg) {
+        const widthMatch = /\bwidth\s*=\s*["']([0-9.]+)/i.exec(svg);
+        const heightMatch = /\bheight\s*=\s*["']([0-9.]+)/i.exec(svg);
+        width = Number(widthMatch?.[1]) || 0; height = Number(heightMatch?.[1]) || 0;
+        if ((!width || !height) && /\bviewBox\s*=\s*["'][^"']*["']/i.test(svg)) {
+          const values = /\bviewBox\s*=\s*["']([^"']+)["']/i.exec(svg)[1].trim().split(/[ ,]+/).map(Number);
+          width = width || values[2] || 0; height = height || values[3] || 0;
+        }
+      }
+    }
+    if (width && height && (width > MAX_SOURCE_IMAGE_DIMENSION || height > MAX_SOURCE_IMAGE_DIMENSION || width * height > MAX_SOURCE_IMAGE_PIXELS)) {
+      throw new Error('This image is too large to decode safely. Use an image under 8,192 px per side and 12 megapixels.');
+    }
+    return { width, height };
   }
   async function sliceSpriteSheet() {
     const file = allFiles().find(item => item.id === selectedAssetId);
@@ -921,6 +1121,7 @@
     $('spriteSliceInfo').textContent = 'Reading sprite sheet…';
     const createdIds = [];
     try {
+      await assertSafeImageSource(source);
       const image = new Image();
       await new Promise((resolve, reject) => {
         image.onload = resolve;
@@ -956,7 +1157,7 @@
           frames.push({ name: filename, path, x, y, width: frameWidth, height: frameHeight, index: frameNumber - 1 });
         }
       }
-      const metadataPath = directory + base + '.spritesheet.json';
+      const metadataPath = uniqueProjectPath(directory + base + '.spritesheet.json');
       addOrUpdateTextFile(metadataPath, JSON.stringify({
         image: file.path,
         columns, rows, margin, spacing,
@@ -978,14 +1179,36 @@
     }
   }
 
-  function createServiceWorkerSource(projectName, appShell) {
+  function projectContentVersion(files) {
+    let hash = 2166136261;
+    const update = value => {
+      const text = String(value || '');
+      for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      hash ^= 255; hash = Math.imul(hash, 16777619);
+    };
+    for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
+      update(file.path);
+      update(file.binary ? file.imageData || '' : file.content || '');
+    }
+    return (hash >>> 0).toString(36);
+  }
+  function createServiceWorkerSource(projectName, appShell, version) {
     const cachePrefix = 'moonlight-' + safeSlug(projectName) + '-';
+    const cacheName = cachePrefix + String(version || '1');
     return [
       'const CACHE_PREFIX = ' + JSON.stringify(cachePrefix) + ';',
-      'const CACHE_NAME = CACHE_PREFIX + Date.now().toString(36);',
+      'const CACHE_NAME = ' + JSON.stringify(cacheName) + ';',
       'const APP_SHELL = ' + JSON.stringify(appShell) + ';',
+      'const OFFLINE_URL = new URL("./offline.html", self.registration.scope).href;',
       "self.addEventListener('install', event => {",
-      '  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).catch(error => console.warn("Some files could not be cached during install.", error))).then(() => self.skipWaiting()));',
+      '  event.waitUntil((async () => {',
+      '    const cache = await caches.open(CACHE_NAME);',
+      '    await Promise.all(APP_SHELL.map(async path => {',
+      '      try { await cache.add(new Request(new URL(path, self.registration.scope).href, { cache: "reload" })); }',
+      '      catch (error) { console.warn("Could not precache " + path, error); }',
+      '    }));',
+      '    await self.skipWaiting();',
+      '  })());',
       '});',
       "self.addEventListener('activate', event => {",
       '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
@@ -995,10 +1218,19 @@
       '  if (request.method !== "GET") return;',
       '  const url = new URL(request.url);',
       '  if (url.origin !== self.location.origin) return;',
-      '  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {',
-      '    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }',
-      '    return response;',
-      '  }).catch(error => { if (request.mode === "navigate") return caches.match("./offline.html"); throw error; })));',
+      '  event.respondWith((async () => {',
+      '    const cache = await caches.open(CACHE_NAME);',
+      '    try {',
+      '      const response = await fetch(request, { cache: "no-cache" });',
+      '      if (response && response.ok && response.type !== "opaque") await cache.put(request, response.clone()).catch(error => console.warn("Cache update failed.", error));',
+      '      return response;',
+      '    } catch (error) {',
+      '      const cached = await cache.match(request);',
+      '      if (cached) return cached;',
+      '      if (request.mode === "navigate") return (await cache.match(OFFLINE_URL)) || Response.error();',
+      '      throw error;',
+      '    }',
+      '  })());',
       '});'
     ].join('\n');
   }
@@ -1008,7 +1240,7 @@
     const startFile = allFiles().find(file => !file.binary && file.path === startPath);
     if (!startFile || !/\.html?$/i.test(startFile.name)) { core.showToast('The selected starting page is missing.', true); return; }
     const encodeProjectPath = path => path.split('/').map(encodeURIComponent).join('/');
-    const appShell = ['./', './manifest.webmanifest', './pwa-icon.svg', './offline.html']
+    const appShell = ['./manifest.webmanifest', './pwa-icon.svg', './offline.html', './' + encodeProjectPath(startPath)]
       .concat(allFiles().map(file => safeProjectPath(file.path)).filter(Boolean).map(path => './' + encodeProjectPath(path)));
     const manifest = {
       name: project.name,
@@ -1033,11 +1265,35 @@
       '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1420;color:#eaf2ff;font:16px system-ui,sans-serif;text-align:center;padding:24px}main{max-width:520px;padding:28px;border:1px solid #34536c;border-radius:16px;background:#13253a}p{color:#a8bfd2;line-height:1.6}</style></head>',
       '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
     ].join('');
-    const worker = createServiceWorkerSource(project.name, [...new Set(appShell)]);
-    addOrUpdateTextFile('manifest.webmanifest', JSON.stringify(manifest, null, 2));
-    addOrUpdateTextFile('pwa-icon.svg', icon);
-    addOrUpdateTextFile('offline.html', offline);
-    addOrUpdateTextFile('service-worker.js', worker);
+    const generatedPaths = ['manifest.webmanifest', 'pwa-icon.svg', 'offline.html', 'service-worker.js'];
+    const hashFiles = [];
+    for (const file of allFiles()) {
+      if (generatedPaths.includes(file.path)) continue;
+      if (file.binary && !file.imageData) {
+        const stored = await core.readAsset(file.path);
+        if (!stored?.imageData) {
+          core.showToast('Cannot read ' + file.path + ' from browser storage. Repair or reimport the asset before generating offline files.', true);
+          return;
+        }
+        hashFiles.push({ ...file, imageData: stored.imageData });
+      } else hashFiles.push(file);
+    }
+    const workerVersion = projectContentVersion(hashFiles);
+    const worker = createServiceWorkerSource(project.name, [...new Set(appShell)], workerVersion);
+    const caseConflicts = generatedPaths.map(path => ({ path, file: allFiles().find(file => file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US') && file.path !== path) })).filter(item => item.file);
+    if (caseConflicts.length) {
+      core.showToast('Rename ' + caseConflicts[0].file.path + ' to ' + caseConflicts[0].path + ' before generating PWA files.', true);
+      return;
+    }
+    const existingGenerated = generatedPaths.filter(path => allFiles().some(file => file.path === path));
+    const alreadyRegistered = /navigator\.serviceWorker\.register/.test(startFile.content);
+    const alreadyLinked = /<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])/i.test(startFile.content);
+    if ((existingGenerated.length || alreadyRegistered || alreadyLinked) &&
+        !confirm('Replace existing PWA files or PWA setup in the starting page? Existing generated files will be overwritten.')) return;
+    addOrUpdateTextFile('manifest.webmanifest', JSON.stringify(manifest, null, 2), true);
+    addOrUpdateTextFile('pwa-icon.svg', icon, true);
+    addOrUpdateTextFile('offline.html', offline, true);
+    addOrUpdateTextFile('service-worker.js', worker, true);
     let page = startFile.content;
     const prefix = '../'.repeat(Math.max(0, startPath.split('/').length - 1));
     const linkTag = '<link rel="manifest" href="' + prefix + 'manifest.webmanifest">';
@@ -1082,7 +1338,12 @@
     $('projectName').addEventListener('input', () => { project.name = $('projectName').value.slice(0, 80) || 'Untitled Game'; saveProjectMeta(); });
     $('projectWidth').addEventListener('change', () => { project.width = Math.max(320, Math.min(7680, Number($('projectWidth').value) || 1280)); $('projectWidth').value = project.width; saveProjectMeta(); });
     $('projectHeight').addEventListener('change', () => { project.height = Math.max(240, Math.min(4320, Number($('projectHeight').value) || 720)); $('projectHeight').value = project.height; saveProjectMeta(); });
-    $('projectStartFile').addEventListener('change', () => { project.startFile = $('projectStartFile').value; saveProjectMeta(); });
+    $('projectStartFile').addEventListener('change', () => {
+      project.startFile = $('projectStartFile').value;
+      const start = allFiles().find(file => !file.binary && file.path === project.startFile);
+      if (start) core.setPreview(start.id);
+      saveProjectMeta();
+    });
     $('projectTemplate').addEventListener('change', () => { project.template = $('projectTemplate').value; saveProjectMeta(); });
     $('runDiagnosticsBtn').addEventListener('click', openDiagnostics);
     $('assetImportBtn').addEventListener('click', () => $('assetInput').click());
@@ -1153,5 +1414,7 @@
     loadProjectMeta();
     bind();
     updateProjectUI();
+    const start = allFiles().find(file => !file.binary && file.path === project.startFile);
+    if (start) core.setPreview(start.id);
   }).catch(error => console.error('Moonlight Game Studio tools failed to initialize:', error));
 })();

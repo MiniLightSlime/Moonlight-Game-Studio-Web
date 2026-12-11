@@ -4,7 +4,18 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+### Fixed
+- Use stable content-based PWA cache versions, cache only within the active project cache, refresh files from the network when online, keep runtime cache writes alive, and precache the selected start page without assuming a root index file.
+- Validate project imports before replacing the workspace, persist imported assets in one IndexedDB transaction, reject malformed or conflicting paths, and enforce project-file, aggregate-content, and per-file size limits.
+- Reject unsafe cross-platform file paths and case conflicts, cap editor layout width, calculate editor metrics in one pass, defer draft saves for large active files, pause automatic localStorage drafts above 2 MB with a clear save-project warning, and check source-image dimensions before sprite decoding.
+- Confirm replacement of existing generated PWA files, give sprite-sheet metadata unique paths, and save clicker upgrade prices with game progress.
+- Trap focus in open dialogs, make background content inert, restore focus on close, and give compact top-bar actions explicit accessible names.
+- Resolve project-relative JavaScript module imports and sibling HTML navigation in the live preview; changing the project start page now changes the preview.
+
 ### Improved
+- Add browser smoke tests for modal accessibility, start-page preview, multi-page navigation, ES modules, and clicker save restoration.
+- Run CI on Node.js 24 with current checkout/setup actions.
+
 - Give Project, all five studio tools, Open files, Folder, and Save one shared button style and equal-width layout while preserving Save's blue primary color.
 - Apply a unified visual overhaul across the workspace, tool dialogs, controls, and pixel editor while preserving the existing blue palette, Inter/system font stack, and 4px spacing rhythm.
 - Scale the transparency checkerboard with canvas zoom so each square covers a 4 × 4 block of sprite pixels.
