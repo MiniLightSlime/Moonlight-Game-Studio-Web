@@ -107,7 +107,7 @@ assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 
 assert.throws(() => zipContext.zipStored(new Array(65536).fill({ name: 'x', data: '' })), /65,535/, 'ZIP32 must reject too many entries.');
 
 const sceneContext = vm.createContext({ safeProjectPath: safeContext.safeProjectPath, MAX_SCENE_OBJECTS: 500, Math });
-vm.runInContext(extract(studio, 'function normalizeSceneObjects(', 'function openSceneDesigner()') + '\nthis.normalizeSceneObjects = normalizeSceneObjects;', sceneContext);
+vm.runInContext(extract(tools, 'function normalizeSceneObjects(', 'function openSceneDesigner()') + '\nthis.normalizeSceneObjects = normalizeSceneObjects;', sceneContext);
 const unsafeScene = sceneContext.normalizeSceneObjects([
   { id: 'same', type: 'tilemap', columns: 9999, rows: 9999, cellSize: 9999, tiles: 'not-an-array', x: 1e20 },
   { id: 'same', type: 'rect', w: -5, h: 0, text: '<unsafe>' },
@@ -131,10 +131,10 @@ new vm.Script(workerSource, { filename: 'service-worker.js' });
 assert.match(workerSource, /CACHE_PREFIX/);
 assert.match(workerSource, /offline\.html/);
 assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
-assert.match(studio, /MAX_SCENE_OBJECTS = 500/);
-assert.match(studio, /normalizeSceneObjects/);
-assert.match(studio, /scene\.objects = normalizeSceneObjects\(parsed\.objects\)/);
-assert.match(studio, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
+assert.match(tools, /MAX_SCENE_OBJECTS = 500/);
+assert.match(tools, /normalizeSceneObjects/);
+assert.match(tools, /scene\.objects = normalizeSceneObjects\(parsed\.objects\)/);
+assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
 console.log('Checked release version ' + version + ', 16 × 16 sprite defaults and fit math, core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
