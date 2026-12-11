@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const PROJECT_KEY = 'moonlight-game-studio-project-meta-v1';
   const project = { name: 'Untitled Game', width: 1280, height: 720, startFile: 'index.html', template: 'blank' };
-  const scene = { width: 960, height: 540, background: '#101827', objects: [] };
+  const scene = { width: 1280, height: 720, background: '#101827', objects: [] };
   let selectedSceneId = null;
   let sceneDrag = null;
   let selectedAssetId = null;
@@ -18,7 +18,7 @@
   const safeSlug = value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game';
   function safeProjectPath(value) {
     const normalized = String(value || '').replace(/\\/g, '/');
-    if (!normalized || normalized.startsWith('/') || /^[a-z]:/i.test(normalized) || normalized.includes('\\0')) return null;
+    if (!normalized || normalized.startsWith('/') || /^[a-z]:/i.test(normalized) || normalized.includes(String.fromCharCode(0))) return null;
     const parts = normalized.split('/').filter(part => part && part !== '.');
     if (!parts.length || parts.some(part => part === '..')) return null;
     return parts.join('/');
@@ -133,6 +133,13 @@
   }
   async function saveProject() {
     const payload = projectData();
+    for (const item of payload.files) {
+      if (item.binary && !item.imageData) {
+        const stored = await core.readAsset(item.path).catch(() => null);
+        if (stored?.imageData) item.imageData = stored.imageData;
+        else throw new Error('Could not retrieve asset data for ' + item.path + '. Export the project again after re-importing that asset.');
+      }
+    }
     const text = JSON.stringify(payload, null, 2);
     const filename = safeSlug(project.name) + '.mgsp';
     const blob = new Blob([text], { type: 'application/json' });
@@ -812,6 +819,22 @@
       '  }',
       '}'
     ].join('\n') }
+    ,
+    { id: 'gamepad', title: 'Gamepad input', category: 'Input', description: 'Read a connected controller using the browser Gamepad API.', code: [
+      'function readGamepadInput() {',
+      '  const pad = navigator.getGamepads?.()[0];',
+      '  if (!pad) return { x: 0, y: 0, confirm: false };',
+      '  return { x: pad.axes[0] || 0, y: pad.axes[1] || 0, confirm: !!pad.buttons[0]?.pressed };',
+      '}'
+    ].join('\n') },
+    { id: 'camera', title: '2D follow camera', category: 'Rendering', description: 'Keep a target centered while clamping the camera to world bounds.', code: [
+      'const camera = { x: 0, y: 0 };',
+      'function followCamera(target, viewWidth, viewHeight, worldWidth, worldHeight) {',
+      '  camera.x = Math.max(0, Math.min(worldWidth - viewWidth, target.x - viewWidth / 2));',
+      '  camera.y = Math.max(0, Math.min(worldHeight - viewHeight, target.y - viewHeight / 2));',
+      '}',
+      'function worldToScreen(point) { return { x: point.x - camera.x, y: point.y - camera.y }; }'
+    ].join('\n') }
   ];
   function renderSnippets() {
     const query = $('snippetSearch').value.trim().toLowerCase();
@@ -865,7 +888,7 @@
         }
       } catch { core.showToast('The saved scene file could not be read.', true); }
     } else {
-      scene.width = 960; scene.height = 540; scene.background = '#101827'; scene.objects = [];
+      scene.width = project.width; scene.height = project.height; scene.background = '#101827'; scene.objects = [];
     }
     $('sceneWidth').value = scene.width;
     $('sceneHeight').value = scene.height;
