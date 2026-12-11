@@ -186,6 +186,7 @@
     if (!clean.length) throw new Error('The project file does not contain any usable files.');
     if (allFiles().length && !confirm('Replace the current project? Files and unsaved edits in this workspace will be removed.')) return;
     await core.clearFiles();
+    selectedAssetId = null; imageCache.clear();
     for (const item of clean) {
       if (item.binary) {
         core.addFile(item.name, '', { path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize, quiet: true });
@@ -378,6 +379,7 @@
     const template = $('projectTemplate').value;
     if (allFiles().length && !confirm('Create a new project and replace the current workspace?')) return;
     await core.clearFiles();
+    selectedAssetId = null; imageCache.clear();
     Object.assign(project, { name, width, height, template, startFile: 'index.html' });
     makeTemplateFiles(template, name).forEach(file => core.addFile(file.name, file.content, { path: file.path, quiet: true }));
     const start = allFiles().find(file => file.path === 'index.html');
@@ -1042,9 +1044,10 @@
         const file = allFiles().find(item => item.path === object.assetPath);
         const source = assetSource(file);
         if (source) {
-          let image = imageCache.get(object.assetPath);
+          const cacheKey = file.id + ':' + object.assetPath;
+          let image = imageCache.get(cacheKey);
           if (!image) {
-            image = new Image(); image.onload = drawSceneCanvas; image.src = source; imageCache.set(object.assetPath, image);
+            image = new Image(); image.onload = drawSceneCanvas; image.src = source; imageCache.set(cacheKey, image);
           }
           if (image.complete && image.naturalWidth) ctx.drawImage(image, x, y, w, h);
           else { ctx.fillStyle = '#27445c'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#c9e4f8'; ctx.fillText('Loading image', x + 8, y + 8); }
