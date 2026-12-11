@@ -220,3 +220,13 @@
 @media (prefers-reduced-motion: reduce) {
   .studio-modal, .tool-card, .asset-row, .diagnostic-item { transition: none; }
 }
+.sprite-slicer { display: flex; flex-direction: column; gap: 9px; padding: 13px; border: 1px solid #35516a; border-radius: 9px; background: #0b1928; }
+.sprite-slicer h3 { margin: 0; color: #dcecf9; font-size: .78rem; }
+.sprite-slicer p, .sprite-slicer small { margin: 0; color: #91a9bf; font-size: .68rem; line-height: 1.5; }
+.sprite-grid-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.sprite-grid-controls label { display: flex; flex-direction: column; gap: 4px; color: #a8bfd3; font-size: .65rem; }
+.sprite-grid-controls input { width: 100%; min-width: 0; min-height: 31px; padding: 5px; border: 1px solid #3a526a; border-radius: 6px; background: #091421; color: #edf5ff; font: inherit; }
+.sprite-slicer[hidden] { display: none; }
+@media (max-width: 650px) {
+  .sprite-grid-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
