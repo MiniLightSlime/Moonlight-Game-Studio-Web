@@ -1221,7 +1221,7 @@
       '  event.respondWith((async () => {',
       '    const cache = await caches.open(CACHE_NAME);',
       '    try {',
-      '      const response = await fetch(new Request(request, { cache: "no-cache" }));',
+      '      const response = await fetch(request, { cache: "no-cache" });',
       '      if (response && response.ok && response.type !== "opaque") await cache.put(request, response.clone()).catch(error => console.warn("Cache update failed.", error));',
       '      return response;',
       '    } catch (error) {',
