@@ -227,7 +227,7 @@ assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should 
 assert.match(tools, /const appShell = \['\.\/manifest\.webmanifest'/, 'PWA precache must include the selected start page instead of assuming a root index.html.');
 assert.doesNotMatch(tools, /const appShell = \['\.\/'/, 'PWA generation must not unconditionally precache the root directory.');
 assert.match(tools, /!confirm\('Replace existing PWA files or PWA setup/, 'Existing generated PWA files must be protected by a confirmation.');
-assert.match(tools, /uniqueProjectPath\(directory \+ base \+ '\\.spritesheet\\.json'\)/, 'Sprite metadata generation must not overwrite an existing project file.');
+assert.ok(tools.includes("const metadataPath = uniqueProjectPath(directory + base + '.spritesheet.json');"), 'Sprite metadata generation must not overwrite an existing project file.');
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
