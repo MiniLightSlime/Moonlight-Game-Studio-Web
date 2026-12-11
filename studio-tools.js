@@ -16,6 +16,13 @@
   const allFiles = () => core.getFiles();
   const assets = () => allFiles().filter(file => file.binary || /\.svg$/i.test(file.name));
   const safeSlug = value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game';
+  function safeProjectPath(value) {
+    const normalized = String(value || '').replace(/\\/g, '/');
+    if (!normalized || normalized.startsWith('/') || /^[a-z]:/i.test(normalized) || normalized.includes('\\0')) return null;
+    const parts = normalized.split('/').filter(part => part && part !== '.');
+    if (!parts.length || parts.some(part => part === '..')) return null;
+    return parts.join('/');
+  }
   const escapeHTML = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const show = id => {
     const modal = $(id);
@@ -157,26 +164,29 @@
     const clean = [];
     for (const item of data.files) {
       if (!item || typeof item.path !== 'string' || typeof item.name !== 'string') continue;
+      const safePath = safeProjectPath(item.path);
+      if (!safePath) throw new Error('The project contains an unsafe file path: ' + item.path);
+      if (clean.some(existing => existing.path === safePath)) throw new Error('The project contains duplicate file paths: ' + safePath);
       if (item.binary) {
         if (typeof item.imageData !== 'string' || !item.imageData.startsWith('data:')) continue;
         if (item.imageData.length > 45 * 1024 * 1024) throw new Error('An asset is too large to import in this browser.');
-        clean.push({ name: item.name, path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType || '', byteSize: Number(item.byteSize) || 0 });
+        clean.push({ name: item.name, path: safePath, binary: true, imageData: item.imageData, mimeType: item.mimeType || '', byteSize: Number(item.byteSize) || 0 });
       } else if (typeof item.content === 'string') {
         if (item.content.length > 12 * 1024 * 1024) throw new Error(item.name + ' is too large to import as a text file.');
-        clean.push({ name: item.name, path: item.path, binary: false, content: item.content });
+        clean.push({ name: item.name, path: safePath, binary: false, content: item.content });
       }
     }
     if (!clean.length) throw new Error('The project file does not contain any usable files.');
     if (allFiles().some(file => !file.binary && file.content !== file.savedContent) && !confirm('Replace the current project? Unsaved edits will be lost.')) return;
     await core.clearFiles();
-    clean.forEach(item => {
+    for (const item of clean) {
       if (item.binary) {
         core.addFile(item.name, '', { path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize, quiet: true });
-        core.saveAsset({ path: item.path, name: item.name, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize }).catch(() => {});
+        await core.saveAsset({ path: item.path, name: item.name, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize }).catch(() => {});
       } else {
         core.addFile(item.name, item.content, { path: item.path, quiet: true });
       }
-    });
+    }
     const incoming = data.project || {};
     project.name = typeof incoming.name === 'string' ? incoming.name.slice(0, 80) : 'Imported Game';
     project.width = Math.max(320, Math.min(7680, Number(incoming.width) || 1280));
@@ -437,15 +447,17 @@
     }
     const entries = [];
     for (const file of files) {
+      const safePath = safeProjectPath(file.path);
+      if (!safePath) throw new Error('Cannot export unsafe project path: ' + file.path);
       if (file.binary) {
         let data = file.imageData;
         if (!data) {
           const stored = await core.readAsset(file.path).catch(() => null);
           data = stored?.imageData || '';
         }
-        if (data) entries.push({ name: file.path, data: bytesFromDataURL(data) });
+        if (data) entries.push({ name: safePath, data: bytesFromDataURL(data) });
       } else {
-        entries.push({ name: file.path, data: new TextEncoder().encode(file.content) });
+        entries.push({ name: safePath, data: new TextEncoder().encode(file.content) });
       }
     }
     const manifest = {
@@ -546,7 +558,7 @@
       const video = document.createElement('video'); video.controls = true; video.src = source; panel.append(video);
     } else if (type === 'font' && source) {
       const style = document.createElement('style');
-      style.textContent = '@font-face{font-family:StudioAssetPreview;src:url("' + source.replace(/"/g, '') + '") format("truetype")}';
+      style.textContent = '@font-face{font-family:StudioAssetPreview;src:url("' + source.replace(/"/g, '') + '")}';
       panel.append(style);
       const sample = document.createElement('div'); sample.className = 'font-sample'; sample.style.fontFamily = 'StudioAssetPreview,system-ui'; sample.textContent = 'Moonlight Game Studio · Aa Bb 123'; panel.append(sample);
     } else {
@@ -847,9 +859,11 @@
           scene.width = Math.max(320, Math.min(3840, Number(parsed.width) || 960));
           scene.height = Math.max(240, Math.min(2160, Number(parsed.height) || 540));
           scene.background = /^#[0-9a-f]{6}$/i.test(parsed.background) ? parsed.background : '#101827';
-          scene.objects = parsed.objects.filter(item => item && typeof item === 'object').map(item => Object.assign({}, item, { id: item.id || crypto.randomUUID?.() || String(Math.random()) }));
+          scene.objects = parsed.objects.filter(item => item && typeof item === 'object').map(item => Object.assign({}, item, { id: item.id || window.crypto?.randomUUID?.() || String(Math.random()) }));
         }
       } catch { core.showToast('The saved scene file could not be read.', true); }
+    } else {
+      scene.width = 960; scene.height = 540; scene.background = '#101827'; scene.objects = [];
     }
     $('sceneWidth').value = scene.width;
     $('sceneHeight').value = scene.height;
@@ -862,7 +876,7 @@
   function addSceneObject(type) {
     const count = scene.objects.filter(item => item.type === type).length + 1;
     const object = {
-      id: crypto.randomUUID?.() || 'scene-' + Date.now() + '-' + Math.random().toString(36).slice(2),
+      id: window.crypto?.randomUUID?.() || 'scene-' + Date.now() + '-' + Math.random().toString(36).slice(2),
       type,
       name: (type === 'rect' ? 'Rectangle ' : type === 'circle' ? 'Circle ' : type === 'text' ? 'Text ' : 'Image ') + count,
       x: 100 + (count - 1) * 24,
@@ -1090,7 +1104,7 @@
     $('sceneAddImage').addEventListener('click', () => addSceneObject('image'));
     $('sceneDuplicate').addEventListener('click', () => {
       const current = selectedSceneObject(); if (!current) return;
-      const copy = Object.assign({}, current, { id: crypto.randomUUID?.() || 'scene-' + Date.now(), name: current.name + ' copy', x: current.x + 20, y: current.y + 20 });
+      const copy = Object.assign({}, current, { id: window.crypto?.randomUUID?.() || 'scene-' + Date.now(), name: current.name + ' copy', x: current.x + 20, y: current.y + 20 });
       scene.objects.push(copy); selectedSceneId = copy.id; renderScene();
     });
     $('sceneDelete').addEventListener('click', () => {
