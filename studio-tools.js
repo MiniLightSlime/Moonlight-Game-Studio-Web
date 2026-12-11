@@ -1204,7 +1204,7 @@
           frames.push({ name: filename, path, x, y, width: frameWidth, height: frameHeight, index: frameNumber - 1 });
         }
       }
-      const metadataPath = uniqueProjectPath(directory + base + '.spritesheet.json');
+      const metadataPath = directory + base + '.spritesheet.json';
       addOrUpdateTextFile(metadataPath, JSON.stringify({
         image: file.path,
         columns, rows, margin, spacing,
