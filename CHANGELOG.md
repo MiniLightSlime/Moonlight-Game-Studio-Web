@@ -5,12 +5,17 @@ Notable project changes are recorded newest first.
 ## Unreleased
 
 ### Added
+- Start the pixel-art editor with a 16 × 16 canvas that automatically fits the available screen space, with a one-click Fit control.
 - Add a dedicated pixel-art sprite editor with pencil, eraser, flood fill, eyedropper, line and rectangle tools, palette, mirror drawing, undo/redo, canvas transforms, and transparent PNG export.
 - Add project-image import and non-destructive sprite saving into the project's `sprites/` folder.
 - Publish the studio through GitHub Pages from the root of the `main` branch, with automatic updates on pushes.
 - Document the live website URL and the GitHub Pages setup in the project README.
 
 ### Improved
+- Make repeated sprite saves update the existing saved sprite, cancel interrupted pointer strokes, and route Ctrl+S to the sprite editor while it is open.
+- Protect project files from accidental removal with an explicit remove confirmation; bind preview storage updates to their originating page.
+- Guard ZIP exports against duplicate paths and ZIP32 size limits; make scene imports size-safe and limit extreme object/tilemap data.
+- Correct AAC, FLAC, and MOV asset import types; restrict generated PWA offline fallback to navigation requests and encode cached project paths.
 - Refresh the editor and tool panels with a calmer, more consistent dark-blue interface, clearer hierarchy, and more responsive layouts.
 - Fix duplicated scene-designer help text and keep the sprite-sheet slicer alongside the new drawing workflow.
 

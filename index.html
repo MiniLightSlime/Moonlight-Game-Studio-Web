@@ -2343,18 +2343,19 @@
       </aside>
       <main class="pixel-stage-panel">
         <div class="pixel-stage-toolbar">
-          <span class="pixel-canvas-label" id="pixelCanvasInfo">32 × 32 px</span>
+          <span class="pixel-canvas-label" id="pixelCanvasInfo">16 × 16 px</span>
           <span class="pixel-stage-spacer"></span>
           <label class="pixel-check-label"><input id="pixelGridToggle" type="checkbox" checked> Pixel grid</label>
           <span class="pixel-toolbar-divider"></span>
+          <button class="btn small" id="pixelZoomFit" type="button" title="Fit canvas to the workspace">Fit</button>
           <button class="btn small square" id="pixelZoomOut" type="button" aria-label="Zoom out">−</button>
-          <span class="pixel-zoom-label" id="pixelZoomLabel">12×</span>
+          <span class="pixel-zoom-label" id="pixelZoomLabel">Fit</span>
           <button class="btn small square" id="pixelZoomIn" type="button" aria-label="Zoom in">+</button>
         </div>
         <div class="pixel-canvas-viewport" id="pixelCanvasViewport">
           <div class="pixel-canvas-wrap" id="pixelCanvasWrap">
-            <canvas id="pixelCanvas" width="32" height="32" tabindex="0" aria-label="Pixel art drawing canvas"></canvas>
-            <canvas id="pixelGridCanvas" width="32" height="32" aria-hidden="true"></canvas>
+            <canvas id="pixelCanvas" width="16" height="16" tabindex="0" aria-label="Pixel art drawing canvas"></canvas>
+            <canvas id="pixelGridCanvas" width="16" height="16" aria-hidden="true"></canvas>
           </div>
         </div>
         <div class="pixel-statusbar"><span id="pixelStatus">Ready to draw</span><span id="pixelCoords">X: — · Y: —</span></div>
@@ -2362,8 +2363,8 @@
       <aside class="pixel-panel pixel-inspector-panel">
         <div class="pixel-panel-heading"><strong>Canvas</strong><span>PIXEL ART</span></div>
         <div class="pixel-size-fields">
-          <label>Width<input id="pixelWidth" type="number" min="1" max="256" value="32"></label>
-          <label>Height<input id="pixelHeight" type="number" min="1" max="256" value="32"></label>
+          <label>Width<input id="pixelWidth" type="number" min="1" max="256" value="16"></label>
+          <label>Height<input id="pixelHeight" type="number" min="1" max="256" value="16"></label>
         </div>
         <button class="btn small pixel-full-btn" id="pixelResizeBtn" type="button">Resize canvas</button>
         <div class="pixel-inspector-divider"></div>
@@ -2411,8 +2412,8 @@
 </div>
 
 <input id="projectInput" type="file" accept=".mgsp,.json,application/json" hidden>
-<input id="assetInput" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.avif,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.woff,.woff2,.ttf,.otf,.eot,.pdf,.json,.txt">
-<input id="fileInput" type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.md,.txt,.svg,.xml,.py,.yaml,.yml,.ts,.tsx,.jsx,.png,.jpg,.jpeg,.gif,.webp,.ico,.bmp,.avif,.woff,.woff2,.ttf,.otf,.eot,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.pdf,.wasm">
+<input id="assetInput" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.avif,.mp3,.wav,.ogg,.m4a,.aac,.flac,.mp4,.webm,.mov,.woff,.woff2,.ttf,.otf,.eot,.pdf,.json,.txt">
+<input id="fileInput" type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.md,.txt,.svg,.xml,.py,.yaml,.yml,.ts,.tsx,.jsx,.png,.jpg,.jpeg,.gif,.webp,.ico,.bmp,.avif,.woff,.woff2,.ttf,.otf,.eot,.mp3,.wav,.ogg,.m4a,.aac,.flac,.mp4,.webm,.mov,.pdf,.wasm">
 <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -2427,10 +2428,10 @@
   const ASSET_FALLBACK_PREFIX='offline-html-studio-asset-fallback-v1:';
   const ASSET_FALLBACK_LIMIT=1500000;
   let assetDBPromise=null;
-  const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|mp4|webm|pdf|wasm)$/i;
-  const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
+  const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
+  const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
-  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();
+  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
   const measuringContext=document.createElement('canvas').getContext('2d');
   const active=()=>files.find(f=>f.id===activeId)||null;
   const pickPreview=()=>files.find(f=>f.id===previewId)||files.find(f=>/\.html?$/i.test(f.name))||null;
@@ -2480,7 +2481,7 @@
       const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');
       const select=document.createElement('button');select.type='button';select.className='tab-main';select.setAttribute('aria-label','Select '+f.name);select.addEventListener('click',()=>activate(f.id));
       const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.name;select.append(tabLabel);if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
-      const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.setAttribute('aria-label','Close '+f.name);close.title='Close '+f.name;close.addEventListener('click',()=>closeFile(f.id));tab.append(close);els.tabs.append(tab);
+      const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.setAttribute('aria-label','Remove '+f.name+' from project');close.title='Remove from project';close.addEventListener('click',()=>closeFile(f.id));tab.append(close);els.tabs.append(tab);
     }
     els.codeWrap.style.display=active()&&!active().binary?'flex':'none';els.codeWrap.classList.toggle('wrapped',wordWrap);els.emptyEditor.style.display=active()&&!active().binary?'none':'flex';
     if(active()?.binary)els.emptyEditor.innerHTML='<strong>Binary asset</strong><span>Included for preview references. Binary assets are not edited as text.</span>';
@@ -2489,7 +2490,7 @@
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
   function renderFileDirty(){for(let i=0;i<els.fileList.children.length;i++){const node=els.fileList.children[i],f=files[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const exists=node.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';node.append(d);}else if(!dirty&&exists)exists.remove();}for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
   function activate(id){const f=files.find(x=>x.id===id);if(!f)return;activeId=f.id;isLoading=true;els.code.value=f.binary?'':f.content;els.codeViewport.scrollTop=0;els.codeViewport.scrollLeft=0;isLoading=false;els.language.textContent=typeName(f.name);els.fileStatus.textContent=typeName(f.name);if(/\.html?$/i.test(f.name))previewId=f.id;renderFiles();renderStats();schedulePreview();status('Editing '+f.name);if(!f.binary)els.code.focus();}
-  function closeFile(id){const i=files.findIndex(f=>f.id===id);if(i<0)return;const f=files[i];if(!f.binary&&f.content!==f.savedContent&&!confirm('Close '+f.name+'? It has unsaved changes.'))return;files.splice(i,1);if(f.binary)deleteAsset(f.path);if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;if(previewId===id)previewId=null;const next=active();if(next)activate(next.id);else{els.code.value='';renderFiles();renderStats();schedulePreview();}scheduleDraft();}
+  function closeFile(id){const i=files.findIndex(f=>f.id===id);if(i<0)return;const f=files[i];const warning=!f.binary&&f.content!==f.savedContent?' This file has unsaved changes.':'';if(!confirm('Remove '+f.path+' from this project?'+warning+' The file and any stored asset data will be removed from this workspace.'))return;files.splice(i,1);if(f.binary)deleteAsset(f.path);if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;if(previewId===id)previewId=null;const next=active();if(next)activate(next.id);else{els.code.value='';renderFiles();renderStats();schedulePreview();}scheduleDraft();}
   function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}
   const formatBytes=bytes=>bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB';
   function renderStats(){scheduleHighlight();scheduleLint();const f=active(),content=els.code.value;let lines=1;for(let i=0;i<content.length;i++)if(content.charCodeAt(i)===10)lines++;if(lines!==lastLineCount){const numbers=[];for(let i=1;i<=lines;i++)numbers.push(String(i));els.lineNumberContent.textContent=numbers.join('\n');lastLineCount=lines;}els.charStatus.textContent=content.length.toLocaleString()+' characters';els.fileSize.textContent=f?(f.binary?formatBytes(f.byteSize||0):formatBytes(new Blob([content]).size)):'—';updateCursor();updateScrollLayout();}
@@ -3050,7 +3051,7 @@
     return head+html;
   }
   function emptyPreview(){return '<!DOCTYPE html><html><body style="font:14px system-ui,sans-serif;background:#f7f8fc;color:#70809a;display:grid;place-items:center;height:95vh;text-align:center"><div><div style="font-size:38px;margin-bottom:9px">◇</div><strong>Nothing to preview</strong><p>Open an HTML file to get started.</p></div></body></html>';}
-  function refreshPreview(){clearTimeout(liveTimer);try{els.preview.contentWindow?.postMessage({__studioFlush:sessionKey},'*');}catch{}const f=pickPreview(),storageId=f?STORE_PREFIX+f.path:null,previewToken=uid();activePreviewToken=previewToken;activePreviewStorageKey=storageId;activePreviewLabel=f?.name||'the preview';els.previewName.textContent=f?.name||'';els.consoleOutput.replaceChildren();logs=0;logsSuppressed=false;els.errorCount.textContent='';let content=emptyPreview();if(f)content=buildHTML(f);const doc=instrumentPreview(content,loadStore(storageId),storageId,previewToken);srcMap=f?buildSrcMap(doc,f):null;els.preview.srcdoc=doc;status(f?'Preview updated':'Ready');}
+  function refreshPreview(){clearTimeout(liveTimer);try{els.preview.contentWindow?.postMessage({__studioFlush:sessionKey},'*');}catch{}const f=pickPreview(),storageId=f?STORE_PREFIX+f.path:null,previewToken=uid();activePreviewToken=previewToken;activePreviewStorageKey=storageId;previewTokenStores.set(previewToken,storageId||'');while(previewTokenStores.size>12){const oldest=previewTokenStores.keys().next().value;previewTokenStores.delete(oldest);blockedPreviewTokens.delete(oldest);}activePreviewLabel=f?.name||'the preview';els.previewName.textContent=f?.name||'';els.consoleOutput.replaceChildren();logs=0;logsSuppressed=false;els.errorCount.textContent='';let content=emptyPreview();if(f)content=buildHTML(f);const doc=instrumentPreview(content,loadStore(storageId),storageId,previewToken);srcMap=f?buildSrcMap(doc,f):null;els.preview.srcdoc=doc;status(f?'Preview updated':'Ready');}
   function addLog(level,message,line){
     if(logs>=500){if(!logsSuppressed){logsSuppressed=true;const limit=document.createElement('div');limit.className='log warn';limit.textContent='[warn] Console limit reached (500 messages). Further output is suppressed until the preview is run again.';els.consoleOutput.append(limit);}return;}
     if(logs===0)els.consoleOutput.replaceChildren();logs++;const div=document.createElement('div');div.className='log '+(level==='error'?'error':level==='warn'?'warn':level==='info'?'info':'');const safeMessage=String(message);div.textContent='['+level+'] '+(safeMessage.length>4000?safeMessage.slice(0,4000)+'…':safeMessage);
@@ -3150,7 +3151,7 @@
     bar.addEventListener('pointerdown',e=>{if(window.innerWidth<=740)return;dragging=true;bar.classList.add('dragging');bar.setPointerCapture(e.pointerId);});
     bar.addEventListener('pointermove',e=>{if(!dragging)return;const rect=els.split.getBoundingClientRect();setRatio((e.clientX-rect.left)/rect.width*100);});
     const stop=()=>{if(dragging){dragging=false;bar.classList.remove('dragging');scheduleDraft();}};
-    bar.addEventListener('pointerup',stop);bar.addEventListener('pointercancel',stop);
+    bar.addEventListener('pointerup',stop);bar.addEventListener('pointercancel',stop);bar.addEventListener('lostpointercapture',stop);
     bar.addEventListener('keydown',e=>{if(window.innerWidth<=740)return;let next=currentRatio();if(e.key==='ArrowLeft')next-=2;else if(e.key==='ArrowRight')next+=2;else if(e.key==='Home')next=25;else if(e.key==='End')next=75;else return;e.preventDefault();setRatio(next);scheduleDraft();});
     bar.addEventListener('dblclick',()=>{setRatio(50);scheduleDraft();showToast('Editor and preview reset to equal widths');});
     setRatio(currentRatio());
@@ -3166,16 +3167,18 @@
     els.autoPreview.addEventListener('change',()=>{if(els.autoPreview.checked)schedulePreview();else{clearTimeout(liveTimer);status('Auto preview off');}});$('refreshBtn').onclick=refreshPreview;
     $('consoleBtn').onclick=()=>els.console.classList.toggle('visible');$('clearStorage').onclick=()=>{const key=activePreviewStorageKey,token=activePreviewToken;if(!key){showToast('There is no preview page to clear',true);return;}if(token)blockedPreviewTokens.add(token);try{localStorage.removeItem(key);}catch{}try{els.preview.contentWindow?.postMessage({__studioClear:sessionKey,storeKey:key,previewToken:token},'*');}catch{}showToast('Cleared page data for '+activePreviewLabel);};$('clearConsole').onclick=()=>{els.consoleOutput.replaceChildren();logs=0;logsSuppressed=false;els.errorCount.textContent='';};
     $('mobileTabs').addEventListener('click',e=>{const btn=e.target.closest('button[data-view]');if(!btn)return;currentView=btn.dataset.view;syncMobileLayout();for(const b of $('mobileTabs').querySelectorAll('button'))b.classList.toggle('selected',b===btn);if(currentView==='preview')refreshPreview();});
-    document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(mod&&!e.shiftKey&&e.key.toLowerCase()==='s'){e.preventDefault();saveFile();}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();openFiles();}else if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();toggleSearch(true);}else if(mod&&e.key==='Enter'){e.preventDefault();refreshPreview();}else if(e.key==='Escape'&&els.findbar.classList.contains('show'))toggleSearch(false);});
+    document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(mod&&!e.shiftKey&&e.key.toLowerCase()==='s'&&$('pixelEditorModal').classList.contains('open'))return;if(mod&&!e.shiftKey&&e.key.toLowerCase()==='s'){e.preventDefault();saveFile();}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();openFiles();}else if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();toggleSearch(true);}else if(mod&&e.key==='Enter'){e.preventDefault();refreshPreview();}else if(e.key==='Escape'&&els.findbar.classList.contains('show'))toggleSearch(false);});
     window.addEventListener('message',e=>{
       if(e.source!==els.preview.contentWindow||!e.data||e.data.__studio!==sessionKey)return;
       const token=typeof e.data.previewToken==='string'?e.data.previewToken:null,key=typeof e.data.storeKey==='string'?e.data.storeKey:'';
-      if(token&&blockedPreviewTokens.has(token)){
-        if(e.data.cleared===key){saveStore(key,{});blockedPreviewTokens.delete(token);}
+      if(!token||!previewTokenStores.has(token))return;
+      const expectedStoreKey=previewTokenStores.get(token);
+      if(blockedPreviewTokens.has(token)){
+        if(e.data.cleared===key&&key===expectedStoreKey){saveStore(key,{});blockedPreviewTokens.delete(token);}
         return;
       }
       if(token===activePreviewToken&&typeof e.data.level==='string'&&typeof e.data.lines==='string')addLog(e.data.level,e.data.lines,typeof e.data.line==='number'?e.data.line:0);
-      if(e.data.store&&typeof e.data.store==='object')saveStore(key,e.data.store);
+      if(e.data.store&&typeof e.data.store==='object'&&key===expectedStoreKey)saveStore(key,e.data.store);
     });
     window.addEventListener('beforeunload',e=>{persistDraft();if(hasDirty()){e.preventDefault();e.returnValue='';}});
     setupResize();syncMobileLayout();window.addEventListener('resize',()=>{syncMobileLayout();updateScrollLayout();});if('ResizeObserver' in window)new ResizeObserver(updateScrollLayout).observe(els.codeViewport);setSidebarHidden(window.innerWidth<=740);

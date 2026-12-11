@@ -47,13 +47,13 @@ Open **Tools → Pixel sprite editor** to draw sprites on a transparent pixel ca
 - Draw with pencil, eraser, flood fill, eyedropper, line, and rectangle tools.
 - Choose from a built-in palette or set a custom color.
 - Set brush size, enable horizontal mirror drawing, and toggle the pixel grid.
-- Zoom in for precise work while keeping pixels crisp.
+- Start with a 16 × 16 canvas that automatically fits the available workspace; use **Fit** to return to the full-canvas view or the zoom buttons for manual control.
 - Undo and redo up to 30 editing steps.
 - Resize, flip, rotate, and clear the canvas.
 - Import a project image or a local image. Large images are scaled down to fit the 256-pixel canvas limit; the original stays unchanged.
 - Save a transparent PNG into the project's `sprites/` folder or download it directly.
 
-Keyboard shortcuts while the sprite editor is open: `B` pencil, `E` eraser, `G` fill, `I` eyedropper, `L` line, `R` rectangle, `Ctrl+Z` undo, `Ctrl+Y` redo, and `[` / `]` brush size.
+Keyboard shortcuts while the sprite editor is open: `B` pencil, `E` eraser, `G` fill, `I` eyedropper, `L` line, `R` rectangle, `Ctrl+S` save to project, `Ctrl+Z` undo, `Ctrl+Y` redo, and `[` / `]` brush size.
 
 ## 2D scene designer
 

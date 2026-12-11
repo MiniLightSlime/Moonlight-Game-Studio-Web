@@ -12,7 +12,7 @@ const releaseHeading = '## [' + version + '] - ';
 assert.ok(changelog.split('\n').some(line => line.startsWith(releaseHeading) && /^\d{4}-\d{2}-\d{2}$/.test(line.slice(releaseHeading.length))), 'CHANGELOG.md must contain a dated entry for VERSION.');
 assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>'), 'Browser title must match VERSION.');
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
-readFileSync('studio-tools.css', 'utf8');
+const studioCss = readFileSync('studio-tools.css', 'utf8');
 
 const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
@@ -23,6 +23,12 @@ new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
 assert.match(html, /href=["']studio-tools\.css["']/);
 assert.match(html, /src=["']studio-tools\.js["']/);
 assert.match(html, /src=["']sprite-editor\.js["']/);
+assert.match(html, /id="pixelCanvas" width="16" height="16"/, 'The default sprite canvas must be 16 × 16.');
+assert.match(html, /id="pixelGridCanvas" width="16" height="16"/, 'The pixel grid must start at 16 × 16.');
+assert.match(html, /id="pixelWidth" type="number" min="1" max="256" value="16"/);
+assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/);
+assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
+assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'HTML contains duplicate element IDs.');
 const idSet = new Set(ids);
@@ -37,6 +43,15 @@ for (const id of ['projectModal', 'toolsModal', 'assetModal', 'sceneModal', 'dia
 }
 assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
 assert.match(inlineScripts[0][1], /offline-html-studio-assets-v1/);
+assert.match(inlineScripts[0][1], /previewTokenStores/, 'Preview storage must be associated with a preview token.');
+assert.match(inlineScripts[0][1], /expectedStoreKey/, 'Preview storage writes must match the token’s original page key.');
+assert.match(inlineScripts[0][1], /\.aac/);
+assert.match(inlineScripts[0][1], /\.flac/);
+assert.match(inlineScripts[0][1], /\.mov/);
+assert.match(inlineScripts[0][1], /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
+assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
+assert.match(spriteEditor, /pointercancel', cancelStroke/, 'Interrupted sprite strokes should be cancelled.');
+assert.match(spriteEditor, /key === 's'.*saveToProject/s, 'Ctrl+S should save the open sprite.');
 
 function extract(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -44,6 +59,12 @@ function extract(source, startMarker, endMarker) {
   assert.ok(start >= 0 && end > start, 'Could not locate validation source block: ' + startMarker);
   return source.slice(start, end);
 }
+
+const fitContext = vm.createContext({});
+vm.runInContext(extract(spriteEditor, 'function calculateFitZoom(', 'function fitCanvasToViewport()') + '\nthis.calculateFitZoom = calculateFitZoom;', fitContext);
+assert.equal(fitContext.calculateFitZoom(640, 480, 16, 16), 30, '16 × 16 sprites should scale to fit the shorter workspace dimension.');
+assert.equal(fitContext.calculateFitZoom(300, 200, 256, 128), 1, 'Large sprites should fit at a crisp minimum 1× scale.');
+assert.equal(fitContext.calculateFitZoom(0, 200, 16, 16), 1, 'A hidden workspace should use a safe fallback scale.');
 
 const safeContext = vm.createContext({});
 vm.runInContext(extract(tools, 'function safeProjectPath(', 'const escapeHTML') + '\nthis.safeProjectPath = safeProjectPath;', safeContext);
@@ -83,6 +104,7 @@ const archiveBytes = new Uint8Array(await archive.arrayBuffer());
 const archiveView = new DataView(archiveBytes.buffer);
 assert.equal(archiveView.getUint32(0, true), 0x04034b50, 'ZIP local-file header is invalid.');
 assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 'ZIP end record is invalid.');
+assert.throws(() => zipContext.zipStored(new Array(65536).fill({ name: 'x', data: '' })), /65,535/, 'ZIP32 must reject too many entries.');
 
 const pwaContext = vm.createContext({
   safeSlug: value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game'
@@ -92,6 +114,7 @@ const workerSource = pwaContext.createServiceWorkerSource('Validation Game', ['.
 new vm.Script(workerSource, { filename: 'service-worker.js' });
 assert.match(workerSource, /CACHE_PREFIX/);
 assert.match(workerSource, /offline\.html/);
+assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');
+console.log('Checked release version ' + version + ', 16 × 16 sprite defaults and fit math, core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
