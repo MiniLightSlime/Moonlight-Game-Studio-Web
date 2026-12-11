@@ -1250,6 +1250,30 @@
       $('sliceSpritesBtn').disabled = false;
     }
   }
+  function createServiceWorkerSource(projectName, appShell) {
+    const cachePrefix = 'moonlight-' + safeSlug(projectName) + '-';
+    return [
+      'const CACHE_PREFIX = ' + JSON.stringify(cachePrefix) + ';',
+      'const CACHE_NAME = CACHE_PREFIX + Date.now().toString(36);',
+      'const APP_SHELL = ' + JSON.stringify(appShell) + ';',
+      "self.addEventListener('install', event => {",
+      '  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).catch(error => console.warn("Some files could not be cached during install.", error))).then(() => self.skipWaiting()));',
+      '});',
+      "self.addEventListener('activate', event => {",
+      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
+      '});',
+      "self.addEventListener('fetch', event => {",
+      '  const request = event.request;',
+      '  if (request.method !== "GET") return;',
+      '  const url = new URL(request.url);',
+      '  if (url.origin !== self.location.origin) return;',
+      '  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {',
+      '    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }',
+      '    return response;',
+      '  }).catch(() => caches.match("./offline.html"))));',
+      '});'
+    ].join('\\n');
+  }
   async function generatePWA() {
     const startPath = safeProjectPath(project.startFile || 'index.html');
     if (!startPath) { core.showToast('Choose a valid starting page before creating PWA files.', true); return; }
@@ -1280,27 +1304,7 @@
       '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1420;color:#eaf2ff;font:16px system-ui,sans-serif;text-align:center;padding:24px}main{max-width:520px;padding:28px;border:1px solid #34536c;border-radius:16px;background:#13253a}p{color:#a8bfd2;line-height:1.6}</style></head>',
       '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
     ].join('');
-    const worker = [
-      "const CACHE_PREFIX = 'moonlight-" + safeSlug(project.name) + "-';",
-      'const CACHE_NAME = CACHE_PREFIX + Date.now().toString(36);',
-      'const APP_SHELL = ' + JSON.stringify([...new Set(appShell)]) + ';',
-      "self.addEventListener('install', event => {",
-      '  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).catch(error => console.warn("Some files could not be cached during install.", error))).then(() => self.skipWaiting()));',
-      '});',
-      "self.addEventListener('activate', event => {",
-      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
-      '});',
-      "self.addEventListener('fetch', event => {",
-      '  const request = event.request;',
-      '  if (request.method !== "GET") return;',
-      '  const url = new URL(request.url);',
-      '  if (url.origin !== self.location.origin) return;',
-      '  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {',
-      '    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }',
-      '    return response;',
-      '  }).catch(() => caches.match("./offline.html"))));',
-      '});'
-    ].join('\n');
+    const worker = createServiceWorkerSource(project.name, [...new Set(appShell)]);
     addOrUpdateTextFile('manifest.webmanifest', JSON.stringify(manifest, null, 2));
     addOrUpdateTextFile('pwa-icon.svg', icon);
     addOrUpdateTextFile('offline.html', offline);
