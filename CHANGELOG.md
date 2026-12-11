@@ -5,6 +5,7 @@ Notable project changes are recorded newest first.
 ## Unreleased
 
 ### Improved
+- Apply a unified visual overhaul across the workspace, tool dialogs, controls, and pixel editor while preserving the existing blue palette, Inter/system font stack, and 4px spacing rhythm.
 - Scale the transparency checkerboard with canvas zoom so each square covers a 4 × 4 block of sprite pixels.
 - Keep the five remaining studio tools directly visible in the main top bar, wrapping into a second row on narrow screens instead of scrolling.
 - Remove the 2D scene designer and its scene-generation workflow to keep the workspace focused on code, assets, sprites, checks, and export.

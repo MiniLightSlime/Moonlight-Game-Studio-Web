@@ -43,6 +43,14 @@ assert.doesNotMatch(topbarStyles, /overflow-x:\s*auto|scrollbar-width|::-webkit-
 assert.match(topbarStyles, /@media \(max-width: 740px\)[\s\S]*?\.topbar-tools\s*\{[^}]*flex:\s*1 0 100%/s, 'The tools should wrap into a second visible row on narrow screens.');
 assert.match(topbarStyles, /\.app\s*\{[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\)/s, 'The application layout should make room for the wrapped mobile top bar.');
 assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
+assert.match(studioCss, /\/\* Unified visual overhaul: one palette, type system, and control rhythm\. \*\//, 'The interface should have a single documented visual system.');
+assert.match(studioCss, /--font-ui:\s*Inter, ui-sans-serif, system-ui/, 'The existing Inter/system font stack should remain the shared UI font.');
+assert.match(studioCss, /--space-1:\s*\.25rem[\s\S]*--space-5:\s*1\.25rem/, 'The existing 4px spacing rhythm should be preserved.');
+assert.match(studioCss, /--control-height:\s*2\.125rem[\s\S]*--control-height-sm:\s*1\.875rem/, 'Standard and compact controls should use shared heights.');
+assert.match(studioCss, /body,\s*button,\s*input,\s*select,\s*textarea\s*\{[^}]*font-family:\s*var\(--font-ui\)/s, 'The UI should use one consistent font family.');
+assert.match(studioCss, /\.btn\s*\{[^}]*height:\s*var\(--control-height\)/s, 'Buttons should share the standard control height.');
+assert.match(studioCss, /\.studio-dialog\s*\{[^}]*background:\s*var\(--panel\)/s, 'Tool dialogs should use the shared panel palette.');
+assert.match(studioCss, /\.pixel-panel-heading\s*\{[^}]*font:[^;]*var\(--font-ui\)/s, 'Pixel editor labels should use the shared UI font rather than a separate font.');
 assert.match(studioCss, /\.pixel-canvas-wrap\s*\{[^}]*background-position:\s*0 0,\s*48px 48px;[^}]*background-size:\s*96px 96px;/s, 'The default transparency checkerboard should represent four sprite pixels per square at 12× zoom.');
 assert.match(spriteEditor, /checkerboardMetrics\(state\.zoom\)/, 'The transparency checkerboard must scale with the sprite canvas zoom.');
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
