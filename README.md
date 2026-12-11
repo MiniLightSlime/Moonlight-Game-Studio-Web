@@ -2,6 +2,8 @@
 
 Moonlight Game Studio is a browser-based workspace for designing, coding, testing, and packaging web games. It keeps normal HTML, CSS, and JavaScript editable while adding visual tools around the code.
 
+**Latest release:** [Moonlight Game Studio v0.1.0](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/tag/v0.1.0) · [Download the ZIP](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/download/v0.1.0/Moonlight-Game-Studio-Web-v0.1.0.zip)
+
 ## Current status
 
 **Editor foundation plus the first integrated game-design toolset.** The application is still early, but it now has working project, asset, scene, diagnostics, and export workflows.
