@@ -28,7 +28,7 @@ Templates are starting points, not locked engine formats. Their generated files 
 
 ## Asset browser
 
-Open **Tools → Asset browser** to browse imported assets. Image, audio, video, and font files can be previewed. Assets remain part of the project and are included in `.mgsp` and ZIP exports.
+Open **Assets** in the top bar to browse imported assets. Image, audio, video, and font files can be previewed. Assets remain part of the project and are included in `.mgsp` and ZIP exports.
 
 ### Sprite-sheet slicer
 
@@ -42,7 +42,7 @@ The slicer creates individual PNG files and a JSON metadata file with each frame
 
 ### Pixel sprite editor
 
-Open **Tools → Pixel sprite editor** to draw sprites on a transparent pixel canvas.
+Open **Sprite** in the top bar to draw sprites on a transparent pixel canvas.
 
 - Draw with pencil, eraser, flood fill, eyedropper, line, and rectangle tools.
 - Choose from a built-in palette or set a custom color.
@@ -54,20 +54,6 @@ Open **Tools → Pixel sprite editor** to draw sprites on a transparent pixel ca
 - Save a transparent PNG into the project's `sprites/` folder or download it directly.
 
 Keyboard shortcuts while the sprite editor is open: `B` pencil, `E` eraser, `G` fill, `I` eyedropper, `L` line, `R` rectangle, `Ctrl+S` save to project, `Ctrl+Z` undo, `Ctrl+Y` redo, and `[` / `]` brush size.
-
-## 2D scene designer
-
-Open **Tools → 2D scene designer** to create a visual layout.
-
-- Add rectangles, circles, text, images, and tilemaps.
-- Select objects from the layer list.
-- Drag objects around the canvas.
-- Edit names, positions, sizes, colors, text, and image references.
-- Paint or erase tilemap cells by clicking or dragging.
-- Save the scene to `scene.json`.
-- Generate `scene-preview.html`, which is normal editable HTML and JavaScript.
-
-The current scene editor is a lightweight 2D layout tool. It does not yet include physics, animation timelines, prefab instances, or advanced transform gizmos.
 
 ## Project checks
 
@@ -96,7 +82,7 @@ The fullscreen button expands the preview area.
 
 ## Game code snippets
 
-Open **Tools → Game code snippets** to insert reusable examples for:
+Open **Snippets** in the top bar to insert reusable examples for:
 
 - Game loop with delta time.
 - Keyboard and pointer/touch input.
@@ -116,13 +102,12 @@ Snippets are inserted into the active text file at the current cursor selection.
 - `Ctrl+Shift+E`: export the static web ZIP.
 - `Ctrl+Shift+A`: open the asset browser.
 - `Ctrl+Shift+P`: open the game design tools.
-- `Ctrl+Shift+L`: open the 2D scene designer.
 
 These are in addition to the original editor shortcuts.
 
 ## PWA generation
 
-Open **Tools → Build & export** and choose **Generate offline / PWA files**. This adds:
+Open **Build** in the top bar and choose **Generate offline / PWA files**. This adds:
 
 - `manifest.webmanifest`.
 - `pwa-icon.svg`.
