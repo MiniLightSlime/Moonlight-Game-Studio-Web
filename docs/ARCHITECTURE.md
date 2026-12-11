@@ -8,7 +8,7 @@ The application is a browser-first workspace made from local files:
 - `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, scene design, diagnostics, snippets, PWA generation, and ZIP export.
 - `studio-tools.css` contains the additional tool and modal styling.
 
-The files are loaded locally by the browser. There is no package installation, build step, remote runtime library, or required backend.
+The files are loaded locally by the browser. There is no package installation, build step, remote runtime library, or required backend. The `scripts/validate.mjs` check is run by GitHub Actions on pushes and pull requests.
 
 ## Core editor responsibilities
 
