@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync('index.html', 'utf8');
+const tools = readFileSync('studio-tools.js', 'utf8');
+readFileSync('studio-tools.css', 'utf8');
+
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
+new vm.Script(inlineScripts[0][1], { filename: 'index.html:inline-core' });
+new vm.Script(tools, { filename: 'studio-tools.js' });
+
+assert.match(html, /href=["']studio-tools\.css["']/);
+assert.match(html, /src=["']studio-tools\.js["']/);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
+assert.equal(new Set(ids).size, ids.length, 'HTML contains duplicate element IDs.');
+const idSet = new Set(ids);
+const missingIds = [...new Set([...tools.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
+  .filter(id => !idSet.has(id));
+assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.');
+for (const id of ['projectModal', 'toolsModal', 'assetModal', 'sceneModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'sceneAddTilemap', 'buildPwaBtn', 'sliceSpritesBtn']) {
+  assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
+}
+assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
+assert.match(inlineScripts[0][1], /offline-html-studio-assets-v1/);
+
+function extract(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.ok(start >= 0 && end > start, 'Could not locate validation source block: ' + startMarker);
+  return source.slice(start, end);
+}
+
+const safeContext = vm.createContext({});
+vm.runInContext(extract(tools, 'function safeProjectPath(', 'const escapeHTML') + '\nthis.safeProjectPath = safeProjectPath;', safeContext);
+assert.equal(safeContext.safeProjectPath('assets/player.png'), 'assets/player.png');
+assert.equal(safeContext.safeProjectPath('folder/./script.js'), 'folder/script.js');
+assert.equal(safeContext.safeProjectPath('../outside.txt'), null);
+assert.equal(safeContext.safeProjectPath('/absolute.txt'), null);
+assert.equal(safeContext.safeProjectPath('C:\\outside.txt'), null);
+
+const templateContext = vm.createContext({
+  escapeHTML: value => String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[character]))
+});
+vm.runInContext(extract(tools, 'function makeTemplateFiles(', 'async function createProject()') + '\nthis.makeTemplateFiles = makeTemplateFiles;', templateContext);
+for (const name of ['blank', 'clicker', 'platformer', 'topdown', 'puzzle', 'visualnovel']) {
+  const files = templateContext.makeTemplateFiles(name, 'Validation Game');
+  assert.equal(files.length, 3, name + ' template should create three starter files.');
+  const page = files.find(file => file.name === 'index.html');
+  const css = files.find(file => file.name === 'style.css');
+  const game = files.find(file => file.name === 'game.js');
+  assert.ok(page && css && game, name + ' template is missing a starter file.');
+  new vm.Script(game.content, { filename: name + '/game.js' });
+}
+
+const snippetStart = tools.indexOf('const snippets = [') + 'const snippets = '.length;
+const snippetEnd = tools.indexOf('function renderSnippets()', snippetStart);
+assert.ok(snippetStart >= 0 && snippetEnd > snippetStart, 'Could not locate snippet library.');
+const snippets = vm.runInNewContext(tools.slice(snippetStart, snippetEnd).trim().replace(/;\s*$/, ''));
+assert.ok(snippets.length >= 10, 'Expected a useful starter snippet library.');
+for (const snippet of snippets) new vm.Script(snippet.code, { filename: 'snippet:' + snippet.id });
+
+const zipContext = vm.createContext({ TextEncoder, Blob, Uint8Array, DataView });
+vm.runInContext(extract(tools, 'function crc32(', 'async function exportZip()') + '\nthis.zipStored = zipStored;', zipContext);
+const archive = zipContext.zipStored([{ name: 'index.html', data: '<h1>validation</h1>' }]);
+const archiveBytes = new Uint8Array(await archive.arrayBuffer());
+const archiveView = new DataView(archiveBytes.buffer);
+assert.equal(archiveView.getUint32(0, true), 0x04034b50, 'ZIP local-file header is invalid.');
+assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 'ZIP end record is invalid.');
+
+console.log('Moonlight Game Studio validation passed.');
+console.log('Checked core/tool JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');
