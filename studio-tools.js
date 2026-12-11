@@ -206,6 +206,10 @@
       }
     }
     const text = JSON.stringify(payload, null, 2);
+    if (utf8ByteLength(text) > MAX_PROJECT_FILE_BYTES) {
+      core.showToast('This project is larger than the 32 MB project-file limit. Remove some assets or files before saving.', true);
+      return;
+    }
     const filename = safeSlug(project.name) + '.mgsp';
     const blob = new Blob([text], { type: 'application/json' });
     let saved = false;
