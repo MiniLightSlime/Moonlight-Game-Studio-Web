@@ -1,0 +1,50 @@
+name: Sync release notes from changelog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - CHANGELOG.md
+      - .github/workflows/sync-release-changelogs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-release-notes:
+    name: Update existing GitHub Release descriptions
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Sync versioned changelog entries to existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          updated=0
+          while IFS= read -r tag; do
+            [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || continue
+            version="${BASH_REMATCH[1]}"
+            notes="/tmp/moonlight-release-${version}.md"
+            awk -v heading="## [$version]" '
+              $0 == heading || index($0, heading " - ") == 1 { printing=1; found=1 }
+              printing && /^## \[/ && $0 != heading && index($0, heading " - ") != 1 { exit }
+              printing { print }
+              END { if (!found) exit 1 }
+            ' CHANGELOG.md > "$notes" || {
+              echo "::warning::No changelog entry exists for $tag; leaving its current release notes unchanged."
+              continue
+            }
+            if [[ -s "$notes" ]]; then
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$notes"
+              echo "Updated release notes for $tag"
+              updated=$((updated + 1))
+            fi
+          done < <(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName')
+          echo "Synchronized $updated release description(s)."
