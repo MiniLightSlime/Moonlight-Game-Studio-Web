@@ -510,29 +510,11 @@ textarea:focus-visible, .resize:focus-visible {
   box-shadow: inset 0 1px #ffffff20, 0 4px 14px #00101f55;
 }
 .app-version { border-color: #78b9f044; background: #78b9f012; color: #b8d9f4; font-family: var(--mono); }
-.topbar-tools {
+.topbar-actions {
   gap: var(--space-1);
   margin-left: var(--space-1);
   padding-left: var(--space-2);
   border-left: 1px solid var(--line);
-}
-.topbar-tool {
-  min-height: var(--control-height);
-  height: var(--control-height);
-  padding-inline: var(--space-2);
-  border-color: transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
-  font-size: var(--font-size-sm);
-  font-weight: 650;
-}
-.topbar-tool:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: none;
 }
 
 .btn {
@@ -802,7 +784,7 @@ textarea:focus-visible, .resize:focus-visible {
 .pixel-shortcuts strong { color: var(--text); font-size: var(--font-size-sm); }
 
 @media (max-width: 740px) {
-  .topbar-tools { margin-left: 0; padding-left: 0; border-left: 0; }
+  .topbar-actions { margin-left: 0; padding-left: 0; border-left: 0; }
 }
 @media (max-width: 650px) {
   .studio-dialog-header { padding: var(--space-3); }
