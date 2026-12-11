@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const html = readFileSync('index.html', 'utf8');
 const tools = readFileSync('studio-tools.js', 'utf8');
+const spriteEditor = readFileSync('sprite-editor.js', 'utf8');
 const version = readFileSync('VERSION', 'utf8').trim();
 const changelog = readFileSync('CHANGELOG.md', 'utf8');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'VERSION must use standard major.minor.patch semantic versioning.');
@@ -17,16 +18,21 @@ const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
 new vm.Script(inlineScripts[0][1], { filename: 'index.html:inline-core' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
+new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
 
 assert.match(html, /href=["']studio-tools\.css["']/);
 assert.match(html, /src=["']studio-tools\.js["']/);
+assert.match(html, /src=["']sprite-editor\.js["']/);
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'HTML contains duplicate element IDs.');
 const idSet = new Set(ids);
 const missingIds = [...new Set([...tools.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.');
-for (const id of ['projectModal', 'toolsModal', 'assetModal', 'sceneModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'sceneAddTilemap', 'buildPwaBtn', 'sliceSpritesBtn']) {
+const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
+  .filter(id => !idSet.has(id));
+assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
+for (const id of ['projectModal', 'toolsModal', 'assetModal', 'sceneModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'sceneAddTilemap', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
 assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
@@ -88,4 +94,4 @@ assert.match(workerSource, /CACHE_PREFIX/);
 assert.match(workerSource, /offline\.html/);
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', core/tool JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');
+console.log('Checked release version ' + version + ', core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');

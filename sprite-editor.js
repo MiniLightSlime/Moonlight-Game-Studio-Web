@@ -1,0 +1,580 @@
+(() => {
+  'use strict';
+  const core = window.MoonlightStudio;
+  if (!core) return;
+  const $ = id => document.getElementById(id);
+  const MAX_DIMENSION = 256;
+  const HISTORY_LIMIT = 30;
+  const palette = [
+    '#101820', '#263238', '#455a64', '#78909c', '#cfd8dc', '#ffffff',
+    '#7f1d1d', '#dc2626', '#f97316', '#fbbf24', '#fef3c7', '#854d0e',
+    '#14532d', '#16a34a', '#86efac', '#0f766e', '#22d3ee', '#dbeafe',
+    '#1e3a8a', '#2563eb', '#93c5fd', '#4c1d95', '#8b5cf6', '#f0abfc'
+  ];
+  const state = {
+    width: 32, height: 32, zoom: 12, tool: 'pencil', color: '#f8fafc',
+    brush: 1, grid: true, mirror: false, dirty: false, sourcePath: null,
+    undo: [], redo: []
+  };
+  const canvas = $('pixelCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const gridCanvas = $('pixelGridCanvas');
+  const gridCtx = gridCanvas.getContext('2d');
+  let drawing = false;
+  let strokeStart = null;
+  let lastPoint = null;
+  let strokeBefore = null;
+
+  function setStatus(message) { $('pixelStatus').textContent = message; }
+  function captureSnapshot() {
+    return { width: state.width, height: state.height, image: ctx.getImageData(0, 0, state.width, state.height) };
+  }
+  function snapshotsMatch(a, b) {
+    if (!a || !b || a.width !== b.width || a.height !== b.height) return false;
+    const left = a.image.data;
+    const right = b.image.data;
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) return false;
+    return true;
+  }
+  function updateCanvasDisplay() {
+    const cssWidth = state.width * state.zoom;
+    const cssHeight = state.height * state.zoom;
+    canvas.style.width = cssWidth + 'px';
+    canvas.style.height = cssHeight + 'px';
+    gridCanvas.style.width = cssWidth + 'px';
+    gridCanvas.style.height = cssHeight + 'px';
+    $('pixelCanvasWrap').style.width = cssWidth + 'px';
+    $('pixelCanvasWrap').style.height = cssHeight + 'px';
+    $('pixelCanvasInfo').textContent = state.width + ' × ' + state.height + ' px';
+    $('pixelWidth').value = state.width;
+    $('pixelHeight').value = state.height;
+    $('pixelZoomLabel').textContent = state.zoom + '×';
+    drawGrid();
+  }
+  function setCanvasDimensions(width, height) {
+    state.width = width;
+    state.height = height;
+    canvas.width = width;
+    canvas.height = height;
+    gridCanvas.width = width;
+    gridCanvas.height = height;
+    ctx.imageSmoothingEnabled = false;
+    gridCtx.imageSmoothingEnabled = false;
+    updateCanvasDisplay();
+  }
+  function drawGrid() {
+    gridCtx.clearRect(0, 0, state.width, state.height);
+    if (!state.grid || state.zoom < 6) return;
+    gridCtx.beginPath();
+    gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
+    gridCtx.lineWidth = 1 / state.zoom;
+    for (let x = 1; x < state.width; x++) {
+      gridCtx.moveTo(x, 0);
+      gridCtx.lineTo(x, state.height);
+    }
+    for (let y = 1; y < state.height; y++) {
+      gridCtx.moveTo(0, y);
+      gridCtx.lineTo(state.width, y);
+    }
+    gridCtx.stroke();
+  }
+  function applySnapshot(snapshot) {
+    setCanvasDimensions(snapshot.width, snapshot.height);
+    ctx.putImageData(snapshot.image, 0, 0);
+    drawGrid();
+  }
+  function updateHistoryButtons() {
+    $('pixelUndoBtn').disabled = state.undo.length === 0;
+    $('pixelRedoBtn').disabled = state.redo.length === 0;
+  }
+  function recordChange(before, message) {
+    const after = captureSnapshot();
+    if (snapshotsMatch(before, after)) return false;
+    state.undo.push(before);
+    if (state.undo.length > HISTORY_LIMIT) state.undo.shift();
+    state.redo.length = 0;
+    state.dirty = true;
+    updateHistoryButtons();
+    setStatus(message || 'Unsaved sprite changes');
+    return true;
+  }
+  function resetHistory() {
+    state.undo.length = 0;
+    state.redo.length = 0;
+    updateHistoryButtons();
+  }
+  function undo() {
+    if (!state.undo.length) return;
+    state.redo.push(captureSnapshot());
+    applySnapshot(state.undo.pop());
+    state.dirty = true;
+    updateHistoryButtons();
+    setStatus('Undo · unsaved changes');
+  }
+  function redo() {
+    if (!state.redo.length) return;
+    state.undo.push(captureSnapshot());
+    applySnapshot(state.redo.pop());
+    state.dirty = true;
+    updateHistoryButtons();
+    setStatus('Redo · unsaved changes');
+  }
+  function updateToolButtons() {
+    document.querySelectorAll('[data-pixel-tool]').forEach(button => {
+      const selected = button.dataset.pixelTool === state.tool;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  }
+  function setTool(tool) {
+    state.tool = tool;
+    updateToolButtons();
+    setStatus(tool.charAt(0).toUpperCase() + tool.slice(1) + ' tool selected');
+  }
+  function setColor(color) {
+    state.color = color.toLowerCase();
+    $('pixelColor').value = state.color;
+    $('pixelColorValue').textContent = state.color.toUpperCase();
+    $('pixelCurrentColorSwatch').style.backgroundColor = state.color;
+  }
+  function renderPalette() {
+    const container = $('pixelPalette');
+    container.replaceChildren();
+    palette.forEach(color => {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'pixel-swatch';
+      swatch.style.backgroundColor = color;
+      swatch.title = color.toUpperCase();
+      swatch.setAttribute('aria-label', 'Select color ' + color);
+      swatch.addEventListener('click', () => setColor(color));
+      container.append(swatch);
+    });
+    setColor(state.color);
+  }
+  function setPointColor(x, y, color) {
+    if (x < 0 || y < 0 || x >= state.width || y >= state.height) return;
+    if (color === null) ctx.clearRect(x, y, 1, 1);
+    else { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); }
+  }
+  function paintPixel(x, y, color) {
+    const offset = Math.floor((state.brush - 1) / 2);
+    for (let by = 0; by < state.brush; by++) {
+      for (let bx = 0; bx < state.brush; bx++) {
+        const px = x + bx - offset;
+        const py = y + by - offset;
+        setPointColor(px, py, color);
+        if (state.mirror) setPointColor(state.width - 1 - px, py, color);
+      }
+    }
+  }
+  function drawLine(from, to, color) {
+    let x0 = from.x;
+    let y0 = from.y;
+    const x1 = to.x;
+    const y1 = to.y;
+    const dx = Math.abs(x1 - x0);
+    const sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0);
+    const sy = y0 < y1 ? 1 : -1;
+    let error = dx + dy;
+    while (true) {
+      paintPixel(x0, y0, color);
+      if (x0 === x1 && y0 === y1) break;
+      const twice = 2 * error;
+      if (twice >= dy) { error += dy; x0 += sx; }
+      if (twice <= dx) { error += dx; y0 += sy; }
+    }
+  }
+  function drawRectangle(from, to, color) {
+    const left = Math.min(from.x, to.x);
+    const right = Math.max(from.x, to.x);
+    const top = Math.min(from.y, to.y);
+    const bottom = Math.max(from.y, to.y);
+    drawLine({ x: left, y: top }, { x: right, y: top }, color);
+    if (bottom !== top) drawLine({ x: left, y: bottom }, { x: right, y: bottom }, color);
+    if (bottom - top > 1) {
+      drawLine({ x: left, y: top + 1 }, { x: left, y: bottom - 1 }, color);
+      if (right !== left) drawLine({ x: right, y: top + 1 }, { x: right, y: bottom - 1 }, color);
+    }
+  }
+  function hexToRgba(hex) {
+    const value = hex.replace('#', '');
+    return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16), 255];
+  }
+  function fillArea(x, y, color) {
+    const image = ctx.getImageData(0, 0, state.width, state.height);
+    const data = image.data;
+    const start = (y * state.width + x) * 4;
+    const target = [data[start], data[start + 1], data[start + 2], data[start + 3]];
+    const replacement = hexToRgba(color);
+    if (target.every((value, index) => value === replacement[index])) return;
+    const queue = new Int32Array(state.width * state.height);
+    let head = 0;
+    let tail = 0;
+    function enqueue(index) {
+      const offset = index * 4;
+      if (data[offset] !== target[0] || data[offset + 1] !== target[1] ||
+          data[offset + 2] !== target[2] || data[offset + 3] !== target[3]) return;
+      data[offset] = replacement[0];
+      data[offset + 1] = replacement[1];
+      data[offset + 2] = replacement[2];
+      data[offset + 3] = replacement[3];
+      queue[tail++] = index;
+    }
+    enqueue(y * state.width + x);
+    while (head < tail) {
+      const index = queue[head++];
+      const px = index % state.width;
+      const py = Math.floor(index / state.width);
+      if (px > 0) enqueue(index - 1);
+      if (px < state.width - 1) enqueue(index + 1);
+      if (py > 0) enqueue(index - state.width);
+      if (py < state.height - 1) enqueue(index + state.width);
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+  function canvasPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(state.width - 1, Math.floor((event.clientX - rect.left) * state.width / rect.width))),
+      y: Math.max(0, Math.min(state.height - 1, Math.floor((event.clientY - rect.top) * state.height / rect.height)))
+    };
+  }
+  function finishStroke(message) {
+    if (!drawing) return;
+    drawing = false;
+    if (strokeBefore) recordChange(strokeBefore, message);
+    strokeBefore = null;
+    strokeStart = null;
+    lastPoint = null;
+    drawGrid();
+  }
+  function handlePointerDown(event) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    canvas.focus({ preventScroll: true });
+    const point = canvasPoint(event);
+    $('pixelCoords').textContent = 'X: ' + point.x + ' · Y: ' + point.y;
+    if (state.tool === 'eyedropper') {
+      const sample = ctx.getImageData(point.x, point.y, 1, 1).data;
+      const hex = sample[3] === 0 ? '#000000' : '#' + sample.slice(0, 3).map(value => value.toString(16).padStart(2, '0')).join('');
+      setColor(hex);
+      setTool('pencil');
+      setStatus('Picked ' + hex.toUpperCase());
+      return;
+    }
+    if (state.tool === 'fill') {
+      const before = captureSnapshot();
+      fillArea(point.x, point.y, state.color);
+      recordChange(before, 'Filled connected area');
+      return;
+    }
+    drawing = true;
+    strokeStart = point;
+    lastPoint = point;
+    strokeBefore = captureSnapshot();
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+    if (state.tool === 'pencil') paintPixel(point.x, point.y, state.color);
+    else if (state.tool === 'eraser') paintPixel(point.x, point.y, null);
+  }
+  function handlePointerMove(event) {
+    if (!drawing) return;
+    event.preventDefault();
+    const point = canvasPoint(event);
+    $('pixelCoords').textContent = 'X: ' + point.x + ' · Y: ' + point.y;
+    if (state.tool === 'pencil') {
+      drawLine(lastPoint, point, state.color);
+      lastPoint = point;
+    } else if (state.tool === 'eraser') {
+      drawLine(lastPoint, point, null);
+      lastPoint = point;
+    } else if (state.tool === 'line' || state.tool === 'rectangle') {
+      applySnapshot(strokeBefore);
+      if (state.tool === 'line') drawLine(strokeStart, point, state.color);
+      else drawRectangle(strokeStart, point, state.color);
+    }
+  }
+  function handlePointerUp(event) {
+    if (!drawing) return;
+    const point = canvasPoint(event);
+    if (state.tool === 'line' || state.tool === 'rectangle') {
+      applySnapshot(strokeBefore);
+      if (state.tool === 'line') drawLine(strokeStart, point, state.color);
+      else drawRectangle(strokeStart, point, state.color);
+    }
+    finishStroke('Unsaved sprite changes');
+  }
+  function resizeSprite() {
+    const width = Math.max(1, Math.min(MAX_DIMENSION, Number($('pixelWidth').value) || state.width));
+    const height = Math.max(1, Math.min(MAX_DIMENSION, Number($('pixelHeight').value) || state.height));
+    if (width === state.width && height === state.height) return;
+    const before = captureSnapshot();
+    const resized = new ImageData(width, height);
+    const copyWidth = Math.min(width, state.width);
+    const copyHeight = Math.min(height, state.height);
+    for (let y = 0; y < copyHeight; y++) {
+      const sourceStart = y * state.width * 4;
+      const targetStart = y * width * 4;
+      resized.data.set(before.image.data.subarray(sourceStart, sourceStart + copyWidth * 4), targetStart);
+    }
+    setCanvasDimensions(width, height);
+    ctx.putImageData(resized, 0, 0);
+    recordChange(before, 'Canvas resized to ' + width + ' × ' + height);
+  }
+  function transformSprite(kind) {
+    const before = captureSnapshot();
+    const oldWidth = state.width;
+    const oldHeight = state.height;
+    const nextWidth = kind === 'rotate' ? oldHeight : oldWidth;
+    const nextHeight = kind === 'rotate' ? oldWidth : oldHeight;
+    const next = new ImageData(nextWidth, nextHeight);
+    for (let y = 0; y < oldHeight; y++) {
+      for (let x = 0; x < oldWidth; x++) {
+        let targetX = x;
+        let targetY = y;
+        if (kind === 'horizontal') targetX = oldWidth - 1 - x;
+        else if (kind === 'vertical') targetY = oldHeight - 1 - y;
+        else if (kind === 'rotate') { targetX = oldHeight - 1 - y; targetY = x; }
+        const sourceIndex = (y * oldWidth + x) * 4;
+        const targetIndex = (targetY * nextWidth + targetX) * 4;
+        next.data.set(before.image.data.subarray(sourceIndex, sourceIndex + 4), targetIndex);
+      }
+    }
+    setCanvasDimensions(nextWidth, nextHeight);
+    ctx.putImageData(next, 0, 0);
+    recordChange(before, kind === 'rotate' ? 'Rotated sprite' : 'Flipped sprite');
+  }
+  function clearSprite() {
+    const before = captureSnapshot();
+    ctx.clearRect(0, 0, state.width, state.height);
+    recordChange(before, 'Canvas cleared');
+  }
+  function safeSpriteName(value) {
+    return String(value || 'sprite').trim().replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'sprite';
+  }
+  function uniqueAssetPath(path) {
+    const existing = new Set(core.getFiles().map(file => file.path));
+    if (!existing.has(path)) return path;
+    const dot = path.lastIndexOf('.');
+    const base = dot > path.lastIndexOf('/') ? path.slice(0, dot) : path;
+    const suffix = dot > path.lastIndexOf('/') ? path.slice(dot) : '';
+    let index = 2;
+    while (existing.has(base + '-' + index + suffix)) index++;
+    return base + '-' + index + suffix;
+  }
+  async function saveToProject() {
+    const name = safeSpriteName($('pixelSpriteName').value);
+    const data = canvas.toDataURL('image/png');
+    const path = uniqueAssetPath('sprites/' + name + '.png');
+    const filename = path.slice(path.lastIndexOf('/') + 1);
+    const byteSize = Math.max(0, Math.round(data.length * 0.75));
+    $('pixelSaveBtn').disabled = true;
+    try {
+      core.addFile(filename, '', { path, binary: true, imageData: data, mimeType: 'image/png', byteSize, quiet: true });
+      await core.saveAsset({ path, name: filename, imageData: data, mimeType: 'image/png', byteSize });
+      core.syncExternalChanges();
+      state.sourcePath = path;
+      state.dirty = false;
+      $('pixelSpriteName').value = name;
+      setStatus('Saved to project · ' + path);
+      core.showToast('Saved ' + path);
+    } catch (error) {
+      setStatus(error && error.message ? error.message : 'Could not save this sprite.');
+      core.showToast(error && error.message ? error.message : 'Could not save this sprite.', true);
+    } finally {
+      $('pixelSaveBtn').disabled = false;
+    }
+  }
+  function downloadPNG() {
+    const name = safeSpriteName($('pixelSpriteName').value);
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = name + '.png';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setStatus('Downloaded ' + name + '.png');
+  }
+  function resetSprite(width, height) {
+    setCanvasDimensions(width, height);
+    ctx.clearRect(0, 0, width, height);
+    resetHistory();
+    state.dirty = false;
+    state.sourcePath = null;
+    $('pixelSpriteName').value = 'new-sprite';
+    setStatus('New transparent ' + width + ' × ' + height + ' sprite');
+  }
+  function newSprite() {
+    if (state.dirty && !window.confirm('Discard the unsaved sprite changes?')) return;
+    resetSprite(32, 32);
+  }
+  function imageFile(file) { return /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || ''); }
+  function updateAssetSelect() {
+    const select = $('pixelAssetSelect');
+    const selected = select.value;
+    select.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Choose an image…';
+    select.append(placeholder);
+    const images = core.getFiles().filter(file => imageFile(file));
+    images.forEach(file => {
+      const option = document.createElement('option');
+      option.value = file.path;
+      option.textContent = file.path;
+      select.append(option);
+    });
+    if (images.some(file => file.path === selected)) select.value = selected;
+    $('pixelOpenAssetBtn').disabled = images.length === 0;
+    $('pixelAssetHint').textContent = images.length
+      ? images.length + ' project image' + (images.length === 1 ? '' : 's') + ' available. The source asset will not be changed.'
+      : 'Import an image into the project first, or use Import image above.';
+  }
+  async function sourceForAsset(file) {
+    if (file.imageData) return file.imageData;
+    if (file.binary) {
+      const stored = await core.readAsset(file.path);
+      return stored && stored.imageData ? stored.imageData : '';
+    }
+    if (/\.svg$/i.test(file.name)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(file.content);
+    return '';
+  }
+  async function loadImageSource(source, filename, sourcePath) {
+    if (!source) throw new Error('The selected image is not available in browser storage.');
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('The image could not be opened.'));
+      image.src = source;
+    });
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error('This image has no usable dimensions.');
+    const scale = Math.min(1, MAX_DIMENSION / image.naturalWidth, MAX_DIMENSION / image.naturalHeight);
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    setCanvasDimensions(width, height);
+    ctx.clearRect(0, 0, width, height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, 0, 0, width, height);
+    resetHistory();
+    state.dirty = false;
+    state.sourcePath = sourcePath || null;
+    const base = String(filename || 'sprite').replace(/\.[^.]+$/, '');
+    $('pixelSpriteName').value = safeSpriteName(base + (sourcePath ? '-edited' : ''));
+    setStatus(scale < 1
+      ? 'Imported and scaled to ' + width + ' × ' + height + ' px (maximum 256 px per side)'
+      : 'Imported ' + width + ' × ' + height + ' px');
+  }
+  async function openSelectedAsset() {
+    const path = $('pixelAssetSelect').value;
+    const file = core.getFiles().find(item => item.path === path);
+    if (!file) { setStatus('Choose an image from the project first.'); return; }
+    $('pixelOpenAssetBtn').disabled = true;
+    try {
+      const source = await sourceForAsset(file);
+      await loadImageSource(source, file.name, file.path);
+    } catch (error) {
+      core.showToast(error && error.message ? error.message : 'Could not open this image.', true);
+      setStatus(error && error.message ? error.message : 'Could not open this image.');
+    } finally {
+      $('pixelOpenAssetBtn').disabled = false;
+    }
+  }
+  async function importLocalImage(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      await loadImageSource(objectUrl, file.name, null);
+    } catch (error) {
+      core.showToast(error && error.message ? error.message : 'Could not import this image.', true);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+      event.target.value = '';
+    }
+  }
+  function open() {
+    core.ready.then(() => {
+      updateAssetSelect();
+      $('pixelEditorModal').classList.add('open');
+      $('pixelEditorModal').setAttribute('aria-hidden', 'false');
+      updateCanvasDisplay();
+      canvas.focus({ preventScroll: true });
+    });
+  }
+  function bind() {
+    renderPalette();
+    updateToolButtons();
+    updateCanvasDisplay();
+    document.querySelectorAll('[data-pixel-tool]').forEach(button => {
+      button.addEventListener('click', () => setTool(button.dataset.pixelTool));
+    });
+    $('pixelColor').addEventListener('input', event => setColor(event.target.value));
+    $('pixelBrushSize').addEventListener('change', event => {
+      state.brush = Math.max(1, Math.min(8, Number(event.target.value) || 1));
+      setStatus('Brush size ' + state.brush + ' px');
+    });
+    $('pixelGridToggle').addEventListener('change', event => {
+      state.grid = event.target.checked;
+      drawGrid();
+    });
+    $('pixelMirrorToggle').addEventListener('change', event => {
+      state.mirror = event.target.checked;
+      setStatus(state.mirror ? 'Horizontal mirror drawing on' : 'Mirror drawing off');
+    });
+    $('pixelUndoBtn').addEventListener('click', undo);
+    $('pixelRedoBtn').addEventListener('click', redo);
+    $('pixelResizeBtn').addEventListener('click', resizeSprite);
+    $('pixelFlipHBtn').addEventListener('click', () => transformSprite('horizontal'));
+    $('pixelFlipVBtn').addEventListener('click', () => transformSprite('vertical'));
+    $('pixelRotateBtn').addEventListener('click', () => transformSprite('rotate'));
+    $('pixelClearBtn').addEventListener('click', clearSprite);
+    $('pixelNewBtn').addEventListener('click', newSprite);
+    $('pixelImportBtn').addEventListener('click', () => $('pixelLocalImport').click());
+    $('pixelLocalImport').addEventListener('change', importLocalImage);
+    $('pixelOpenAssetBtn').addEventListener('click', openSelectedAsset);
+    $('pixelSaveBtn').addEventListener('click', saveToProject);
+    $('pixelDownloadBtn').addEventListener('click', downloadPNG);
+    $('pixelZoomOut').addEventListener('click', () => {
+      state.zoom = Math.max(4, state.zoom - 2);
+      updateCanvasDisplay();
+    });
+    $('pixelZoomIn').addEventListener('click', () => {
+      state.zoom = Math.min(32, state.zoom + 2);
+      updateCanvasDisplay();
+    });
+    $('pixelWidth').addEventListener('keydown', event => { if (event.key === 'Enter') resizeSprite(); });
+    $('pixelHeight').addEventListener('keydown', event => { if (event.key === 'Enter') resizeSprite(); });
+    canvas.addEventListener('pointerdown', handlePointerDown);
+    canvas.addEventListener('pointermove', handlePointerMove);
+    canvas.addEventListener('pointerup', handlePointerUp);
+    canvas.addEventListener('pointercancel', handlePointerUp);
+    canvas.addEventListener('lostpointercapture', handlePointerUp);
+    document.addEventListener('keydown', event => {
+      if (!$('pixelEditorModal').classList.contains('open')) return;
+      const target = event.target;
+      if (target && /INPUT|SELECT|TEXTAREA/.test(target.tagName)) return;
+      const key = event.key.toLowerCase();
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && key === 'z') { event.preventDefault(); event.stopPropagation(); undo(); return; }
+      if (mod && key === 'y') { event.preventDefault(); event.stopPropagation(); redo(); return; }
+      if (key === 'b') setTool('pencil');
+      else if (key === 'e') setTool('eraser');
+      else if (key === 'g') setTool('fill');
+      else if (key === 'i') setTool('eyedropper');
+      else if (key === 'l') setTool('line');
+      else if (key === 'r') setTool('rectangle');
+      else if (key === '[' || key === ']') {
+        event.preventDefault();
+        const sizes = [1, 2, 3, 4, 6, 8];
+        const current = sizes.indexOf(state.brush);
+        state.brush = sizes[Math.max(0, Math.min(sizes.length - 1, current + (key === ']' ? 1 : -1)))];
+        $('pixelBrushSize').value = String(state.brush);
+        setStatus('Brush size ' + state.brush + ' px');
+      }
+    });
+  }
+  window.MoonlightPixelEditor = { open };
+  core.ready.then(bind).catch(error => console.error('Pixel sprite editor failed to initialize:', error));
+})();
