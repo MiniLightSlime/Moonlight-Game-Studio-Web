@@ -369,7 +369,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .pixel-canvas-label, .pixel-zoom-label { color: #b8cde0; font: 600 .68rem var(--mono); font-variant-numeric: tabular-nums; }
 .pixel-zoom-label { min-width: 68px; text-align: center; }
 .pixel-canvas-viewport { display: flex; flex: 1; align-items: safe center; justify-content: safe center; min-width: 0; min-height: 260px; overflow: auto; padding: 28px; background-color: #0a121c; background-image: linear-gradient(#122131 1px, transparent 1px), linear-gradient(90deg, #122131 1px, transparent 1px); background-size: 24px 24px; overscroll-behavior: contain; }
-.pixel-canvas-wrap { position: relative; flex: 0 0 auto; overflow: hidden; border: 1px solid #8196a7; background-color: #e5eaf0; background-image: linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%), linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%); background-position: 0 0, 8px 8px; background-size: 16px 16px; box-shadow: 0 12px 35px #0008; }
+.pixel-canvas-wrap { position: relative; flex: 0 0 auto; overflow: hidden; border: 1px solid #8196a7; background-color: #e5eaf0; background-image: linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%), linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%); background-position: 0 0, 48px 48px; background-size: 96px 96px; box-shadow: 0 12px 35px #0008; }
 #pixelCanvas, #pixelGridCanvas { position: absolute; inset: 0; display: block; max-width: none; max-height: none; image-rendering: pixelated; }
 #pixelCanvas { cursor: crosshair; touch-action: none; }
 #pixelGridCanvas { pointer-events: none; }

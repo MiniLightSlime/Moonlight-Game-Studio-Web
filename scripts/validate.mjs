@@ -29,6 +29,8 @@ assert.match(html, /id="pixelWidth" type="number" min="1" max="256" value="16"/)
 assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/);
 assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
 assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
+assert.match(studioCss, /\.pixel-canvas-wrap\s*\{[^}]*background-position:\s*0 0,\s*48px 48px;[^}]*background-size:\s*96px 96px;/s, 'The default transparency checkerboard should represent four sprite pixels per square at 12× zoom.');
+assert.match(spriteEditor, /checkerboardMetrics\(state\.zoom\)/, 'The transparency checkerboard must scale with the sprite canvas zoom.');
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'HTML contains duplicate element IDs.');
 const idSet = new Set(ids);
@@ -65,6 +67,14 @@ vm.runInContext(extract(spriteEditor, 'function calculateFitZoom(', 'function fi
 assert.equal(fitContext.calculateFitZoom(640, 480, 16, 16), 30, '16 × 16 sprites should scale to fit the shorter workspace dimension.');
 assert.equal(fitContext.calculateFitZoom(300, 200, 256, 128), 1, 'Large sprites should fit at a crisp minimum 1× scale.');
 assert.equal(fitContext.calculateFitZoom(0, 200, 16, 16), 1, 'A hidden workspace should use a safe fallback scale.');
+
+const checkerboardContext = vm.createContext({ Math });
+vm.runInContext(extract(spriteEditor, 'function checkerboardMetrics(', 'function updateCanvasDisplay()') + '\nthis.checkerboardMetrics = checkerboardMetrics;', checkerboardContext);
+assert.equal(checkerboardContext.checkerboardMetrics(1).squareSize, 4, 'At 1× zoom, one checkerboard square should span four sprite pixels.');
+assert.equal(checkerboardContext.checkerboardMetrics(1).patternSize, 8);
+assert.equal(checkerboardContext.checkerboardMetrics(12).squareSize, 48, 'At 12× zoom, one checkerboard square should still span four sprite pixels.');
+assert.equal(checkerboardContext.checkerboardMetrics(12).patternSize, 96);
+assert.equal(checkerboardContext.checkerboardMetrics(32).squareSize, 128, 'Checkerboard squares should grow with canvas zoom.');
 
 const safeContext = vm.createContext({});
 vm.runInContext(extract(tools, 'function safeProjectPath(', 'const escapeHTML') + '\nthis.safeProjectPath = safeProjectPath;', safeContext);
@@ -137,4 +147,4 @@ assert.match(tools, /scene\.objects = normalizeSceneObjects\(parsed\.objects\)/)
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', 16 × 16 sprite defaults and fit math, core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
+console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, four-pixel checkerboard scaling, core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');

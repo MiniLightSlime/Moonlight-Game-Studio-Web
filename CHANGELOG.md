@@ -4,6 +4,9 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+### Improved
+- Scale the transparency checkerboard with canvas zoom so each square covers a 4 × 4 block of sprite pixels.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added
