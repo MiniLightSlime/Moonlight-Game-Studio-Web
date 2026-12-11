@@ -201,11 +201,42 @@
   }
   async function saveProject() {
     const payload = projectData();
+    if (payload.files.length > MAX_PROJECT_FILES) {
+      core.showToast('Projects are limited to 512 files. Remove some files before saving.', true);
+      return;
+    }
+    const paths = new Set();
+    let contentBytes = 0;
     for (const item of payload.files) {
+      const safePath = safeProjectPath(item.path);
+      const pathKey = safePath?.toLocaleLowerCase('en-US');
+      if (!safePath || safePath !== item.path || paths.has(pathKey)) {
+        core.showToast('Cannot save unsafe or case-conflicting project path: ' + item.path, true);
+        return;
+      }
+      paths.add(pathKey);
       if (item.binary && !item.imageData) {
         const stored = await core.readAsset(item.path).catch(() => null);
         if (stored?.imageData) item.imageData = stored.imageData;
         else { core.showToast('Could not retrieve asset data for ' + item.path + '. Re-import that asset before saving.', true); return; }
+      }
+      if (item.binary) {
+        if (item.imageData.length > MAX_PROJECT_ASSET_BYTES || (Number(item.byteSize) || 0) > 15 * 1024 * 1024) {
+          core.showToast('Asset ' + item.path + ' exceeds the project asset limit.', true);
+          return;
+        }
+        contentBytes += item.imageData.length;
+      } else {
+        const size = utf8ByteLength(item.content || '');
+        if (size > MAX_PROJECT_TEXT_BYTES) {
+          core.showToast('Text file ' + item.path + ' exceeds the 8 MB project-file limit.', true);
+          return;
+        }
+        contentBytes += size;
+      }
+      if (contentBytes > MAX_PROJECT_TOTAL_BYTES) {
+        core.showToast('This project exceeds the 28 MB combined content limit.', true);
+        return;
       }
     }
     const text = JSON.stringify(payload, null, 2);
@@ -556,13 +587,16 @@
         core.showToast('Add an HTML starting page before exporting.', true);
         return;
       }
+      if (files.length > MAX_PROJECT_FILES) throw new Error('Projects are limited to 512 files.');
       const entries = [];
       const paths = new Set();
+      let contentBytes = 0;
       for (const file of files) {
         const safePath = safeProjectPath(file.path);
-        if (!safePath) throw new Error('Cannot export unsafe project path: ' + file.path);
-        if (paths.has(safePath)) throw new Error('Duplicate project path cannot be exported: ' + safePath);
-        paths.add(safePath);
+        const pathKey = safePath?.toLocaleLowerCase('en-US');
+        if (!safePath || safePath !== file.path) throw new Error('Cannot export unsafe project path: ' + file.path);
+        if (paths.has(pathKey)) throw new Error('Case-conflicting project path cannot be exported: ' + safePath);
+        paths.add(pathKey);
         if (file.binary) {
           let data = file.imageData;
           if (!data) {
@@ -570,10 +604,16 @@
             data = stored?.imageData || '';
           }
           if (!data) throw new Error('Could not include asset ' + file.path + ' in the ZIP.');
+          if (data.length > MAX_PROJECT_ASSET_BYTES || (Number(file.byteSize) || 0) > 15 * 1024 * 1024) throw new Error('Asset ' + file.path + ' exceeds the project asset limit.');
+          contentBytes += data.length;
           entries.push({ name: safePath, data: bytesFromDataURL(data) });
         } else {
+          const size = utf8ByteLength(file.content || '');
+          if (size > MAX_PROJECT_TEXT_BYTES) throw new Error('Text file ' + file.path + ' exceeds the 8 MB project-file limit.');
+          contentBytes += size;
           entries.push({ name: safePath, data: new TextEncoder().encode(file.content) });
         }
+        if (contentBytes > MAX_PROJECT_TOTAL_BYTES) throw new Error('The project exceeds the 28 MB combined content limit.');
       }
       const manifest = {
         name: project.name,
