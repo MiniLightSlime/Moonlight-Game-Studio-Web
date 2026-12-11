@@ -115,11 +115,24 @@ try {
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('assets/pixel.png')?.binary === true);
   const storedAsset = await page.evaluate(() => window.MoonlightStudio.readAsset('assets/pixel.png'));
   assert.ok(storedAsset?.imageData?.startsWith('data:image/png'), 'Imported binary assets should be committed to IndexedDB.');
+  await page.waitForTimeout(900);
   await page.reload();
   await page.evaluate(() => window.MoonlightStudio.ready);
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('assets/pixel.png')?.imageData?.startsWith('data:image/png'));
   const restoredAsset = await page.evaluate(() => window.MoonlightStudio.readAsset('assets/pixel.png'));
   assert.ok(restoredAsset?.imageData?.startsWith('data:image/png'), 'Imported binary assets should remain available after a reload.');
+
+  await page.locator('#projectInput').setInputFiles({
+    name: 'invalid-project.mgsp',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      format: 'moonlight-game-studio-project',
+      formatVersion: 1,
+      files: [{ name: 'outside.txt', path: '../outside.txt', binary: false, content: 'unsafe' }]
+    }))
+  });
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent?.includes('unsafe'));
+  assert.ok(await page.evaluate(() => window.MoonlightStudio.getFileByPath('index.html')?.content.includes('Imported project')), 'A rejected project must not clear the existing workspace.');
 
   await page.evaluate(async () => window.MoonlightStudio.clearFiles());
   await projectButton.click();
