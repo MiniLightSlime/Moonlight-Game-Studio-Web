@@ -35,7 +35,7 @@ const topbarTools = [...topbarMarkup.matchAll(/data-open-tool="(assets|sprites|d
 assert.deepEqual(topbarTools, ['assets', 'sprites', 'diagnostics', 'snippets', 'build'], 'All five remaining tools should have direct top-bar launchers in a predictable order.');
 assert.doesNotMatch(html, /id="sceneModal"|data-open-tool="scene"/, 'The 2D scene designer should be removed.');
 assert.doesNotMatch(tools, /openSceneDesigner|normalizeSceneObjects|MAX_SCENE_OBJECTS|sceneModal|sceneCanvas|sceneAddTilemap/, 'The 2D scene designer implementation should be removed.');
-assert.doesNotMatch(studioCss, /\\.scene-|#sceneCanvas/, 'Scene-designer styles should be removed.');
+assert.doesNotMatch(studioCss, /\.scene-|#sceneCanvas/, 'Scene-designer styles should be removed.');
 assert.doesNotMatch(html, /id="toolsModal"/, 'The separate Tools submenu should be removed.');
 const topbarStyles = studioCss.slice(studioCss.indexOf('/* Direct tool launchers in the main application bar. */'));
 assert.match(topbarStyles, /\.topbar-tools\s*\{[^}]*overflow:\s*visible/s, 'The top-bar tools must not use a horizontal scroll area.');
