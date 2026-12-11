@@ -101,7 +101,6 @@ Snippets are inserted into the active text file at the current cursor selection.
 - `Ctrl+Shift+S`: save the editable project file.
 - `Ctrl+Shift+E`: export the static web ZIP.
 - `Ctrl+Shift+A`: open the asset browser.
-- `Ctrl+Shift+P`: open the game design tools.
 
 These are in addition to the original editor shortcuts.
 
