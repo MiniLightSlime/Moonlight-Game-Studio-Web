@@ -4,6 +4,10 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+### Added
+- Add automatic GitHub Pages deployment for the browser-based studio.
+- Publish only the app entry point and its required CSS and JavaScript runtime files to the hosted site.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
