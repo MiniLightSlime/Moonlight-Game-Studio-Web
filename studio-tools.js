@@ -71,7 +71,7 @@
   }
   function updateProjectUI() {
     const files = allFiles();
-    const binaryCount = files.filter(file => file.binary).length;
+    const binaryCount = assets().length;
     const dirtyCount = files.filter(file => !file.binary && file.content !== file.savedContent).length;
     $('projectSummary').textContent = project.name + ' · ' + files.length + ' files';
     $('projectFileCount').textContent = files.length;
