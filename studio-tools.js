@@ -987,17 +987,18 @@
     hide('snippetsModal');
   }
   function uniqueProjectPath(requested) {
-    const existing = new Set(allFiles().map(file => file.path));
-    if (!existing.has(requested)) return requested;
+    const existing = new Set(allFiles().map(file => file.path.toLocaleLowerCase('en-US')));
+    if (!existing.has(requested.toLocaleLowerCase('en-US'))) return requested;
     const dot = requested.lastIndexOf('.');
     const base = dot > requested.lastIndexOf('/') ? requested.slice(0, dot) : requested;
     const suffix = dot > requested.lastIndexOf('/') ? requested.slice(dot) : '';
     let number = 2;
-    while (existing.has(base + '-' + number + suffix)) number++;
+    while (existing.has((base + '-' + number + suffix).toLocaleLowerCase('en-US'))) number++;
     return base + '-' + number + suffix;
   }
   function addOrUpdateTextFile(path, content, allowOverwrite = false) {
-    const existing = allFiles().find(item => item.path === path);
+    const existing = allFiles().find(item => item.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US'));
+    if (existing && existing.path !== path) throw new Error('A file already uses the case-insensitive path ' + path + ' as ' + existing.path + '. Rename it before generating this file.');
     if (existing?.binary) throw new Error('A binary asset already uses ' + path + '. Remove or rename it before generating this file.');
     if (existing && !allowOverwrite) throw new Error('A file already exists at ' + path + '. Choose another name or explicitly confirm replacement first.');
     let file = existing;
@@ -1232,6 +1233,11 @@
     }
     const workerVersion = projectContentVersion(hashFiles);
     const worker = createServiceWorkerSource(project.name, [...new Set(appShell)], workerVersion);
+    const caseConflicts = generatedPaths.map(path => ({ path, file: allFiles().find(file => file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US') && file.path !== path) })).filter(item => item.file);
+    if (caseConflicts.length) {
+      core.showToast('Rename ' + caseConflicts[0].file.path + ' to ' + caseConflicts[0].path + ' before generating PWA files.', true);
+      return;
+    }
     const existingGenerated = generatedPaths.filter(path => allFiles().some(file => file.path === path));
     const alreadyRegistered = /navigator\.serviceWorker\.register/.test(startFile.content);
     const alreadyLinked = /<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])/i.test(startFile.content);
