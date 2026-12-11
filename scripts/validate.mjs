@@ -108,6 +108,7 @@ assert.match(html, /setPreview\(id\)/, 'The core editor must support selecting t
 assert.match(tools, /core\.setPreview\(start\.id\)/, 'The project start-page setting must update the live preview.');
 assert.match(html, /const rewriteModuleSpecifiers/, 'The preview must rewrite project-relative ES module imports.');
 assert.match(html, /type="importmap"/, 'The preview must provide a local module import map.');
+assert.match(html, /deferredScripts\.push\(scriptMarkup\)/, 'Deferred external scripts must execute after the page body has been parsed.');
 assert.match(html, /data-studio-page/, 'Local links to sibling HTML pages must be routed through the project preview.');
 assert.match(html, /navigate:link\.getAttribute\('data-studio-page'\)/, 'The preview must notify the editor when a local HTML page is opened.');
 assert.match(html, /MAX_WORKSPACE_IMPORT_BYTES=48\*1024\*1024/, 'Ordinary file imports must enforce an aggregate workspace limit.');
