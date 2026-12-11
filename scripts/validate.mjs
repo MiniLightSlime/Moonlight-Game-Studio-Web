@@ -106,6 +106,22 @@ assert.equal(archiveView.getUint32(0, true), 0x04034b50, 'ZIP local-file header 
 assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 'ZIP end record is invalid.');
 assert.throws(() => zipContext.zipStored(new Array(65536).fill({ name: 'x', data: '' })), /65,535/, 'ZIP32 must reject too many entries.');
 
+const sceneContext = vm.createContext({ safeProjectPath: safeContext.safeProjectPath, MAX_SCENE_OBJECTS: 500, Math });
+vm.runInContext(extract(studio, 'function normalizeSceneObjects(', 'function openSceneDesigner()') + '\nthis.normalizeSceneObjects = normalizeSceneObjects;', sceneContext);
+const unsafeScene = sceneContext.normalizeSceneObjects([
+  { id: 'same', type: 'tilemap', columns: 9999, rows: 9999, cellSize: 9999, tiles: 'not-an-array', x: 1e20 },
+  { id: 'same', type: 'rect', w: -5, h: 0, text: '<unsafe>' },
+  { type: 'unknown' }
+]);
+assert.equal(unsafeScene.length, 2, 'Unknown scene object types should be ignored.');
+assert.equal(unsafeScene[0].columns, 64);
+assert.equal(unsafeScene[0].rows, 64);
+assert.equal(unsafeScene[0].cellSize, 128);
+assert.equal(unsafeScene[0].tiles.length, 4096);
+assert.equal(unsafeScene[0].x, 3840);
+assert.ok(unsafeScene[1].w >= 1 && unsafeScene[1].h >= 1);
+assert.notEqual(unsafeScene[0].id, unsafeScene[1].id, 'Scene object IDs should be unique.');
+
 const pwaContext = vm.createContext({
   safeSlug: value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game'
 });
@@ -115,6 +131,10 @@ new vm.Script(workerSource, { filename: 'service-worker.js' });
 assert.match(workerSource, /CACHE_PREFIX/);
 assert.match(workerSource, /offline\.html/);
 assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
+assert.match(studio, /MAX_SCENE_OBJECTS = 500/);
+assert.match(studio, /normalizeSceneObjects/);
+assert.match(studio, /scene\.objects = normalizeSceneObjects\(parsed\.objects\)/);
+assert.match(studio, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
 console.log('Checked release version ' + version + ', 16 × 16 sprite defaults and fit math, core/tool/sprite-editor JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
