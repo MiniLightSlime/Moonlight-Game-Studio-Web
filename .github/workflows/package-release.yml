@@ -59,13 +59,21 @@ jobs:
             echo "::error::The browser title and visible application version must both display $TAG."
             exit 1
           fi
-          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "::error::Tag $TAG already exists. Existing tags and releases are never overwritten."
-            exit 1
-          fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release $TAG already exists. This workflow will not replace its assets."
-            exit 1
+            existing_assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+            expected_archive="Moonlight-Game-Studio-Web-$TAG.zip"
+            if ! grep -Fx "$expected_archive" <<< "$existing_assets" >/dev/null; then
+              echo "::error::Release $TAG already exists but does not contain the expected archive. Refusing to overwrite it."
+              exit 1
+            fi
+            echo "RELEASE_ALREADY_EXISTS=true" >> "${GITHUB_ENV}"
+            echo "Release $TAG already exists with its expected archive; verifying it without overwriting."
+          else
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "::error::Tag $TAG already exists without a matching release. Existing tags are never overwritten."
+              exit 1
+            fi
+            echo "RELEASE_ALREADY_EXISTS=false" >> "${GITHUB_ENV}"
           fi
           echo "VERSION=$VERSION" >> "${GITHUB_ENV}"
           echo "TAG=$TAG" >> "${GITHUB_ENV}"
@@ -116,12 +124,18 @@ jobs:
         run: |
           set -euo pipefail
           archive="/tmp/Moonlight-Game-Studio-Web-${TAG}.zip"
-          gh release create "$TAG" "$archive" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Moonlight Game Studio $TAG" \
-            --notes-file /tmp/moonlight-release-notes.md \
-            --target "$GITHUB_SHA"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets \
-            --jq '.tagName + " | draft=" + (.isDraft | tostring) + " | assets=" + ([.assets[].name] | join(", "))'
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[].name' | grep -Fxq "$archive"
+          if [[ "$RELEASE_ALREADY_EXISTS" != "true" ]]; then
+            gh release create "$TAG" "$archive" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Moonlight Game Studio $TAG" \
+              --notes-file /tmp/moonlight-release-notes.md \
+              --target "$GITHUB_SHA"
+          fi
+          release_info="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets \
+            --jq '.tagName + " | draft=" + (.isDraft | tostring) + " | assets=" + ([.assets[].name] | join(", "))')"
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if ! grep -Fx "$archive" <<< "$assets" >/dev/null; then
+            echo "::error::Published release $TAG is missing the expected archive."
+            exit 1
+          fi
+          echo "$release_info"
