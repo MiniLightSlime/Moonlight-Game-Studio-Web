@@ -899,13 +899,26 @@
     selectedSceneId = object.id;
     renderScene();
   }
+  function addTilemapObject() {
+    const columns = 16, rows = 8, cellSize = 32;
+    const object = {
+      id: window.crypto?.randomUUID?.() || 'scene-tilemap-' + Date.now(),
+      type: 'tilemap',
+      name: 'Tilemap ' + (scene.objects.filter(item => item.type === 'tilemap').length + 1),
+      x: 80, y: 80, columns, rows, cellSize,
+      w: columns * cellSize, h: rows * cellSize,
+      color: '#4b91b6',
+      tiles: new Array(columns * rows).fill(0)
+    };
+    scene.objects.push(object); selectedSceneId = object.id; renderScene();
+  }
   function renderSceneLayers() {
     const list = $('sceneLayers');
     list.replaceChildren();
     [...scene.objects].reverse().forEach(object => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'scene-layer' + (object.id === selectedSceneId ? ' selected' : '');
-      button.textContent = (object.type === 'rect' ? '▰ ' : object.type === 'circle' ? '● ' : object.type === 'image' ? '▧ ' : 'T ') + object.name;
+      button.textContent = (object.type === 'rect' ? '▰ ' : object.type === 'circle' ? '● ' : object.type === 'image' ? '▧ ' : object.type === 'tilemap' ? '▦ ' : 'T ') + object.name;
       button.addEventListener('click', () => { selectedSceneId = object.id; renderScene(); });
       list.append(button);
     });
@@ -934,7 +947,7 @@
     addField('Name', 'name', 'text', object.name);
     panel.insertAdjacentHTML('beforeend', '<div class="field-pair"></div>');
     const pair = panel.lastElementChild;
-    ['x', 'y', 'w', 'h'].forEach(key => {
+    (object.type === 'tilemap' ? ['x', 'y'] : ['x', 'y', 'w', 'h']).forEach(key => {
       const label = document.createElement('label'); label.textContent = key.toUpperCase();
       const input = document.createElement('input'); input.type = 'number'; input.value = Math.round(Number(object[key]) || 0);
       input.addEventListener('input', () => { object[key] = Number(input.value) || 0; drawSceneCanvas(); });
@@ -944,6 +957,25 @@
     if (object.type === 'text') {
       addField('Text', 'text', 'textarea', object.text || '');
       addField('Font size', 'fontSize', 'number', object.fontSize || 28);
+    }
+    if (object.type === 'tilemap') {
+      const addTileSetting = (labelText, key, minimum, maximum) => {
+        const label = document.createElement('label'); label.textContent = labelText;
+        const input = document.createElement('input'); input.type = 'number'; input.min = minimum; input.max = maximum; input.value = object[key];
+        input.addEventListener('change', () => {
+          const oldColumns = object.columns, oldRows = object.rows, oldTiles = object.tiles || [];
+          object[key] = Math.max(minimum, Math.min(maximum, Number(input.value) || minimum));
+          const next = new Array(object.columns * object.rows).fill(0);
+          for (let row = 0; row < Math.min(oldRows, object.rows); row++) {
+            for (let column = 0; column < Math.min(oldColumns, object.columns); column++) next[row * object.columns + column] = oldTiles[row * oldColumns + column] || 0;
+          }
+          object.tiles = next; object.w = object.columns * object.cellSize; object.h = object.rows * object.cellSize; renderScene();
+        });
+        label.append(input); panel.append(label);
+      };
+      addTileSetting('Cell size', 'cellSize', 8, 128);
+      addTileSetting('Columns', 'columns', 1, 64);
+      addTileSetting('Rows', 'rows', 1, 64);
     }
     if (object.type === 'image') {
       const label = document.createElement('label'); label.textContent = 'Image asset';
@@ -970,6 +1002,17 @@
       if (object.type === 'rect') { ctx.fillStyle = object.color || '#3679a8'; ctx.fillRect(x, y, w, h); }
       else if (object.type === 'circle') { ctx.fillStyle = object.color || '#66b9ee'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2); ctx.fill(); }
       else if (object.type === 'text') { ctx.fillStyle = object.color || '#f2f6ff'; ctx.font = '600 ' + (Number(object.fontSize) || 28) + 'px system-ui'; ctx.textBaseline = 'top'; ctx.fillText(object.text || 'Text', x, y, Math.max(w, 20)); }
+      else if (object.type === 'tilemap') {
+        const cell = Number(object.cellSize) || 32, columns = Number(object.columns) || 1, rows = Number(object.rows) || 1;
+        ctx.strokeStyle = '#d5edff45'; ctx.lineWidth = 1;
+        for (let row = 0; row < rows; row++) {
+          for (let column = 0; column < columns; column++) {
+            const index = row * columns + column;
+            if (object.tiles?.[index]) { ctx.fillStyle = object.color || '#4b91b6'; ctx.fillRect(x + column * cell, y + row * cell, cell, cell); }
+            ctx.strokeRect(x + column * cell + .5, y + row * cell + .5, cell, cell);
+          }
+        }
+      }
       else if (object.type === 'image') {
         const file = allFiles().find(item => item.path === object.assetPath);
         const source = assetSource(file);
@@ -1012,8 +1055,20 @@
       const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
       const hit = [...scene.objects].reverse().find(object => sceneHit(object, x, y));
       selectedSceneId = hit?.id || null;
-      sceneDrag = hit ? { id: hit.id, dx: x - hit.x, dy: y - hit.y } : null;
-      if (sceneDrag) canvas.setPointerCapture(event.pointerId);
+      if (hit?.type === 'tilemap') {
+        const cell = Number(hit.cellSize) || 32;
+        const column = Math.floor((x - hit.x) / cell), row = Math.floor((y - hit.y) / cell);
+        const index = row * hit.columns + column;
+        if (column >= 0 && column < hit.columns && row >= 0 && row < hit.rows) {
+          hit.tiles = hit.tiles || new Array(hit.columns * hit.rows).fill(0);
+          hit.tiles[index] = hit.tiles[index] ? 0 : 1;
+          sceneDrag = { id: hit.id, paint: hit.tiles[index], lastIndex: index };
+          canvas.setPointerCapture(event.pointerId);
+        } else sceneDrag = null;
+      } else {
+        sceneDrag = hit ? { id: hit.id, dx: x - hit.x, dy: y - hit.y } : null;
+        if (sceneDrag) canvas.setPointerCapture(event.pointerId);
+      }
       renderScene();
     });
     canvas.addEventListener('pointermove', event => {
@@ -1023,6 +1078,15 @@
       const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
       const object = selectedSceneObject();
       if (!object) return;
+      if (object.type === 'tilemap' && Object.prototype.hasOwnProperty.call(sceneDrag, 'paint')) {
+        const cell = Number(object.cellSize) || 32;
+        const column = Math.floor((x - object.x) / cell), row = Math.floor((y - object.y) / cell);
+        const index = row * object.columns + column;
+        if (column >= 0 && column < object.columns && row >= 0 && row < object.rows && index !== sceneDrag.lastIndex) {
+          object.tiles[index] = sceneDrag.paint; sceneDrag.lastIndex = index; drawSceneCanvas();
+        }
+        return;
+      }
       object.x = Math.round(x - sceneDrag.dx); object.y = Math.round(y - sceneDrag.dy);
       renderSceneLayers(); renderSceneInspector(); drawSceneCanvas();
     });
@@ -1062,6 +1126,7 @@
       '    if (item.type === "rect") { ctx.fillStyle = item.color; ctx.fillRect(x, y, w, h); }',
       '    else if (item.type === "circle") { ctx.fillStyle = item.color; ctx.beginPath(); ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2); ctx.fill(); }',
       '    else if (item.type === "text") { ctx.fillStyle = item.color; ctx.font = "600 " + (item.fontSize || 28) + "px system-ui"; ctx.textBaseline = "top"; ctx.fillText(item.text || "Text", x, y, w); }',
+      '    else if (item.type === "tilemap") { const cell = item.cellSize || 32; ctx.strokeStyle = "#d5edff45"; for (let row = 0; row < item.rows; row++) for (let column = 0; column < item.columns; column++) { const index = row * item.columns + column; if (item.tiles && item.tiles[index]) { ctx.fillStyle = item.color; ctx.fillRect(x + column * cell, y + row * cell, cell, cell); } ctx.strokeRect(x + column * cell + .5, y + row * cell + .5, cell, cell); } }',
       '    else if (item.type === "image" && assets[item.assetPath]) { let image = loaded.get(item.assetPath); if (!image) { image = new Image(); image.onload = draw; image.src = assets[item.assetPath]; loaded.set(item.assetPath, image); } if (image.complete && image.naturalWidth) ctx.drawImage(image, x, y, w, h); }',
       '  }',
       '}',
@@ -1261,9 +1326,11 @@
     $('sceneAddCircle').addEventListener('click', () => addSceneObject('circle'));
     $('sceneAddText').addEventListener('click', () => addSceneObject('text'));
     $('sceneAddImage').addEventListener('click', () => addSceneObject('image'));
+    $('sceneAddTilemap').addEventListener('click', addTilemapObject);
     $('sceneDuplicate').addEventListener('click', () => {
       const current = selectedSceneObject(); if (!current) return;
       const copy = Object.assign({}, current, { id: window.crypto?.randomUUID?.() || 'scene-' + Date.now(), name: current.name + ' copy', x: current.x + 20, y: current.y + 20 });
+      if (Array.isArray(current.tiles)) copy.tiles = current.tiles.slice();
       scene.objects.push(copy); selectedSceneId = copy.id; renderScene();
     });
     $('sceneDelete').addEventListener('click', () => {
