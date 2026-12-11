@@ -126,7 +126,7 @@ try {
   assert.ok(storedAsset?.imageData?.startsWith('data:image/png'), 'Imported binary assets should be committed to IndexedDB.');
   await page.waitForTimeout(900);
   await page.reload();
-  await page.evaluate(() => window.MoonlightStudio.ready);
+  await waitForStudio();
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('assets/pixel.png')?.imageData?.startsWith('data:image/png'));
   const restoredAsset = await page.evaluate(() => window.MoonlightStudio.readAsset('assets/pixel.png'));
   assert.ok(restoredAsset?.imageData?.startsWith('data:image/png'), 'Imported binary assets should remain available after a reload.');
