@@ -5,7 +5,7 @@
 The application is a browser-first workspace made from local files:
 
 - `index.html` contains the original editor shell, code editor, preview, console, draft recovery, and asset storage.
-- `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, scene design, diagnostics, snippets, PWA generation, and ZIP export.
+- `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, diagnostics, snippets, PWA generation, and ZIP export.
 - `sprite-editor.js` provides a separate pixel-art editor that uses the core asset bridge to import and save project sprites.
 - `studio-tools.css` contains the additional tool and modal styling, including the pixel-art workspace.
 
@@ -37,7 +37,6 @@ The bridge is an integration boundary, not a public plugin API yet. New tools sh
 - Text files are stored as text.
 - Binary assets are embedded as data URLs in the portable project file and written to IndexedDB when opened.
 - The browser draft remains a recovery convenience, not the only project backup.
-- `scene.json` stores the visual scene model; `scene-preview.html` is generated editable output.
 - Static ZIP export preserves relative file paths and includes a small `moonlight-project.json` manifest.
 
 Project imports reject absolute paths, parent-directory traversal, duplicate paths, and oversized files before replacing the current workspace.
@@ -49,7 +48,6 @@ As the studio grows, responsibilities should be separated into clearer modules:
 - **Project manager:** project metadata, file tree, open/save/recovery, and project migrations.
 - **Editor:** source editing, language services, search, and diagnostics.
 - **Asset manager:** imported files, metadata, previews, references, and optimization.
-- **Scene editor:** canvas, objects, layers, transforms, tilemaps, and layout.
 - **Animation tools:** timelines, keyframes, sprite clips, and state machines.
 - **Audio tools:** audio assets, previews, mixing, and event wiring.
 - **Runtime:** preview sandbox, scene lifecycle, input routing, physics, and game helpers.
