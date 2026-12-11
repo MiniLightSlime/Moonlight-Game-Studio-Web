@@ -549,6 +549,8 @@
     details.textContent = file.path + ' · ' + classifyAsset(file).toUpperCase() + ' · ' + (file.byteSize ? formatSize(file.byteSize) : 'text asset');
     const source = assetSource(file);
     const type = classifyAsset(file);
+    $('spriteSlicer').hidden = type !== 'image';
+    $('spriteSliceInfo').textContent = type === 'image' ? 'Set the grid dimensions, then slice the image.' : 'Choose a sprite sheet image to begin.';
     if (type === 'image' && source) {
       const image = document.createElement('img'); image.src = source; image.alt = file.name; panel.append(image);
     } else if (type === 'audio' && source) {
@@ -1074,6 +1076,162 @@
     hide('sceneModal');
     core.showToast('Generated editable scene-preview.html');
   }
+  function uniqueProjectPath(requested) {
+    const existing = new Set(allFiles().map(file => file.path));
+    if (!existing.has(requested)) return requested;
+    const dot = requested.lastIndexOf('.');
+    const base = dot > requested.lastIndexOf('/') ? requested.slice(0, dot) : requested;
+    const suffix = dot > requested.lastIndexOf('/') ? requested.slice(dot) : '';
+    let number = 2;
+    while (existing.has(base + '-' + number + suffix)) number++;
+    return base + '-' + number + suffix;
+  }
+  function addOrUpdateTextFile(path, content) {
+    let file = allFiles().find(item => !item.binary && item.path === path);
+    if (file) { file.content = content; file.savedContent = content; }
+    else file = core.addFile(path.split('/').pop(), content, { path, quiet: true });
+    return file;
+  }
+  async function sliceSpriteSheet() {
+    const file = allFiles().find(item => item.id === selectedAssetId);
+    if (!file || classifyAsset(file) !== 'image') { core.showToast('Select a sprite sheet image first.', true); return; }
+    const columns = Math.max(1, Math.min(32, Number($('spriteColumns').value) || 1));
+    const rows = Math.max(1, Math.min(32, Number($('spriteRows').value) || 1));
+    const margin = Math.max(0, Math.min(512, Number($('spriteMargin').value) || 0));
+    const spacing = Math.max(0, Math.min(256, Number($('spriteSpacing').value) || 0));
+    const count = columns * rows;
+    if (count > 512) { core.showToast('Slice up to 512 frames at a time.', true); return; }
+    const source = assetSource(file);
+    if (!source) { core.showToast('The selected image is not available in browser storage.', true); return; }
+    $('sliceSpritesBtn').disabled = true;
+    $('spriteSliceInfo').textContent = 'Reading sprite sheet…';
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error('The image could not be decoded.'));
+        image.src = source;
+      });
+      const frameWidth = Math.floor((image.naturalWidth - margin * 2 - spacing * (columns - 1)) / columns);
+      const frameHeight = Math.floor((image.naturalHeight - margin * 2 - spacing * (rows - 1)) / rows);
+      if (frameWidth < 1 || frameHeight < 1) throw new Error('Those grid settings do not fit inside this image.');
+      const slash = file.path.lastIndexOf('/');
+      const directory = slash >= 0 ? file.path.slice(0, slash + 1) : 'sprites/';
+      const rawName = file.name.replace(/\.[^.]+$/, '');
+      const base = safeSlug(rawName);
+      const frames = [];
+      let frameNumber = 0;
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          frameNumber++;
+          const x = margin + column * (frameWidth + spacing);
+          const y = margin + row * (frameHeight + spacing);
+          const canvas = document.createElement('canvas');
+          canvas.width = frameWidth; canvas.height = frameHeight;
+          const context = canvas.getContext('2d');
+          context.drawImage(image, x, y, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
+          const data = canvas.toDataURL('image/png');
+          const filename = base + '-frame-' + String(frameNumber).padStart(3, '0') + '.png';
+          const path = uniqueProjectPath(directory + filename);
+          const byteSize = Math.max(0, Math.round(data.length * 0.75));
+          core.addFile(filename, '', { path, binary: true, imageData: data, mimeType: 'image/png', byteSize, quiet: true });
+          await core.saveAsset({ path, name: filename, imageData: data, mimeType: 'image/png', byteSize });
+          frames.push({ name: filename, path, x, y, width: frameWidth, height: frameHeight, index: frameNumber - 1 });
+        }
+      }
+      const metadataPath = uniqueProjectPath(directory + base + '.spritesheet.json');
+      addOrUpdateTextFile(metadataPath, JSON.stringify({
+        image: file.path,
+        columns, rows, margin, spacing,
+        frameWidth, frameHeight,
+        frames
+      }, null, 2));
+      core.syncExternalChanges();
+      renderAssetBrowser();
+      $('spriteSliceInfo').textContent = 'Created ' + frames.length + ' PNG frames and ' + metadataPath;
+      core.showToast('Sliced ' + frames.length + ' sprite frames');
+    } catch (error) {
+      $('spriteSliceInfo').textContent = error?.message || 'Sprite slicing failed.';
+      core.showToast(error?.message || 'Sprite slicing failed.', true);
+    } finally {
+      $('sliceSpritesBtn').disabled = false;
+    }
+  }
+  async function generatePWA() {
+    const startPath = safeProjectPath(project.startFile || 'index.html');
+    if (!startPath) { core.showToast('Choose a valid starting page before creating PWA files.', true); return; }
+    const startFile = allFiles().find(file => !file.binary && file.path === startPath);
+    if (!startFile || !/\.html?$/i.test(startFile.name)) { core.showToast('The selected starting page is missing.', true); return; }
+    const appShell = ['./', './manifest.webmanifest', './pwa-icon.svg', './offline.html']
+      .concat(allFiles().map(file => safeProjectPath(file.path)).filter(Boolean).map(path => './' + path));
+    const manifest = {
+      name: project.name,
+      short_name: project.name.slice(0, 24),
+      start_url: './' + startPath,
+      scope: './',
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#0b1420',
+      theme_color: '#155a96',
+      icons: [{ src: 'pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+    };
+    const icon = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">',
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2585bd"/><stop offset="1" stop-color="#071321"/></linearGradient></defs>',
+      '<rect width="512" height="512" rx="112" fill="url(#g)"/>',
+      '<path d="M118 150h66v54l72-74 72 74v-54h66v212h-66V226l-72 74-72-74v136h-66z" fill="#eaf6ff"/>',
+      '</svg>'
+    ].join('');
+    const offline = [
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>',
+      '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1420;color:#eaf2ff;font:16px system-ui,sans-serif;text-align:center;padding:24px}main{max-width:520px;padding:28px;border:1px solid #34536c;border-radius:16px;background:#13253a}p{color:#a8bfd2;line-height:1.6}</style></head>',
+      '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
+    ].join('');
+    const worker = [
+      "const CACHE_NAME = 'moonlight-" + safeSlug(project.name) + "-v1';",
+      'const APP_SHELL = ' + JSON.stringify([...new Set(appShell)]) + ';',
+      "self.addEventListener('install', event => {",
+      '  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).catch(error => console.warn("Some files could not be cached during install.", error))).then(() => self.skipWaiting()));',
+      '});',
+      "self.addEventListener('activate', event => {",
+      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("moonlight-") && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
+      '});',
+      "self.addEventListener('fetch', event => {",
+      '  const request = event.request;',
+      '  if (request.method !== "GET") return;',
+      '  const url = new URL(request.url);',
+      '  if (url.origin !== self.location.origin) return;',
+      '  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {',
+      '    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }',
+      '    return response;',
+      '  }).catch(() => caches.match("./offline.html"))));',
+      '});'
+    ].join('\n');
+    addOrUpdateTextFile('manifest.webmanifest', JSON.stringify(manifest, null, 2));
+    addOrUpdateTextFile('pwa-icon.svg', icon);
+    addOrUpdateTextFile('offline.html', offline);
+    addOrUpdateTextFile('service-worker.js', worker);
+    let page = startFile.content;
+    if (!/rel\s*=\s*['"]manifest['"]/i.test(page)) {
+      const linkTag = '<link rel="manifest" href="' + '../'.repeat(Math.max(0, startPath.split('/').length - 1)) + 'manifest.webmanifest">';
+      if (/<\/head>/i.test(page)) page = page.replace(/<\/head>/i, linkTag + '\n</head>');
+      else page = linkTag + '\n' + page;
+    }
+    if (!/name\s*=\s*['"]theme-color['"]/i.test(page)) {
+      page = page.replace(/<head\b[^>]*>/i, match => match + '\n<meta name="theme-color" content="#155a96">');
+    }
+    if (!page.includes('navigator.serviceWorker.register')) {
+      const prefix = '../'.repeat(Math.max(0, startPath.split('/').length - 1));
+      const registration = '<script>if ("serviceWorker" in navigator && location.protocol !== "file:") { window.addEventListener("load", () => navigator.serviceWorker.register("' + prefix + 'service-worker.js").catch(error => console.warn("Offline support could not be started.", error))); }</script>';
+      if (/<\/body>/i.test(page)) page = page.replace(/<\/body>/i, registration + '\n</body>');
+      else page += '\n' + registration;
+    }
+    startFile.content = page;
+    startFile.savedContent = page;
+    core.syncExternalChanges();
+    updateProjectUI();
+    core.showToast('Generated PWA files. Test on HTTPS or localhost.');
+  }
   function openBuildTools() {
     updateProjectUI();
     show('buildModal');
@@ -1095,6 +1253,7 @@
     $('projectTemplate').addEventListener('change', () => { project.template = $('projectTemplate').value; saveProjectMeta(); });
     $('runDiagnosticsBtn').addEventListener('click', openDiagnostics);
     $('assetImportBtn').addEventListener('click', () => $('assetInput').click());
+    $('sliceSpritesBtn').addEventListener('click', sliceSpriteSheet);
     $('assetInput').addEventListener('change', async event => { await core.readInputs([...event.target.files]); event.target.value = ''; selectedAssetId = null; renderAssetBrowser(); updateProjectUI(); });
     $('assetSearch').addEventListener('input', renderAssetBrowser);
     $('assetFilter').addEventListener('change', renderAssetBrowser);
@@ -1121,6 +1280,7 @@
     $('snippetSearch').addEventListener('input', renderSnippets);
     $('buildSaveProject').addEventListener('click', saveProject);
     $('buildExportZip').addEventListener('click', exportZip);
+    $('buildPwaBtn').addEventListener('click', generatePWA);
     $('buildRunChecks').addEventListener('click', () => { hide('buildModal'); openDiagnostics(); });
     document.querySelectorAll('[data-open-tool]').forEach(button => button.addEventListener('click', () => {
       hide('toolsModal');
