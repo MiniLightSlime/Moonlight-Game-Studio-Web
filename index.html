@@ -2165,12 +2165,15 @@
     }
 
   </style>
+  <link rel="stylesheet" href="studio-tools.css">
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-title">Moonlight Game Studio</div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
+    <button class="btn" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
+    <button class="btn" id="toolsBtn" title="Open game design tools">⚒ <span class="text-wide">Tools</span></button>
     <button class="btn" id="openBtn" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
     <button class="btn" id="folderBtn" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
     
@@ -2201,7 +2204,7 @@
         </section>
         <div class="resize" id="resize" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow="52" aria-label="Resize editor and preview. Use the left and right arrow keys."></div>
         <section class="pane preview-pane" aria-label="Live preview">
-          <div class="pane-toolbar"><span class="pane-title"><span class="dot"></span>Live preview</span><span class="preview-filename" id="previewName"></span><span class="grow"></span><label class="switch-wrap" title="Update preview after each edit"><input type="checkbox" checked id="autoPreview">Auto</label><span class="toolbar-divider"></span><button class="btn small quiet" id="consoleBtn" title="Toggle JavaScript console">⌘ Console</button><button class="btn small" id="refreshBtn" title="Refresh preview (Ctrl+Enter)">↻ Run</button></div>
+          <div class="pane-toolbar"><span class="pane-title"><span class="dot"></span>Live preview</span><span class="preview-filename" id="previewName"></span><span class="grow"></span><label class="switch-wrap" title="Update preview after each edit"><input type="checkbox" checked id="autoPreview">Auto</label><span class="toolbar-divider"></span><button class="btn small quiet" id="consoleBtn" title="Toggle JavaScript console">⌘ Console</button><select class="viewport-preset" id="viewportPreset" aria-label="Preview device size" title="Preview at a device size"><option value="responsive">Responsive</option><option value="desktop">Desktop 1280 × 720</option><option value="laptop">Laptop 1366 × 768</option><option value="tablet">Tablet 768 × 1024</option><option value="mobile">Mobile 390 × 844</option><option value="small">Small mobile 360 × 800</option></select><button class="btn small quiet" id="previewFullscreen" title="Fullscreen preview" aria-label="Fullscreen preview">⛶</button><button class="btn small" id="refreshBtn" title="Refresh preview (Ctrl+Enter)">↻ Run</button></div>
           <div class="viewbox" id="viewbox"><iframe class="preview-frame" id="preview" sandbox="allow-scripts allow-forms allow-modals allow-downloads" title="Sandboxed live preview"></iframe></div>
           <div class="preview-info" aria-label="Preview metrics and editor status">
             <div class="info-row" aria-label="Editing status">
@@ -2220,6 +2223,85 @@
     </main>
   </div>
 </div>
+
+<div class="studio-modal" id="projectModal" aria-hidden="true">
+  <section class="studio-dialog project-dialog" role="dialog" aria-modal="true" aria-labelledby="projectTitle">
+    <header class="studio-dialog-header"><div><h2 id="projectTitle">Project</h2><p id="projectSummary">Untitled Game · 0 files</p></div><button class="btn quiet square" data-close-modal="projectModal" aria-label="Close project manager">×</button></header>
+    <div class="studio-dialog-body">
+      <div class="project-layout">
+        <section class="studio-panel">
+          <h3>Project settings</h3>
+          <label>Project name<input id="projectName" maxlength="80" value="Untitled Game"></label>
+          <div class="field-pair"><label>Design width<input id="projectWidth" type="number" min="320" max="7680" value="1280"></label><label>Design height<input id="projectHeight" type="number" min="240" max="4320" value="720"></label></div>
+          <label>Starting page<select id="projectStartFile"><option value="index.html">index.html</option></select></label>
+          <label>Starter template<select id="projectTemplate"><option value="blank">Blank web game</option><option value="clicker">Idle / clicker game</option><option value="platformer">2D platformer</option><option value="topdown">Top-down adventure</option><option value="puzzle">Grid puzzle</option><option value="visualnovel">Visual novel</option></select></label>
+          <button class="btn primary block-btn" id="createProjectBtn">Create project from template</button>
+        </section>
+        <section class="studio-panel">
+          <h3>Project files</h3>
+          <p class="muted-copy">A project file keeps your source files, assets, and settings together so you can move the whole project between browsers or computers.</p>
+          <div class="project-actions"><button class="btn" id="openProjectBtn">Open project file</button><button class="btn primary" id="saveProjectBtn">Save project file</button></div>
+          <div class="project-actions"><button class="btn" id="exportZipBtn">Export web ZIP</button><button class="btn" id="runDiagnosticsBtn">Check project</button></div>
+          <div class="project-stat-grid"><div><strong id="projectFileCount">0</strong><span>Files</span></div><div><strong id="projectAssetCount">0</strong><span>Assets</span></div><div><strong id="projectDirtyCount">0</strong><span>Unsaved</span></div></div>
+          <p class="hint-copy">Project files use the portable <code>.mgsp</code> format. ZIP exports preserve folder paths and include binary assets.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="studio-modal" id="toolsModal" aria-hidden="true">
+  <section class="studio-dialog tools-dialog" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
+    <header class="studio-dialog-header"><div><h2 id="toolsTitle">Game design tools</h2><p>Extra tools for building, testing, and organizing your game.</p></div><button class="btn quiet square" data-close-modal="toolsModal" aria-label="Close tools">×</button></header>
+    <div class="studio-dialog-body"><div class="tool-grid">
+      <button class="tool-card" data-open-tool="assets"><span class="tool-icon">▧</span><strong>Asset browser</strong><small>Preview and organize images, audio, fonts, and other files.</small></button>
+      <button class="tool-card" data-open-tool="scene"><span class="tool-icon">▦</span><strong>2D scene designer</strong><small>Arrange shapes, text, and sprites on a visual canvas.</small></button>
+      <button class="tool-card" data-open-tool="diagnostics"><span class="tool-icon">⌁</span><strong>Project checks</strong><small>Find missing files, broken references, and common HTML issues.</small></button>
+      <button class="tool-card" data-open-tool="snippets"><span class="tool-icon">{ }</span><strong>Game code snippets</strong><small>Insert reusable game loops, input, collision, saving, and more.</small></button>
+      <button class="tool-card" data-open-tool="build"><span class="tool-icon">⇧</span><strong>Build & export</strong><small>Validate the project and package a portable web build.</small></button>
+    </div></div>
+  </section>
+</div>
+<div class="studio-modal" id="assetModal" aria-hidden="true">
+  <section class="studio-dialog asset-dialog" role="dialog" aria-modal="true" aria-labelledby="assetTitle">
+    <header class="studio-dialog-header"><div><h2 id="assetTitle">Asset browser</h2><p id="assetSummary">Browse the files used by your game.</p></div><button class="btn quiet square" data-close-modal="assetModal" aria-label="Close asset browser">×</button></header>
+    <div class="studio-dialog-body asset-layout">
+      <section class="asset-list-panel"><div class="asset-filters"><input id="assetSearch" placeholder="Search assets…" aria-label="Search assets"><select id="assetFilter" aria-label="Filter assets"><option value="all">All assets</option><option value="image">Images</option><option value="audio">Audio</option><option value="video">Video</option><option value="font">Fonts</option><option value="other">Other</option></select><button class="btn small" id="assetImportBtn">＋ Import</button></div><div class="asset-list" id="assetList"></div></section>
+      <section class="asset-preview-panel"><div class="asset-preview" id="assetPreview"><strong>Select an asset</strong><span>Images, audio, and video can be previewed here.</span></div><div class="asset-details" id="assetDetails"></div></section>
+    </div>
+  </section>
+</div>
+<div class="studio-modal" id="sceneModal" aria-hidden="true">
+  <section class="studio-dialog scene-dialog" role="dialog" aria-modal="true" aria-labelledby="sceneTitle">
+    <header class="studio-dialog-header"><div><h2 id="sceneTitle">2D scene designer</h2><p>Build a visual layout, then generate editable HTML and JavaScript.</p></div><button class="btn quiet square" data-close-modal="sceneModal" aria-label="Close scene designer">×</button></header>
+    <div class="scene-toolbar"><button class="btn small" id="sceneAddRect">＋ Rectangle</button><button class="btn small" id="sceneAddCircle">＋ Circle</button><button class="btn small" id="sceneAddText">＋ Text</button><button class="btn small" id="sceneAddImage">＋ Image</button><span class="scene-toolbar-spacer"></span><button class="btn small" id="sceneDuplicate">Duplicate</button><button class="btn small quiet" id="sceneDelete">Delete</button><button class="btn small" id="sceneSave">Save scene</button><button class="btn small primary" id="sceneGenerate">Generate HTML</button></div>
+    <div class="scene-workspace">
+      <aside class="scene-side-panel"><h3>Layers</h3><div id="sceneLayers" class="scene-layers"></div><div class="scene-size"><label>Width<input id="sceneWidth" type="number" min="320" max="3840" value="960"></label><label>Height<input id="sceneHeight" type="number" min="240" max="2160" value="540"></label><label>Background<input id="sceneBackground" type="color" value="#101827"></label></div></aside>
+      <div class="scene-stage-wrap"><canvas id="sceneCanvas" width="960" height="540" aria-label="2D scene canvas"></canvas><p class="scene-help">Select an object to edit it. Drag objects to move them. The grid is only a design guide.</p></div>
+      <aside class="scene-side-panel inspector-panel"><h3>Inspector</h3><div id="sceneInspector" class="scene-inspector"><span class="muted-copy">Select an object to edit its properties.</span></div></aside>
+    </div>
+  </section>
+</div>
+<div class="studio-modal" id="diagnosticsModal" aria-hidden="true">
+  <section class="studio-dialog diagnostics-dialog" role="dialog" aria-modal="true" aria-labelledby="diagnosticsTitle">
+    <header class="studio-dialog-header"><div><h2 id="diagnosticsTitle">Project checks</h2><p id="diagnosticsSummary">Scan your project for issues.</p></div><button class="btn quiet square" data-close-modal="diagnosticsModal" aria-label="Close project checks">×</button></header>
+    <div class="studio-dialog-body"><div class="diagnostics-toolbar"><span id="diagnosticsCounts"></span><button class="btn small" id="diagnosticsRefresh">Run checks again</button></div><div id="diagnosticsList" class="diagnostics-list"></div></div>
+  </section>
+</div>
+<div class="studio-modal" id="snippetsModal" aria-hidden="true">
+  <section class="studio-dialog snippets-dialog" role="dialog" aria-modal="true" aria-labelledby="snippetsTitle">
+    <header class="studio-dialog-header"><div><h2 id="snippetsTitle">Game code snippets</h2><p>Insert small, reusable building blocks into your active source file.</p></div><button class="btn quiet square" data-close-modal="snippetsModal" aria-label="Close snippets">×</button></header>
+    <div class="studio-dialog-body snippets-layout"><div class="snippet-list-panel"><input id="snippetSearch" placeholder="Search snippets…" aria-label="Search snippets"><div id="snippetList" class="snippet-list"></div></div><div class="snippet-preview-panel"><h3 id="snippetName">Choose a snippet</h3><p id="snippetDescription" class="muted-copy">Select a snippet to see what it does.</p><pre id="snippetCode" class="snippet-code"></pre><button class="btn primary" id="insertSnippetBtn" disabled>Insert into editor</button></div></div>
+  </section>
+</div>
+<div class="studio-modal" id="buildModal" aria-hidden="true">
+  <section class="studio-dialog build-dialog" role="dialog" aria-modal="true" aria-labelledby="buildTitle">
+    <header class="studio-dialog-header"><div><h2 id="buildTitle">Build & export</h2><p>Package a copy of your game that can be hosted as a normal website.</p></div><button class="btn quiet square" data-close-modal="buildModal" aria-label="Close build tools">×</button></header>
+    <div class="studio-dialog-body"><div class="build-summary" id="buildSummary"></div><div class="build-actions"><button class="btn" id="buildSaveProject">Save editable project (.mgsp)</button><button class="btn primary" id="buildExportZip">Export web build (.zip)</button><button class="btn" id="buildRunChecks">Run project checks</button></div><div class="build-notes"><h3>What the web ZIP contains</h3><ul><li>Your HTML, CSS, JavaScript, and data files.</li><li>Imported images, audio, fonts, and other binary assets.</li><li>Folder structure and a small project manifest.</li></ul><p>It is a static web project: upload the extracted files to any static host, such as GitHub Pages. No Moonlight server is required.</p></div></div>
+  </section>
+</div>
+
+<input id="projectInput" type="file" accept=".mgsp,.json,application/json" hidden>
+<input id="assetInput" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.avif,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.woff,.woff2,.ttf,.otf,.eot,.pdf,.json,.txt">
 <input id="fileInput" type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.md,.txt,.svg,.xml,.py,.yaml,.yml,.ts,.tsx,.jsx,.png,.jpg,.jpeg,.gif,.webp,.ico,.bmp,.avif,.woff,.woff2,.ttf,.otf,.eot,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.pdf,.wasm">
 <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2990,8 +3072,45 @@
     const restored=await loadDraft();if(!restored)createNew('index.html',starterHTML);else if(!restoreWarning)showToast('Restored your previous editing session');
     $('wrapToggle').classList.toggle('selected',wordWrap);renderFileDirty();renderHighlight();refreshPreview();
   }
-  setup();
+  const studioReady=setup();
+  window.MoonlightStudio={
+    ready:studioReady,
+    getFiles:()=>files,
+    getActive:()=>active(),
+    getPreview:()=>pickPreview(),
+    getFileByPath:path=>files.find(f=>f.path===path)||null,
+    addFile:(name,content,opts)=>addFile(name,content,opts||{}),
+    activate,
+    createNew,
+    renderFiles,
+    scheduleDraft,
+    schedulePreview,
+    refreshPreview,
+    saveAsset,
+    readAsset,
+    deleteAsset,
+    readInputs,
+    insertText,
+    jumpTo,
+    lintHTML,
+    showToast,
+    setStatus:status,
+    async clearFiles(){
+      for(const f of files)if(f.binary)await deleteAsset(f.path);
+      files=[];activeId=null;previewId=null;els.code.value='';
+      renderFiles();renderStats();scheduleDraft();schedulePreview();
+    },
+    async removeFile(id){
+      const index=files.findIndex(f=>f.id===id);if(index<0)return false;
+      const f=files[index];if(f.binary)await deleteAsset(f.path);files.splice(index,1);
+      if(activeId===id){const next=files.find(x=>!x.binary);if(next)activate(next.id);else{activeId=null;els.code.value='';renderFiles();renderStats();schedulePreview();}}
+      else renderFiles();
+      scheduleDraft();schedulePreview();return true;
+    },
+    syncExternalChanges(){renderFiles();renderFileDirty();renderStats();scheduleDraft();schedulePreview();}
+  };
 })();
 </script>
+<script src="studio-tools.js" defer></script>
 </body>
 </html>
