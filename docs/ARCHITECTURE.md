@@ -2,13 +2,17 @@
 
 ## Current application
 
-The current application is a self-contained HTML document in index.html. It includes its own CSS and JavaScript and can be opened directly in a modern browser.
+The application is a browser-first workspace made from local files:
 
-The initial migration deliberately keeps this working editor intact. Splitting it into modules before the project format and new tool boundaries are designed would add risk without providing an immediate user benefit.
+- `index.html` contains the original editor shell, code editor, preview, console, draft recovery, and asset storage.
+- `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, scene design, diagnostics, snippets, PWA generation, and ZIP export.
+- `studio-tools.css` contains the additional tool and modal styling.
 
-## Existing editor responsibilities
+The files are loaded locally by the browser. There is no package installation, build step, remote runtime library, or required backend.
 
-The current application contains:
+## Core editor responsibilities
+
+The original editor remains responsible for:
 
 - Multi-file editor state and file navigation.
 - Code editing, syntax highlighting, and editor navigation.
@@ -18,22 +22,39 @@ The current application contains:
 - Find/replace and basic HTML issue checks.
 - Responsive editor/preview presentation.
 
-The existing storage keys are intentionally retained during the branding migration so previously saved browser drafts and assets are not needlessly orphaned.
+The original `offline-html-studio-*` storage identifiers are intentionally retained so existing browser drafts and imported assets are not needlessly orphaned.
+
+## Tool integration boundary
+
+The core editor exposes a small `window.MoonlightStudio` bridge after initialization. The tool layer uses it for file access, file creation/removal, asset persistence, editor activation, diagnostics navigation, and preview refresh.
+
+The bridge is an integration boundary, not a public plugin API yet. New tools should avoid reaching into core closure variables directly.
+
+## Project format and persistence
+
+- `.mgsp` is a versioned JSON project container with project settings and a list of files.
+- Text files are stored as text.
+- Binary assets are embedded as data URLs in the portable project file and written to IndexedDB when opened.
+- The browser draft remains a recovery convenience, not the only project backup.
+- `scene.json` stores the visual scene model; `scene-preview.html` is generated editable output.
+- Static ZIP export preserves relative file paths and includes a small `moonlight-project.json` manifest.
+
+Project imports reject absolute paths, parent-directory traversal, duplicate paths, and oversized files before replacing the current workspace.
 
 ## Intended application boundaries
 
-As the studio grows, responsibilities should be separated into clear modules:
+As the studio grows, responsibilities should be separated into clearer modules:
 
-- **Project manager:** project metadata, file tree, open/save/recovery.
+- **Project manager:** project metadata, file tree, open/save/recovery, and project migrations.
 - **Editor:** source editing, language services, search, and diagnostics.
-- **Asset manager:** imported files, metadata, previews, and references.
-- **Scene editor:** canvas, objects, layers, transforms, and layout.
-- **Animation tools:** timelines, keyframes, and sprite clips.
-- **Audio tools:** audio assets, previews, and event wiring.
-- **Runtime:** preview sandbox, game helpers, and input routing.
-- **Build/export:** validation, packaging, and static web output.
+- **Asset manager:** imported files, metadata, previews, references, and optimization.
+- **Scene editor:** canvas, objects, layers, transforms, tilemaps, and layout.
+- **Animation tools:** timelines, keyframes, sprite clips, and state machines.
+- **Audio tools:** audio assets, previews, mixing, and event wiring.
+- **Runtime:** preview sandbox, scene lifecycle, input routing, physics, and game helpers.
+- **Build/export:** validation, packaging, PWA files, and static web output.
 
-These are design boundaries, not modules that already exist.
+These boundaries describe the direction of the product; advanced animation, physics, audio mixing, and visual scripting are not implemented yet.
 
 ## Design constraints
 
@@ -43,3 +64,5 @@ These are design boundaries, not modules that already exist.
 4. Keep project and asset formats portable.
 5. Preserve existing editor behavior while introducing changes in small, testable steps.
 6. Do not make a planned feature appear available until it is implemented and verified.
+7. Validate imported project paths and avoid unsafe ZIP entry paths.
+8. Keep optional publishing and collaboration features opt-in.
