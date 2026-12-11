@@ -53,7 +53,7 @@ try {
     const modal = document.querySelector('#projectModal');
     return modal?.getAttribute('aria-hidden') === 'false' && modal.contains(document.activeElement);
   });
-  assert.equal(await page.locator('#app').evaluate(element => element.inert), true, 'Background content should be inert while the project dialog is open.');
+  assert.equal(await page.locator('.app').evaluate(element => element.inert), true, 'Background content should be inert while the project dialog is open.');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#projectModal').evaluate(element => element.contains(document.activeElement)), true, 'Keyboard focus must stay inside the dialog.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
@@ -96,6 +96,30 @@ try {
   });
   await page.frameLocator('#preview').locator('#module-result').waitFor({ timeout: 10000 });
   assert.equal(await page.frameLocator('#preview').locator('#module-result').textContent(), '42', 'Project-relative ES module imports should resolve inside the preview.');
+
+  await page.evaluate(async () => window.MoonlightStudio.clearFiles());
+  const projectData = {
+    format: 'moonlight-game-studio-project',
+    formatVersion: 1,
+    project: { name: 'Storage test', width: 1280, height: 720, startFile: 'index.html' },
+    files: [
+      { name: 'index.html', path: 'index.html', binary: false, content: '<!doctype html><html><body><h1>Imported project</h1></body></html>' },
+      { name: 'pixel.png', path: 'assets/pixel.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68 }
+    ]
+  };
+  await page.locator('#projectInput').setInputFiles({
+    name: 'storage-test.mgsp',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(projectData))
+  });
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('assets/pixel.png')?.binary === true);
+  const storedAsset = await page.evaluate(() => window.MoonlightStudio.readAsset('assets/pixel.png'));
+  assert.ok(storedAsset?.imageData?.startsWith('data:image/png'), 'Imported binary assets should be committed to IndexedDB.');
+  await page.reload();
+  await page.evaluate(() => window.MoonlightStudio.ready);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('assets/pixel.png')?.imageData?.startsWith('data:image/png'));
+  const restoredAsset = await page.evaluate(() => window.MoonlightStudio.readAsset('assets/pixel.png'));
+  assert.ok(restoredAsset?.imageData?.startsWith('data:image/png'), 'Imported binary assets should remain available after a reload.');
 
   await page.evaluate(async () => window.MoonlightStudio.clearFiles());
   await projectButton.click();
