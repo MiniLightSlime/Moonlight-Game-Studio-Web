@@ -2189,7 +2189,14 @@
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.1.1</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
     <button class="btn" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
-    <button class="btn" id="toolsBtn" title="Open game design tools">⚒ <span class="text-wide">Tools</span></button>
+    <div class="topbar-tools" role="toolbar" aria-label="Game design tools">
+      <button class="btn topbar-tool" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Asset browser">▧ <span class="text-wide">Assets</span></button>
+      <button class="btn topbar-tool" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Pixel sprite editor">▦ <span class="text-wide">Sprite</span></button>
+      <button class="btn topbar-tool" type="button" data-open-tool="scene" aria-label="Open 2D scene designer" title="2D scene designer">◇ <span class="text-wide">Scene</span></button>
+      <button class="btn topbar-tool" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Project checks">⌁ <span class="text-wide">Checks</span></button>
+      <button class="btn topbar-tool" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Game code snippets">{ } <span class="text-wide">Snippets</span></button>
+      <button class="btn topbar-tool" type="button" data-open-tool="build" aria-label="Open build and export" title="Build and export">⇧ <span class="text-wide">Build</span></button>
+    </div>
     <button class="btn" id="openBtn" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
     <button class="btn" id="folderBtn" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
     
@@ -2263,19 +2270,6 @@
         </section>
       </div>
     </div>
-  </section>
-</div>
-<div class="studio-modal" id="toolsModal" aria-hidden="true">
-  <section class="studio-dialog tools-dialog" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
-    <header class="studio-dialog-header"><div><h2 id="toolsTitle">Game design tools</h2><p>Extra tools for building, testing, and organizing your game.</p></div><button class="btn quiet square" data-close-modal="toolsModal" aria-label="Close tools">×</button></header>
-    <div class="studio-dialog-body"><div class="tool-grid">
-      <button class="tool-card" data-open-tool="assets"><span class="tool-icon">▧</span><strong>Asset browser</strong><small>Preview and organize images, audio, fonts, and other files.</small></button>
-      <button class="tool-card" data-open-tool="sprites"><span class="tool-icon">▦</span><strong>Pixel sprite editor</strong><small>Draw crisp pixel art with a palette, pixel grid, undo, and PNG export.</small></button>
-      <button class="tool-card" data-open-tool="scene"><span class="tool-icon">▦</span><strong>2D scene designer</strong><small>Arrange shapes, text, and sprites on a visual canvas.</small></button>
-      <button class="tool-card" data-open-tool="diagnostics"><span class="tool-icon">⌁</span><strong>Project checks</strong><small>Find missing files, broken references, and common HTML issues.</small></button>
-      <button class="tool-card" data-open-tool="snippets"><span class="tool-icon">{ }</span><strong>Game code snippets</strong><small>Insert reusable game loops, input, collision, saving, and more.</small></button>
-      <button class="tool-card" data-open-tool="build"><span class="tool-icon">⇧</span><strong>Build & export</strong><small>Validate the project and package a portable web build.</small></button>
-    </div></div>
   </section>
 </div>
 <div class="studio-modal" id="assetModal" aria-hidden="true">

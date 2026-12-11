@@ -1411,7 +1411,6 @@
   }
   function bind() {
     $('projectBtn').addEventListener('click', () => { updateProjectUI(); show('projectModal'); });
-    $('toolsBtn').addEventListener('click', () => show('toolsModal'));
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
@@ -1459,7 +1458,6 @@
     $('buildPwaBtn').addEventListener('click', () => generatePWA().catch(error => core.showToast(error?.message || 'Could not generate PWA files.', true)));
     $('buildRunChecks').addEventListener('click', () => { hide('buildModal'); openDiagnostics(); });
     document.querySelectorAll('[data-open-tool]').forEach(button => button.addEventListener('click', () => {
-      hide('toolsModal');
       const tool = button.dataset.openTool;
       if (tool === 'assets') openAssetBrowser();
       else if (tool === 'sprites') window.MoonlightPixelEditor?.open();
@@ -1510,7 +1508,6 @@
       if (mod && event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveProject(); }
       else if (mod && event.shiftKey && event.key.toLowerCase() === 'e') { event.preventDefault(); exportZip(); }
       else if (mod && event.shiftKey && event.key.toLowerCase() === 'a') { event.preventDefault(); openAssetBrowser(); }
-      else if (mod && event.shiftKey && event.key.toLowerCase() === 'p') { event.preventDefault(); show('toolsModal'); }
       else if (mod && event.shiftKey && event.key.toLowerCase() === 'l') { event.preventDefault(); openSceneDesigner(); }
       else if (event.key === 'Delete' && $('sceneModal').classList.contains('open') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) $('sceneDelete').click();
     });

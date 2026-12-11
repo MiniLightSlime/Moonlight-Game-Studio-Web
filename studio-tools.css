@@ -408,3 +408,30 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .pixel-stage-toolbar { padding-inline: 7px; gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { .tool-card { transition: none; } }
+
+/* Direct tool launchers in the main application bar. */
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.topbar-tools::-webkit-scrollbar { display: none; }
+.topbar-tool {
+  flex: 0 0 auto;
+  min-width: 36px;
+  justify-content: center;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+@media (max-width: 740px) {
+  .topbar-tools { gap: 3px; max-width: 48vw; }
+}
+@media (max-width: 450px) {
+  .topbar-tools { max-width: 46vw; }
+  .topbar-tool { width: 30px; min-width: 30px; height: 30px; padding: 0; }
+}

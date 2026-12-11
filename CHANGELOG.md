@@ -6,6 +6,7 @@ Notable project changes are recorded newest first.
 
 ### Improved
 - Scale the transparency checkerboard with canvas zoom so each square covers a 4 × 4 block of sprite pixels.
+- Put the Asset browser, Pixel sprite editor, 2D scene designer, Project checks, Game code snippets, and Build & export directly in the main top bar for one-click access.
 
 ## [0.1.1] - 2026-12-11
 

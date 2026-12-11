@@ -28,6 +28,13 @@ assert.match(html, /id="pixelGridCanvas" width="16" height="16"/, 'The pixel gri
 assert.match(html, /id="pixelWidth" type="number" min="1" max="256" value="16"/);
 assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/);
 assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
+const topbarMarkup = html.match(/<header class="topbar">([\\s\\S]*?)<\\/header>/)?.[1] || '';
+assert.ok(topbarMarkup, 'The main application top bar must exist.');
+assert.match(topbarMarkup, /<div class="topbar-tools"[^>]*role="toolbar"[^>]*aria-label="Game design tools"/, 'Game design tools should be grouped in the main top bar.');
+const topbarTools = [...topbarMarkup.matchAll(/data-open-tool="(assets|sprites|scene|diagnostics|snippets|build)"/g)].map(match => match[1]);
+assert.deepEqual(topbarTools, ['assets', 'sprites', 'scene', 'diagnostics', 'snippets', 'build'], 'All six tools should have direct top-bar launchers in a predictable order.');
+assert.doesNotMatch(html, /id="toolsModal"/, 'The separate Tools submenu should be removed.');
+assert.match(studioCss, /\\.topbar-tools\\s*\\{[^}]*overflow-x:\\s*auto/s, 'The top-bar tool launchers should remain reachable on narrow screens.');
 assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
 assert.match(studioCss, /\.pixel-canvas-wrap\s*\{[^}]*background-position:\s*0 0,\s*48px 48px;[^}]*background-size:\s*96px 96px;/s, 'The default transparency checkerboard should represent four sprite pixels per square at 12× zoom.');
 assert.match(spriteEditor, /checkerboardMetrics\(state\.zoom\)/, 'The transparency checkerboard must scale with the sprite canvas zoom.');
@@ -40,7 +47,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['projectModal', 'toolsModal', 'assetModal', 'sceneModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'sceneAddTilemap', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['projectModal', 'assetModal', 'sceneModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'sceneAddTilemap', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
 assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
