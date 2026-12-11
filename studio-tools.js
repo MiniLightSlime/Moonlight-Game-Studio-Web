@@ -25,9 +25,9 @@
     const parts = normalized.split('/').filter(part => part && part !== '.');
     if (!parts.length || parts.some(part =>
       part === '..' ||
-      /[<>:"|?*\\x00-\\x1f]/.test(part) ||
+      /[<>:"|?*\x00-\x1f]/.test(part) ||
       /[. ]$/.test(part) ||
-      /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\\..*)?$/i.test(part)
+      /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i.test(part)
     )) return null;
     return parts.join('/');
   }
@@ -1184,7 +1184,7 @@
       '    }',
       '  })());',
       '});'
-    ].join('\\n');
+    ].join('\n');
   }
   async function generatePWA() {
     const startPath = safeProjectPath(project.startFile || 'index.html');
@@ -1217,9 +1217,17 @@
       '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1420;color:#eaf2ff;font:16px system-ui,sans-serif;text-align:center;padding:24px}main{max-width:520px;padding:28px;border:1px solid #34536c;border-radius:16px;background:#13253a}p{color:#a8bfd2;line-height:1.6}</style></head>',
       '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
     ].join('');
-    const workerVersion = projectContentVersion(allFiles());
-    const worker = createServiceWorkerSource(project.name, [...new Set(appShell)], workerVersion);
     const generatedPaths = ['manifest.webmanifest', 'pwa-icon.svg', 'offline.html', 'service-worker.js'];
+    const hashFiles = [];
+    for (const file of allFiles()) {
+      if (generatedPaths.includes(file.path)) continue;
+      if (file.binary && !file.imageData) {
+        const stored = await core.readAsset(file.path);
+        hashFiles.push({ ...file, imageData: stored?.imageData || '' });
+      } else hashFiles.push(file);
+    }
+    const workerVersion = projectContentVersion(hashFiles);
+    const worker = createServiceWorkerSource(project.name, [...new Set(appShell)], workerVersion);
     const existingGenerated = generatedPaths.filter(path => allFiles().some(file => file.path === path));
     const alreadyRegistered = /navigator\.serviceWorker\.register/.test(startFile.content);
     const alreadyLinked = /<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])/i.test(startFile.content);
