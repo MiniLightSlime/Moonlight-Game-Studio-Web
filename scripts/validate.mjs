@@ -4,6 +4,13 @@ import vm from 'node:vm';
 
 const html = readFileSync('index.html', 'utf8');
 const tools = readFileSync('studio-tools.js', 'utf8');
+const version = readFileSync('VERSION', 'utf8').trim();
+const changelog = readFileSync('CHANGELOG.md', 'utf8');
+assert.match(version, /^\d+\.\d+\.\d+$/, 'VERSION must use standard major.minor.patch semantic versioning.');
+const releaseHeading = '## [' + version + '] - ';
+assert.ok(changelog.split('\n').some(line => line.startsWith(releaseHeading) && /^\d{4}-\d{2}-\d{2}$/.test(line.slice(releaseHeading.length))), 'CHANGELOG.md must contain a dated entry for VERSION.');
+assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>'), 'Browser title must match VERSION.');
+assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 readFileSync('studio-tools.css', 'utf8');
 
 const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -81,4 +88,4 @@ assert.match(workerSource, /CACHE_PREFIX/);
 assert.match(workerSource, /offline\.html/);
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked core/tool JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');
+console.log('Checked release version ' + version + ', core/tool JavaScript, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP structure.');
