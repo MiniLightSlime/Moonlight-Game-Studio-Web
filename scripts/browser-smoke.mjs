@@ -150,7 +150,9 @@ try {
   await page.getByRole('button', { name: 'Create project from template' }).click();
   const preview = page.frameLocator('#preview');
   await preview.locator('#clickButton').waitFor();
+  await page.waitForTimeout(150);
   for (let i = 0; i < 25; i++) await preview.locator('#clickButton').click();
+  assert.equal(await preview.locator('#currency').textContent(), '25', 'Clicker input should be ready before the upgrade test.');
   await preview.locator('#powerUpgrade').click();
   assert.equal(await preview.locator('#powerUpgrade span').textContent(), 'Cost: 42');
   await page.waitForTimeout(300);
