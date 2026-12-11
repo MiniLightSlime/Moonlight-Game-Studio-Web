@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based workspace for building and testing web games.">
   <meta name="color-scheme" content="dark">
-  <title>Moonlight Game Studio</title>
+  <title>Moonlight Game Studio v0.1.0</title>
   <style>
     /* Moonlight Game Studio styles. One rule per selector; later sections only add what is new. */
     * { box-sizing:border-box; }
@@ -2164,13 +2164,29 @@
       }
     }
 
-  </style>
+      .brand-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .app-version {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border: 1px solid rgba(105, 186, 255, .28);
+      border-radius: 999px;
+      color: #a8c9eb;
+      font: 600 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .02em;
+      white-space: nowrap;
+    }
+    @media (max-width: 480px) {
+      .app-version { font-size: 9px; padding: 2px 5px; }
+    }
+
+</style>
   <link rel="stylesheet" href="studio-tools.css">
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-title">Moonlight Game Studio</div><div class="brand-sub">Web game development workspace</div></div></div>
+    <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.1.0</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
     <button class="btn" id="projectBtn" title="Open project manager">▦ <span class="text-wide">Project</span></button>
     <button class="btn" id="toolsBtn" title="Open game design tools">⚒ <span class="text-wide">Tools</span></button>
