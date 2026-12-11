@@ -14,7 +14,7 @@ assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>')
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 const studioCss = readFileSync('studio-tools.css', 'utf8');
 
-const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const inlineScripts = [...html.matchAll(/<script>\s*((?:\(\(\)\s*=>)[\s\S]*?)\n<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
 new vm.Script(inlineScripts[0][1], { filename: 'index.html:inline-core' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
@@ -85,6 +85,7 @@ assert.match(inlineScripts[0][1], /\.flac/);
 assert.match(inlineScripts[0][1], /\.mov/);
 assert.match(inlineScripts[0][1], /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
 assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
+assert.match(spriteEditor, /await assertSafeImageSource\(source\)/, 'The sprite editor must inspect image dimensions before decoding.');
 assert.match(spriteEditor, /pointercancel', cancelStroke/, 'Interrupted sprite strokes should be cancelled.');
 assert.match(spriteEditor, /key === 's'.*saveToProject/s, 'Ctrl+S should save the open sprite.');
 assert.match(tools, /MAX_PROJECT_FILE_BYTES = 32 \* 1024 \* 1024/);
@@ -161,6 +162,11 @@ assert.equal(safeContext.safeProjectPath('CON.txt'), null, 'Windows reserved dev
 assert.equal(safeContext.safeProjectPath('assets/bad:name.png'), null, 'Windows-invalid path characters must be rejected.');
 assert.equal(safeContext.safeProjectPath('assets/trailing./file.png'), null, 'Windows trailing dots must be rejected.');
 assert.equal(safeContext.safeProjectPath('assets/trailing /file.png'), null, 'Windows trailing spaces must be rejected.');
+const workspacePathContext = vm.createContext({});
+vm.runInContext(extract(inlineScripts[0][1], 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
+assert.equal(workspacePathContext.safeWorkspacePath('assets/player.png'), 'assets/player.png');
+assert.equal(workspacePathContext.safeWorkspacePath('CON.txt'), null, 'Ordinary file imports must reject Windows device names.');
+assert.equal(workspacePathContext.safeWorkspacePath('folder/bad:name.png'), null, 'Ordinary file imports must reject Windows-invalid characters.');
 
 const templateContext = vm.createContext({
   escapeHTML: value => String(value).replace(/[&<>"']/g, character => ({
