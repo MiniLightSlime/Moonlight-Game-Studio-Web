@@ -4,6 +4,8 @@
   if (!core) return;
   const $ = id => document.getElementById(id);
   const MAX_DIMENSION = 256;
+  const MAX_SOURCE_IMAGE_PIXELS = 12000000;
+  const MAX_SOURCE_IMAGE_DIMENSION = 8192;
   const HISTORY_LIMIT = 30;
   const palette = [
     '#101820', '#263238', '#455a64', '#78909c', '#cfd8dc', '#ffffff',
@@ -508,8 +510,66 @@
     if (/\.svg$/i.test(file.name)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(file.content);
     return '';
   }
+  async function assertSafeImageSource(source) {
+    const response = await fetch(source);
+    if (!response.ok) throw new Error('The image could not be read before decoding.');
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > 24 * 1024 * 1024) throw new Error('This image is larger than the 24 MB source-image limit.');
+    const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+    let width = 0, height = 0;
+    const ascii = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+    if (bytes.length >= 24 && ascii(1, 3) === 'PNG') {
+      width = view.getUint32(16, false); height = view.getUint32(20, false);
+    } else if (bytes.length >= 10 && (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a')) {
+      width = view.getUint16(6, true); height = view.getUint16(8, true);
+    } else if (bytes.length >= 30 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') {
+      const kind = ascii(12, 4);
+      if (kind === 'VP8X') {
+        width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+        height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+      } else if (kind === 'VP8 ') {
+        width = view.getUint16(26, true) & 0x3fff; height = view.getUint16(28, true) & 0x3fff;
+      } else if (kind === 'VP8L' && bytes.length >= 25 && bytes[20] === 0x2f) {
+        width = 1 + (((bytes[22] & 0x3f) << 8) | bytes[21]);
+        height = 1 + (((bytes[24] & 0x0f) << 10) | (bytes[23] << 2) | ((bytes[22] & 0xc0) >> 6));
+      }
+    } else if (bytes.length >= 26 && ascii(0, 2) === 'BM') {
+      width = Math.abs(view.getInt32(18, true)); height = Math.abs(view.getInt32(22, true));
+    } else if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 9 < bytes.length) {
+        if (bytes[offset] !== 0xff) { offset++; continue; }
+        const marker = bytes[offset + 1]; offset += 2;
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (offset + 7 >= bytes.length) break;
+        const length = view.getUint16(offset, false);
+        if ((marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf)) {
+          height = view.getUint16(offset + 3, false); width = view.getUint16(offset + 5, false); break;
+        }
+        if (length < 2) break;
+        offset += length;
+      }
+    } else {
+      const head = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 8192)));
+      const svg = /<svg\b[^>]*>/i.exec(head)?.[0] || '';
+      if (svg) {
+        const widthMatch = /\bwidth\s*=\s*["']([0-9.]+)/i.exec(svg);
+        const heightMatch = /\bheight\s*=\s*["']([0-9.]+)/i.exec(svg);
+        width = Number(widthMatch?.[1]) || 0; height = Number(heightMatch?.[1]) || 0;
+        if ((!width || !height) && /\bviewBox\s*=\s*["'][^"']*["']/i.test(svg)) {
+          const values = /\bviewBox\s*=\s*["']([^"']+)["']/i.exec(svg)[1].trim().split(/[ ,]+/).map(Number);
+          width = width || values[2] || 0; height = height || values[3] || 0;
+        }
+      }
+    }
+    if (width && height && (width > MAX_SOURCE_IMAGE_DIMENSION || height > MAX_SOURCE_IMAGE_DIMENSION || width * height > MAX_SOURCE_IMAGE_PIXELS)) {
+      throw new Error('This image is too large to decode safely. Use an image under 8,192 px per side and 12 megapixels.');
+    }
+    return { width, height };
+  }
   async function loadImageSource(source, filename, sourcePath) {
     if (!source) throw new Error('The selected image is not available in browser storage.');
+    await assertSafeImageSource(source);
     const image = new Image();
     await new Promise((resolve, reject) => {
       image.onload = resolve;
