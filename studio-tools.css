@@ -333,7 +333,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 /* Pixel-art sprite editor */
-.pixel-dialog { display: flex; flex-direction: column; width: min(1500px, 100%); height: min(930px, calc(100dvh - 28px)); max-height: calc(100dvh - 28px); overflow: hidden; border-color: #38536c; background: #0a121c; }
+#pixelEditorModal { padding: 8px; }
+.pixel-dialog { display: flex; flex-direction: column; width: calc(100vw - 16px); height: calc(100dvh - 16px); max-width: none; max-height: none; overflow: hidden; border-color: #38536c; background: #0a121c; }
 .pixel-dialog-header { align-items: center; gap: 14px; padding: 12px 16px; background: #101d2b; }
 .pixel-title-wrap { min-width: 170px; }
 .pixel-title-wrap h2 { font-size: 1rem; }
@@ -366,8 +367,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .pixel-stage-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pixel-stage-toolbar { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 12px; border-bottom: 1px solid #263c50; background: #101c29; }
 .pixel-canvas-label, .pixel-zoom-label { color: #b8cde0; font: 600 .68rem var(--mono); font-variant-numeric: tabular-nums; }
-.pixel-zoom-label { min-width: 34px; text-align: center; }
-.pixel-canvas-viewport { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 260px; overflow: auto; padding: 28px; background-color: #0a121c; background-image: linear-gradient(#122131 1px, transparent 1px), linear-gradient(90deg, #122131 1px, transparent 1px); background-size: 24px 24px; overscroll-behavior: contain; }
+.pixel-zoom-label { min-width: 68px; text-align: center; }
+.pixel-canvas-viewport { display: flex; flex: 1; align-items: safe center; justify-content: safe center; min-width: 0; min-height: 260px; overflow: auto; padding: 28px; background-color: #0a121c; background-image: linear-gradient(#122131 1px, transparent 1px), linear-gradient(90deg, #122131 1px, transparent 1px); background-size: 24px 24px; overscroll-behavior: contain; }
 .pixel-canvas-wrap { position: relative; flex: 0 0 auto; overflow: hidden; border: 1px solid #8196a7; background-color: #e5eaf0; background-image: linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%), linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%); background-position: 0 0, 8px 8px; background-size: 16px 16px; box-shadow: 0 12px 35px #0008; }
 #pixelCanvas, #pixelGridCanvas { position: absolute; inset: 0; display: block; max-width: none; max-height: none; image-rendering: pixelated; }
 #pixelCanvas { cursor: crosshair; touch-action: none; }
@@ -387,7 +388,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .pixel-panel { padding: 10px; }
 }
 @media (max-width: 720px) {
-  .pixel-dialog { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); }
+  #pixelEditorModal { padding: 0; }
+  .pixel-dialog { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .pixel-editor-layout { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 1fr) auto auto; overflow: auto; }
   .pixel-stage-panel { grid-row: 1; min-height: 320px; }
   .pixel-palette-panel { grid-row: 2; border-right: 0; border-top: 1px solid #263c50; }

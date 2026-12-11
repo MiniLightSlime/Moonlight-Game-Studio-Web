@@ -409,6 +409,7 @@
     return (crc ^ 0xffffffff) >>> 0;
   }
   function zipStored(entries) {
+    if (entries.length > 65535) throw new Error('ZIP exports support up to 65,535 files. Remove some files and try again.');
     const encoder = new TextEncoder();
     const localParts = [];
     const centralParts = [];
@@ -421,6 +422,8 @@
     entries.forEach(entry => {
       const name = encoder.encode(entry.name.replace(/\\/g, '/'));
       const data = entry.data instanceof Uint8Array ? entry.data : encoder.encode(String(entry.data));
+      if (name.length > 65535) throw new Error('A ZIP filename is too long to export.');
+      if (data.length > 0xffffffff || offset + 30 + name.length + data.length > 0xffffffff) throw new Error('This project exceeds the 4 GiB ZIP format limit. Split the project into smaller exports.');
       const checksum = crc32(data);
       const local = new Uint8Array(30 + name.length);
       const lv = new DataView(local.buffer);
@@ -441,6 +444,7 @@
       offset += local.length + data.length;
     });
     const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+    if (centralSize > 0xffffffff || offset > 0xffffffff) throw new Error('This project exceeds the 4 GiB ZIP format limit. Split the project into smaller exports.');
     const end = new Uint8Array(22);
     const ev = new DataView(end.buffer);
     ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
@@ -449,40 +453,49 @@
     return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
   }
   async function exportZip() {
-    const files = allFiles();
-    if (!files.some(file => !file.binary && /\.html?$/i.test(file.name))) {
-      core.showToast('Add an HTML starting page before exporting.', true);
-      return;
-    }
-    const entries = [];
-    for (const file of files) {
-      const safePath = safeProjectPath(file.path);
-      if (!safePath) throw new Error('Cannot export unsafe project path: ' + file.path);
-      if (file.binary) {
-        let data = file.imageData;
-        if (!data) {
-          const stored = await core.readAsset(file.path).catch(() => null);
-          data = stored?.imageData || '';
-        }
-        if (!data) { core.showToast('Could not include asset ' + file.path + ' in the ZIP.', true); return; }
-        entries.push({ name: safePath, data: bytesFromDataURL(data) });
-      } else {
-        entries.push({ name: safePath, data: new TextEncoder().encode(file.content) });
+    try {
+      const files = allFiles();
+      if (!files.some(file => !file.binary && /\.html?$/i.test(file.name))) {
+        core.showToast('Add an HTML starting page before exporting.', true);
+        return;
       }
+      const entries = [];
+      const paths = new Set();
+      for (const file of files) {
+        const safePath = safeProjectPath(file.path);
+        if (!safePath) throw new Error('Cannot export unsafe project path: ' + file.path);
+        if (paths.has(safePath)) throw new Error('Duplicate project path cannot be exported: ' + safePath);
+        paths.add(safePath);
+        if (file.binary) {
+          let data = file.imageData;
+          if (!data) {
+            const stored = await core.readAsset(file.path).catch(() => null);
+            data = stored?.imageData || '';
+          }
+          if (!data) throw new Error('Could not include asset ' + file.path + ' in the ZIP.');
+          entries.push({ name: safePath, data: bytesFromDataURL(data) });
+        } else {
+          entries.push({ name: safePath, data: new TextEncoder().encode(file.content) });
+        }
+      }
+      const manifest = {
+        name: project.name,
+        width: project.width,
+        height: project.height,
+        startFile: project.startFile,
+        format: 'moonlight-game-studio-web-build',
+        formatVersion: 1
+      };
+      const manifestPath = uniqueProjectPath('moonlight-project.json');
+      entries.push({ name: manifestPath, data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) });
+      const blob = zipStored(entries);
+      download(blob, safeSlug(project.name) + '-web.zip');
+      core.showToast('Exported ' + entries.length + ' files as a web ZIP');
+    } catch (error) {
+      core.showToast(error?.message || 'Could not create the web ZIP.', true);
     }
-    const manifest = {
-      name: project.name,
-      width: project.width,
-      height: project.height,
-      startFile: project.startFile,
-      format: 'moonlight-game-studio-web-build',
-      formatVersion: 1
-    };
-    entries.push({ name: 'moonlight-project.json', data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) });
-    const blob = zipStored(entries);
-    download(blob, safeSlug(project.name) + '-web.zip');
-    core.showToast('Exported ' + entries.length + ' files as a web ZIP');
   }
+
   function classifyAsset(file) {
     const extension = ext(file.name);
     if (/^(png|jpe?g|gif|webp|svg|ico|bmp|avif)$/.test(extension)) return 'image';
@@ -879,16 +892,58 @@
     core.showToast('Inserted ' + item.title);
     hide('snippetsModal');
   }
+  const MAX_SCENE_OBJECTS = 500;
+  function normalizeSceneObjects(items) {
+    const seenIds = new Set();
+    const allowedTypes = new Set(['rect', 'circle', 'text', 'image', 'tilemap']);
+    const bounded = (value, fallback, minimum, maximum) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.max(minimum, Math.min(maximum, number)) : fallback;
+    };
+    return items.slice(0, MAX_SCENE_OBJECTS).map((item, index) => {
+      if (!item || typeof item !== 'object' || !allowedTypes.has(item.type)) return null;
+      let id = typeof item.id === 'string' ? item.id.slice(0, 100) : '';
+      if (!id || seenIds.has(id)) id = 'scene-' + index + '-' + Math.random().toString(36).slice(2);
+      seenIds.add(id);
+      const type = item.type;
+      const color = /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : (type === 'text' ? '#f2f6ff' : '#3679a8');
+      const object = {
+        id,
+        type,
+        name: typeof item.name === 'string' ? item.name.slice(0, 80) : type + ' ' + (index + 1),
+        x: bounded(item.x, 80, -3840, 3840),
+        y: bounded(item.y, 80, -2160, 2160),
+        w: bounded(item.w, type === 'text' ? 240 : 150, 1, 3840),
+        h: bounded(item.h, type === 'text' ? 44 : 100, 1, 2160),
+        color,
+        text: typeof item.text === 'string' ? item.text.slice(0, 4000) : '',
+        fontSize: bounded(item.fontSize, 28, 1, 256),
+        assetPath: safeProjectPath(item.assetPath) || ''
+      };
+      if (type === 'tilemap') {
+        object.columns = Math.round(bounded(item.columns, 16, 1, 64));
+        object.rows = Math.round(bounded(item.rows, 8, 1, 64));
+        object.cellSize = Math.round(bounded(item.cellSize, 32, 8, 128));
+        const sourceTiles = Array.isArray(item.tiles) ? item.tiles : [];
+        object.tiles = Array.from({ length: object.columns * object.rows }, (_, tile) => sourceTiles[tile] ? 1 : 0);
+        object.w = object.columns * object.cellSize;
+        object.h = object.rows * object.cellSize;
+      }
+      return object;
+    }).filter(Boolean);
+  }
   function openSceneDesigner() {
     const saved = allFiles().find(file => !file.binary && file.path === 'scene.json');
     if (saved) {
       try {
+        if (saved.content.length > 4 * 1024 * 1024) throw new Error('The saved scene exceeds the 4 MB editor safety limit.');
         const parsed = JSON.parse(saved.content);
         if (parsed && Array.isArray(parsed.objects)) {
           scene.width = Math.max(320, Math.min(3840, Number(parsed.width) || 960));
           scene.height = Math.max(240, Math.min(2160, Number(parsed.height) || 540));
           scene.background = /^#[0-9a-f]{6}$/i.test(parsed.background) ? parsed.background : '#101827';
-          scene.objects = parsed.objects.filter(item => item && typeof item === 'object').map(item => Object.assign({}, item, { id: item.id || window.crypto?.randomUUID?.() || String(Math.random()) }));
+          scene.objects = normalizeSceneObjects(parsed.objects);
+          if (parsed.objects.length > MAX_SCENE_OBJECTS) core.showToast('This scene was limited to ' + MAX_SCENE_OBJECTS + ' objects to keep editing responsive.', true);
         }
       } catch { core.showToast('The saved scene file could not be read.', true); }
     } else {
@@ -903,6 +958,7 @@
   }
   function selectedSceneObject() { return scene.objects.find(item => item.id === selectedSceneId) || null; }
   function addSceneObject(type) {
+    if (scene.objects.length >= MAX_SCENE_OBJECTS) { core.showToast('A scene can contain up to ' + MAX_SCENE_OBJECTS + ' objects.', true); return; }
     const count = scene.objects.filter(item => item.type === type).length + 1;
     const object = {
       id: window.crypto?.randomUUID?.() || 'scene-' + Date.now() + '-' + Math.random().toString(36).slice(2),
@@ -927,6 +983,7 @@
     renderScene();
   }
   function addTilemapObject() {
+    if (scene.objects.length >= MAX_SCENE_OBJECTS) { core.showToast('A scene can contain up to ' + MAX_SCENE_OBJECTS + ' objects.', true); return; }
     const columns = 16, rows = 8, cellSize = 32;
     const object = {
       id: window.crypto?.randomUUID?.() || 'scene-tilemap-' + Date.now(),
@@ -966,7 +1023,8 @@
       if (type !== 'textarea') input.type = type;
       input.value = value ?? '';
       input.addEventListener('input', () => {
-        object[key] = type === 'number' ? Number(input.value) : input.value;
+        if (type === 'number') object[key] = key === 'fontSize' ? Math.max(1, Math.min(256, Number(input.value) || 1)) : Number(input.value) || 0;
+        else object[key] = key === 'name' ? input.value.slice(0, 80) : key === 'text' ? input.value.slice(0, 4000) : input.value;
         drawSceneCanvas();
       });
       wrapper.append(input); panel.append(wrapper);
@@ -976,8 +1034,8 @@
     const pair = panel.lastElementChild;
     (object.type === 'tilemap' ? ['x', 'y'] : ['x', 'y', 'w', 'h']).forEach(key => {
       const label = document.createElement('label'); label.textContent = key.toUpperCase();
-      const input = document.createElement('input'); input.type = 'number'; input.value = Math.round(Number(object[key]) || 0);
-      input.addEventListener('input', () => { object[key] = Number(input.value) || 0; drawSceneCanvas(); });
+      const input = document.createElement('input'); input.type = 'number'; input.min = key === 'w' || key === 'h' ? '1' : '-3840'; input.max = key === 'w' ? '3840' : key === 'h' ? '2160' : '3840'; input.value = Math.round(Number(object[key]) || 0);
+      input.addEventListener('input', () => { const value = Number(input.value) || 0; object[key] = key === 'w' || key === 'h' ? Math.max(1, value) : Math.max(-3840, Math.min(3840, value)); drawSceneCanvas(); });
       label.append(input); pair.append(label);
     });
     if (object.type !== 'image') addField('Color', 'color', 'color', object.color || '#ffffff');
@@ -1088,7 +1146,7 @@
         const column = Math.floor((x - hit.x) / cell), row = Math.floor((y - hit.y) / cell);
         const index = row * hit.columns + column;
         if (column >= 0 && column < hit.columns && row >= 0 && row < hit.rows) {
-          hit.tiles = hit.tiles || new Array(hit.columns * hit.rows).fill(0);
+          if (!Array.isArray(hit.tiles) || hit.tiles.length !== hit.columns * hit.rows) hit.tiles = Array.from({ length: hit.columns * hit.rows }, (_, index) => hit.tiles?.[index] ? 1 : 0);
           hit.tiles[index] = hit.tiles[index] ? 0 : 1;
           sceneDrag = { id: hit.id, paint: hit.tiles[index], lastIndex: index };
           canvas.setPointerCapture(event.pointerId);
@@ -1180,7 +1238,9 @@
     return base + '-' + number + suffix;
   }
   function addOrUpdateTextFile(path, content) {
-    let file = allFiles().find(item => !item.binary && item.path === path);
+    const existing = allFiles().find(item => item.path === path);
+    if (existing?.binary) throw new Error('A binary asset already uses ' + path + '. Remove or rename it before generating this file.');
+    let file = existing;
     if (file) { file.content = content; file.savedContent = content; }
     else file = core.addFile(path.split('/').pop(), content, { path, quiet: true });
     return file;
@@ -1198,6 +1258,7 @@
     if (!source) { core.showToast('The selected image is not available in browser storage.', true); return; }
     $('sliceSpritesBtn').disabled = true;
     $('spriteSliceInfo').textContent = 'Reading sprite sheet…';
+    const createdIds = [];
     try {
       const image = new Image();
       await new Promise((resolve, reject) => {
@@ -1226,9 +1287,11 @@
           const data = canvas.toDataURL('image/png');
           const filename = base + '-frame-' + String(frameNumber).padStart(3, '0') + '.png';
           const path = uniqueProjectPath(directory + filename);
-          const byteSize = Math.max(0, Math.round(data.length * 0.75));
-          core.addFile(filename, '', { path, binary: true, imageData: data, mimeType: 'image/png', byteSize, quiet: true });
+          const base64 = data.slice(data.indexOf(',') + 1);
+          const byteSize = Math.max(0, Math.floor(base64.length * 3 / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0));
           await core.saveAsset({ path, name: filename, imageData: data, mimeType: 'image/png', byteSize });
+          const created = core.addFile(filename, '', { path, binary: true, imageData: data, mimeType: 'image/png', byteSize, quiet: true });
+          createdIds.push(created.id);
           frames.push({ name: filename, path, x, y, width: frameWidth, height: frameHeight, index: frameNumber - 1 });
         }
       }
@@ -1244,12 +1307,16 @@
       $('spriteSliceInfo').textContent = 'Created ' + frames.length + ' PNG frames and ' + metadataPath;
       core.showToast('Sliced ' + frames.length + ' sprite frames');
     } catch (error) {
+      await Promise.all(createdIds.map(id => core.removeFile(id).catch(() => false)));
+      core.syncExternalChanges();
+      renderAssetBrowser();
       $('spriteSliceInfo').textContent = error?.message || 'Sprite slicing failed.';
-      core.showToast(error?.message || 'Sprite slicing failed.', true);
+      core.showToast((error?.message || 'Sprite slicing failed.') + ' Any partially created frames were rolled back.', true);
     } finally {
       $('sliceSpritesBtn').disabled = false;
     }
   }
+
   function createServiceWorkerSource(projectName, appShell) {
     const cachePrefix = 'moonlight-' + safeSlug(projectName) + '-';
     return [
@@ -1270,7 +1337,7 @@
       '  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {',
       '    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }',
       '    return response;',
-      '  }).catch(() => caches.match("./offline.html"))));',
+      '  }).catch(error => { if (request.mode === "navigate") return caches.match("./offline.html"); throw error; })));',
       '});'
     ].join('\n');
   }
@@ -1279,12 +1346,13 @@
     if (!startPath) { core.showToast('Choose a valid starting page before creating PWA files.', true); return; }
     const startFile = allFiles().find(file => !file.binary && file.path === startPath);
     if (!startFile || !/\.html?$/i.test(startFile.name)) { core.showToast('The selected starting page is missing.', true); return; }
+    const encodeProjectPath = path => path.split('/').map(encodeURIComponent).join('/');
     const appShell = ['./', './manifest.webmanifest', './pwa-icon.svg', './offline.html']
-      .concat(allFiles().map(file => safeProjectPath(file.path)).filter(Boolean).map(path => './' + path));
+      .concat(allFiles().map(file => safeProjectPath(file.path)).filter(Boolean).map(path => './' + encodeProjectPath(path)));
     const manifest = {
       name: project.name,
       short_name: project.name.slice(0, 24),
-      start_url: './' + startPath,
+      start_url: './' + encodeProjectPath(startPath),
       scope: './',
       display: 'standalone',
       orientation: 'any',
@@ -1369,6 +1437,7 @@
     $('sceneAddTilemap').addEventListener('click', addTilemapObject);
     $('sceneDuplicate').addEventListener('click', () => {
       const current = selectedSceneObject(); if (!current) return;
+      if (scene.objects.length >= MAX_SCENE_OBJECTS) { core.showToast('A scene can contain up to ' + MAX_SCENE_OBJECTS + ' objects.', true); return; }
       const copy = Object.assign({}, current, { id: window.crypto?.randomUUID?.() || 'scene-' + Date.now(), name: current.name + ' copy', x: current.x + 20, y: current.y + 20 });
       if (Array.isArray(current.tiles)) copy.tiles = current.tiles.slice();
       scene.objects.push(copy); selectedSceneId = copy.id; renderScene();
@@ -1387,7 +1456,7 @@
     $('snippetSearch').addEventListener('input', renderSnippets);
     $('buildSaveProject').addEventListener('click', saveProject);
     $('buildExportZip').addEventListener('click', exportZip);
-    $('buildPwaBtn').addEventListener('click', generatePWA);
+    $('buildPwaBtn').addEventListener('click', () => generatePWA().catch(error => core.showToast(error?.message || 'Could not generate PWA files.', true)));
     $('buildRunChecks').addEventListener('click', () => { hide('buildModal'); openDiagnostics(); });
     document.querySelectorAll('[data-open-tool]').forEach(button => button.addEventListener('click', () => {
       hide('toolsModal');

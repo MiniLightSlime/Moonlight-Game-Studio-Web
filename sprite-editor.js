@@ -12,8 +12,8 @@
     '#1e3a8a', '#2563eb', '#93c5fd', '#4c1d95', '#8b5cf6', '#f0abfc'
   ];
   const state = {
-    width: 32, height: 32, zoom: 12, tool: 'pencil', color: '#f8fafc',
-    brush: 1, grid: true, mirror: false, dirty: false, sourcePath: null,
+    width: 16, height: 16, zoom: 12, autoFit: true, tool: 'pencil', color: '#f8fafc',
+    brush: 1, grid: true, mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
   const canvas = $('pixelCanvas');
@@ -25,6 +25,33 @@
   let lastPoint = null;
   let strokeBefore = null;
 
+  function calculateFitZoom(availableWidth, availableHeight, width, height) {
+    if (![availableWidth, availableHeight, width, height].every(Number.isFinite) ||
+        availableWidth <= 0 || availableHeight <= 0 || width < 1 || height < 1) return 1;
+    return Math.max(1, Math.floor(Math.min(availableWidth / width, availableHeight / height)));
+  }
+  function fitCanvasToViewport() {
+    const viewport = $('pixelCanvasViewport');
+    if (!viewport) return false;
+    const style = window.getComputedStyle(viewport);
+    const padding = name => Number.parseFloat(style[name]) || 0;
+    const availableWidth = viewport.clientWidth - padding('paddingLeft') - padding('paddingRight') - 2;
+    const availableHeight = viewport.clientHeight - padding('paddingTop') - padding('paddingBottom') - 2;
+    if (availableWidth <= 0 || availableHeight <= 0) return false;
+    state.zoom = calculateFitZoom(availableWidth, availableHeight, state.width, state.height);
+    return true;
+  }
+  function fitCanvas() {
+    state.autoFit = true;
+    if (!fitCanvasToViewport()) setStatus('Canvas will fit when the editor is visible');
+    updateCanvasDisplay();
+  }
+  function zoomCanvas(amount) {
+    if (state.autoFit) fitCanvasToViewport();
+    state.autoFit = false;
+    state.zoom = Math.max(1, Math.min(128, state.zoom + amount));
+    updateCanvasDisplay();
+  }
   function setStatus(message) { $('pixelStatus').textContent = message; }
   function captureSnapshot() {
     return { width: state.width, height: state.height, image: ctx.getImageData(0, 0, state.width, state.height) };
@@ -38,6 +65,7 @@
     return true;
   }
   function updateCanvasDisplay() {
+    if (state.autoFit) fitCanvasToViewport();
     const cssWidth = state.width * state.zoom;
     const cssHeight = state.height * state.zoom;
     canvas.style.width = cssWidth + 'px';
@@ -49,7 +77,7 @@
     $('pixelCanvasInfo').textContent = state.width + ' × ' + state.height + ' px';
     $('pixelWidth').value = state.width;
     $('pixelHeight').value = state.height;
-    $('pixelZoomLabel').textContent = state.zoom + '×';
+    $('pixelZoomLabel').textContent = state.autoFit ? 'Fit · ' + state.zoom + '×' : state.zoom + '×';
     drawGrid();
   }
   function setCanvasDimensions(width, height) {
@@ -251,6 +279,15 @@
     lastPoint = null;
     drawGrid();
   }
+  function cancelStroke() {
+    if (!drawing) return;
+    drawing = false;
+    if (strokeBefore) applySnapshot(strokeBefore);
+    strokeBefore = null;
+    strokeStart = null;
+    lastPoint = null;
+    drawGrid();
+  }
   function handlePointerDown(event) {
     if (event.button !== 0) return;
     event.preventDefault();
@@ -366,16 +403,31 @@
   }
   async function saveToProject() {
     const name = safeSpriteName($('pixelSpriteName').value);
-    const data = canvas.toDataURL('image/png');
-    const path = uniqueAssetPath('sprites/' + name + '.png');
-    const filename = path.slice(path.lastIndexOf('/') + 1);
-    const byteSize = Math.max(0, Math.round(data.length * 0.75));
     $('pixelSaveBtn').disabled = true;
     try {
-      core.addFile(filename, '', { path, binary: true, imageData: data, mimeType: 'image/png', byteSize, quiet: true });
+      const data = canvas.toDataURL('image/png');
+      let path = state.savedPath || uniqueAssetPath('sprites/' + name + '.png');
+      const collision = core.getFiles().find(file => file.path === path);
+      if (collision && !collision.binary) path = uniqueAssetPath('sprites/' + name + '.png');
+      const filename = path.slice(path.lastIndexOf('/') + 1);
+      const base64 = data.slice(data.indexOf(',') + 1);
+      const byteSize = Math.max(0, Math.floor(base64.length * 3 / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0));
       await core.saveAsset({ path, name: filename, imageData: data, mimeType: 'image/png', byteSize });
+      const existing = core.getFiles().find(file => file.path === path);
+      if (existing) {
+        existing.name = filename;
+        existing.content = '';
+        existing.binary = true;
+        existing.imageData = data;
+        existing.mimeType = 'image/png';
+        existing.byteSize = byteSize;
+        existing.savedContent = '';
+      } else {
+        core.addFile(filename, '', { path, binary: true, imageData: data, mimeType: 'image/png', byteSize, quiet: true });
+      }
       core.syncExternalChanges();
       state.sourcePath = path;
+      state.savedPath = path;
       state.dirty = false;
       $('pixelSpriteName').value = name;
       setStatus('Saved to project · ' + path);
@@ -387,17 +439,24 @@
       $('pixelSaveBtn').disabled = false;
     }
   }
+
   function downloadPNG() {
     const name = safeSpriteName($('pixelSpriteName').value);
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = name + '.png';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setStatus('Downloaded ' + name + '.png');
+    try {
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = name + '.png';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setStatus('Downloaded ' + name + '.png');
+    } catch (error) {
+      core.showToast(error && error.message ? error.message : 'Could not export this sprite.', true);
+    }
   }
   function resetSprite(width, height) {
+    state.autoFit = true;
+    state.savedPath = null;
     setCanvasDimensions(width, height);
     ctx.clearRect(0, 0, width, height);
     resetHistory();
@@ -408,7 +467,7 @@
   }
   function newSprite() {
     if (state.dirty && !window.confirm('Discard the unsaved sprite changes?')) return;
-    resetSprite(32, 32);
+    resetSprite(16, 16);
   }
   function imageFile(file) { return /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || ''); }
   function updateAssetSelect() {
@@ -453,6 +512,8 @@
     const scale = Math.min(1, MAX_DIMENSION / image.naturalWidth, MAX_DIMENSION / image.naturalHeight);
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
     const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    state.autoFit = true;
+    state.savedPath = null;
     setCanvasDimensions(width, height);
     ctx.clearRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = false;
@@ -501,8 +562,11 @@
       updateAssetSelect();
       $('pixelEditorModal').classList.add('open');
       $('pixelEditorModal').setAttribute('aria-hidden', 'false');
-      updateCanvasDisplay();
-      canvas.focus({ preventScroll: true });
+      state.autoFit = true;
+      requestAnimationFrame(() => {
+        updateCanvasDisplay();
+        canvas.focus({ preventScroll: true });
+      });
     });
   }
   function bind() {
@@ -538,29 +602,30 @@
     $('pixelOpenAssetBtn').addEventListener('click', openSelectedAsset);
     $('pixelSaveBtn').addEventListener('click', saveToProject);
     $('pixelDownloadBtn').addEventListener('click', downloadPNG);
-    $('pixelZoomOut').addEventListener('click', () => {
-      state.zoom = Math.max(4, state.zoom - 2);
-      updateCanvasDisplay();
-    });
-    $('pixelZoomIn').addEventListener('click', () => {
-      state.zoom = Math.min(32, state.zoom + 2);
-      updateCanvasDisplay();
-    });
+    $('pixelZoomFit').addEventListener('click', fitCanvas);
+    $('pixelZoomOut').addEventListener('click', () => zoomCanvas(-2));
+    $('pixelZoomIn').addEventListener('click', () => zoomCanvas(2));
     $('pixelWidth').addEventListener('keydown', event => { if (event.key === 'Enter') resizeSprite(); });
     $('pixelHeight').addEventListener('keydown', event => { if (event.key === 'Enter') resizeSprite(); });
     canvas.addEventListener('pointerdown', handlePointerDown);
     canvas.addEventListener('pointermove', handlePointerMove);
     canvas.addEventListener('pointerup', handlePointerUp);
-    canvas.addEventListener('pointercancel', handlePointerUp);
-    canvas.addEventListener('lostpointercapture', handlePointerUp);
+    canvas.addEventListener('pointercancel', cancelStroke);
+    canvas.addEventListener('lostpointercapture', cancelStroke);
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(() => { if (state.autoFit && $('pixelEditorModal').classList.contains('open')) updateCanvasDisplay(); });
+      observer.observe($('pixelCanvasViewport'));
+    }
+    window.addEventListener('resize', () => { if (state.autoFit && $('pixelEditorModal').classList.contains('open')) updateCanvasDisplay(); });
     document.addEventListener('keydown', event => {
       if (!$('pixelEditorModal').classList.contains('open')) return;
-      const target = event.target;
-      if (target && /INPUT|SELECT|TEXTAREA/.test(target.tagName)) return;
       const key = event.key.toLowerCase();
       const mod = event.ctrlKey || event.metaKey;
-      if (mod && key === 'z') { event.preventDefault(); event.stopPropagation(); undo(); return; }
-      if (mod && key === 'y') { event.preventDefault(); event.stopPropagation(); redo(); return; }
+      if (mod && key === 's') { event.preventDefault(); event.stopImmediatePropagation(); saveToProject(); return; }
+      const target = event.target;
+      if (target && /INPUT|SELECT|TEXTAREA/.test(target.tagName)) return;
+      if (mod && key === 'z') { event.preventDefault(); event.stopImmediatePropagation(); undo(); return; }
+      if (mod && key === 'y') { event.preventDefault(); event.stopImmediatePropagation(); redo(); return; }
       if (key === 'b') setTool('pencil');
       else if (key === 'e') setTool('eraser');
       else if (key === 'g') setTool('fill');
