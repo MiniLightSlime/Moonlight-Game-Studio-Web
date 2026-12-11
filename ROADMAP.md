@@ -1,77 +1,133 @@
 # Roadmap
 
-This roadmap describes the intended direction. Items are plans until they are implemented and tested in the application.
+This roadmap distinguishes working features from planned systems. A checked item is implemented in the current application; an unchecked item is not yet available.
 
 ## 1. Editor foundation
 
-**Status: migrated**
+**Status: available**
 
 - [x] Multi-file code editor.
-- [x] HTML, CSS, and JavaScript editing.
-- [x] Live preview and preview console.
+- [x] HTML, CSS, JavaScript, JSON, Markdown, and plain-text editing.
+- [x] Syntax highlighting, find/replace, word wrap, and keyboard navigation.
+- [x] Live preview with a sandboxed console.
 - [x] Local draft recovery and browser asset storage.
 - [x] File and folder importing.
-- [x] Find and replace.
-- [ ] Formal project files with reliable open, save, and reopen workflows.
-- [ ] Project-aware asset paths and dependency checks.
+- [x] Responsive editor/preview layout.
 
 ## 2. Project workspace
 
-- [ ] Create, open, rename, duplicate, and close projects.
-- [ ] Project tree with folders, files, and asset categories.
-- [ ] Recent projects and recovery after an interrupted session.
-- [ ] Project settings for title, viewport, scaling, and startup scene.
-- [ ] Templates for common web game types.
+**Status: first project workflow available**
+
+- [x] Project name, design resolution, and starting page settings.
+- [x] Create projects from blank, clicker, platformer, top-down, puzzle, and visual-novel templates.
+- [x] Portable `.mgsp` project save/open format.
+- [x] Project files include imported binary assets.
+- [x] Export a complete static web project as ZIP.
+- [ ] Recent-project library with multiple independent browser workspaces.
+- [ ] Project file tree with rename, move, duplicate, and folder creation.
+- [ ] Project schema migrations and automatic backup snapshots.
+- [ ] Dependency graph and unused-file report.
 
 ## 3. Visual design tools
 
-- [ ] Canvas and scene editor.
-- [ ] Select, move, resize, align, and layer objects.
-- [ ] Layout guides, snapping, and responsive viewport presets.
-- [ ] Reusable UI elements and visual component editing.
-- [ ] Direct handoff between visual editing and source code.
+**Status: basic 2D scene workflow available**
+
+- [x] Canvas scene designer with rectangle, circle, text, and image objects.
+- [x] Layer selection, object dragging, and property inspector.
+- [x] Basic paintable tilemap layers.
+- [x] Save scene data as JSON and generate editable HTML output.
+- [ ] Transform gizmos, snapping, alignment guides, and multi-select.
+- [ ] Reusable prefabs/components and nested scene composition.
+- [ ] UI layout editor for menus, HUDs, anchors, and responsive constraints.
+- [ ] Tileset palette, tile collision flags, autotiling, and map layers.
+- [ ] Scene transitions and a multi-scene project view.
 
 ## 4. Assets and sprites
 
-- [ ] Central asset library with image, audio, font, and data previews.
-- [ ] Sprite and spritesheet tools.
-- [ ] Tilemap editor.
-- [ ] Asset metadata, dimensions, and usage references.
-- [ ] Safe import and export without silently changing original assets.
+**Status: asset browser and basic sprite slicing available**
+
+- [x] Asset browser with image, audio, video, font, and generic file previews.
+- [x] Import assets and retain their project-relative paths.
+- [x] Sprite-sheet slicing by rows, columns, margin, and spacing.
+- [x] Export individual PNG frames and JSON frame metadata.
+- [ ] Sprite atlas packing and automatic trimming.
+- [ ] Animation clips and sprite animation preview.
+- [ ] Asset tags, search by type, and usage references.
+- [ ] Image optimization, audio conversion, and web export size reports.
+- [ ] Font preview controls and bitmap-font import.
 
 ## 5. Animation and audio
 
-- [ ] Timeline and keyframe editor.
-- [ ] Sprite animation preview.
-- [ ] Animation states and reusable clips.
-- [ ] Audio library, playback preview, and volume controls.
-- [ ] Basic audio event and track management.
+**Status: asset preview only**
+
+- [ ] Timeline with keyframes, tracks, easing, and playback controls.
+- [ ] Sprite animation clips and animation state machines.
+- [ ] Reusable animation presets.
+- [ ] Audio mixer with master/music/SFX buses.
+- [ ] Audio timeline, looping regions, and event triggers.
+- [ ] Spatial audio helpers and volume automation.
 
 ## 6. Game systems
 
-- [ ] Input mapping for keyboard, mouse, and touch.
-- [ ] Scene transitions and reusable scene logic.
-- [ ] Collision helpers and simple 2D physics tools.
-- [ ] Camera and viewport helpers.
-- [ ] UI, menus, and responsive HUD components.
-- [ ] Optional starter systems that remain editable in JavaScript.
+**Status: starter templates and code snippets available**
+
+- [x] Starter templates for several common 2D game genres.
+- [x] Reusable snippets for loops, input, collision, save data, scenes, particles, audio, and tile lookup.
+- [ ] Optional game runtime with a scene manager and lifecycle.
+- [ ] Input maps for keyboard, mouse, touch, and gamepad.
+- [ ] Collision shapes, collision layers, raycasts, and optional 2D physics.
+- [ ] Camera follow, shake, zoom, and viewport scaling helpers.
+- [ ] UI widgets, menus, HUDs, and accessibility helpers.
+- [ ] Save slots, settings, checkpoints, and localization helpers.
+- [ ] Visual event sheets or node-based scripting.
+- [ ] Multiplayer/networking starter systems.
 
 ## 7. Test, debug, and profile
 
-- [ ] Better runtime error grouping and source locations.
-- [ ] Project-wide search and validation.
-- [ ] Frame timing and performance inspection.
-- [ ] Device-size and touch-input testing.
-- [ ] Repeatable test scenes and regression checks.
+**Status: static checks and device preview available**
+
+- [x] HTML structure checks.
+- [x] Duplicate HTML ID checks.
+- [x] Missing local HTML, CSS, and JavaScript dependency checks.
+- [x] Missing title and viewport-meta warnings.
+- [x] Desktop, laptop, tablet, and mobile preview presets.
+- [x] Fullscreen preview.
+- [ ] JavaScript syntax diagnostics and richer source locations.
+- [ ] Project-wide search and replace.
+- [ ] Frame-time, memory, draw-call, and asset-size inspection.
+- [ ] Touch and gamepad input simulator.
+- [ ] Automated test scenes and repeatable regression checks.
+- [ ] Runtime pause, step, variable watch, and event tracing.
 
 ## 8. Export and publishing
 
-- [ ] Export a complete project as a ZIP.
-- [ ] Produce a clean static web build.
-- [ ] Validate missing assets and broken references before export.
-- [ ] GitHub Pages publishing guidance.
-- [ ] Optional PWA/offline packaging.
+**Status: static ZIP and PWA file generation available**
 
-## Development order
+- [x] Portable editable project export.
+- [x] Static web ZIP export with folders and binary assets.
+- [x] PWA manifest, icon, service worker, and offline fallback generation.
+- [ ] Export validation with a detailed build report.
+- [ ] Minification and optional asset compression.
+- [ ] GitHub Pages publishing workflow.
+- [ ] Export presets for common hosting providers.
+- [ ] Optional desktop wrapper packaging.
+- [ ] Versioned builds and reproducible release manifests.
 
-Prioritize project management and asset handling before the larger visual editors. The project format and asset paths need to be dependable first; scene, sprite, animation, and audio tools should build on that foundation instead of introducing separate incompatible storage systems.
+## 9. Extensibility and quality of life
+
+- [ ] Command palette and configurable shortcuts.
+- [ ] Theme and editor preference settings.
+- [ ] Plugin API for custom panels, tools, and project validators.
+- [ ] Optional AI-assisted code explanations and game-system scaffolding.
+- [ ] Optional Git integration and visual change review.
+- [ ] Optional collaboration with explicit self-hosting/privacy controls.
+
+## Suggested development order
+
+1. Stabilize the project format, file tree, and asset references.
+2. Improve the 2D scene editor, tilemaps, and UI layout tools.
+3. Add a real runtime layer for scenes, input, cameras, and collision.
+4. Build the animation and audio workflows on top of that runtime.
+5. Improve validation, profiling, and export automation.
+
+The current application should remain useful as a code editor throughout this expansion. Visual authoring must never make the underlying HTML, CSS, JavaScript, or project data inaccessible.
