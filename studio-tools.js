@@ -78,9 +78,11 @@
     modalInertStates.set(modal, inertStates);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
-    modal.setAttribute('aria-modal', 'true');
     const dialog = modal.querySelector('[role="dialog"]');
-    if (dialog && !dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
+    if (dialog) {
+      dialog.setAttribute('aria-modal', 'true');
+      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
+    }
     requestAnimationFrame(() => {
       if (!modal.classList.contains('open')) return;
       const focusable = [...modal.querySelectorAll(modalFocusableSelector)].find(element => element.getClientRects().length > 0);
@@ -92,6 +94,7 @@
     if (!modal) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    modal.querySelector('[role="dialog"]')?.setAttribute('aria-modal', 'false');
     const inertStates = modalInertStates.get(modal);
     if (inertStates) {
       for (const [element, wasInert] of inertStates) element.inert = wasInert;
@@ -1228,7 +1231,11 @@
       if (generatedPaths.includes(file.path)) continue;
       if (file.binary && !file.imageData) {
         const stored = await core.readAsset(file.path);
-        hashFiles.push({ ...file, imageData: stored?.imageData || '' });
+        if (!stored?.imageData) {
+          core.showToast('Cannot read ' + file.path + ' from browser storage. Repair or reimport the asset before generating offline files.', true);
+          return;
+        }
+        hashFiles.push({ ...file, imageData: stored.imageData });
       } else hashFiles.push(file);
     }
     const workerVersion = projectContentVersion(hashFiles);
