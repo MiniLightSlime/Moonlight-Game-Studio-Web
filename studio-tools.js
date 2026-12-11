@@ -137,7 +137,7 @@
       if (item.binary && !item.imageData) {
         const stored = await core.readAsset(item.path).catch(() => null);
         if (stored?.imageData) item.imageData = stored.imageData;
-        else throw new Error('Could not retrieve asset data for ' + item.path + '. Export the project again after re-importing that asset.');
+        else { core.showToast('Could not retrieve asset data for ' + item.path + '. Re-import that asset before saving.', true); return; }
       }
     }
     const text = JSON.stringify(payload, null, 2);
@@ -462,7 +462,8 @@
           const stored = await core.readAsset(file.path).catch(() => null);
           data = stored?.imageData || '';
         }
-        if (data) entries.push({ name: safePath, data: bytesFromDataURL(data) });
+        if (!data) { core.showToast('Could not include asset ' + file.path + ' in the ZIP.', true); return; }
+        entries.push({ name: safePath, data: bytesFromDataURL(data) });
       } else {
         entries.push({ name: safePath, data: new TextEncoder().encode(file.content) });
       }
