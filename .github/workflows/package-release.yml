@@ -1,0 +1,127 @@
+name: Package Moonlight Game Studio release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+      - .github/workflows/package-release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional semantic-version tag (defaults to VERSION)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package-release:
+    name: Verify, package, and publish the static app
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Resolve and validate the release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          TAG="$REQUESTED_TAG"
+          if [[ -z "$TAG" ]]; then
+            TAG="v$VERSION"
+          fi
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Use a standard semantic-version tag such as v0.1.0. Legacy .patchN tags are not supported."
+            exit 1
+          fi
+          TAG_VERSION="${BASH_REMATCH[1]}"
+          if [[ "$TAG_VERSION" != "$VERSION" ]]; then
+            echo "::error::Tag $TAG does not match VERSION $VERSION."
+            exit 1
+          fi
+          if ! grep -Fq "## [$VERSION] - " CHANGELOG.md; then
+            echo "::error::Add a dated ## [$VERSION] changelog section before releasing."
+            exit 1
+          fi
+          if ! grep -Fq "<title>Moonlight Game Studio $TAG</title>" index.html || \
+             ! grep -Fq "id=\"app-version\">$TAG</span>" index.html; then
+            echo "::error::The browser title and visible application version must both display $TAG."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists. Existing tags and releases are never overwritten."
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. This workflow will not replace its assets."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "${GITHUB_ENV}"
+          echo "TAG=$TAG" >> "${GITHUB_ENV}"
+
+      - name: Prepare release notes from the changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          awk -v heading="## [$VERSION]" '
+            $0 == heading || index($0, heading " - ") == 1 { printing=1; found=1 }
+            printing && /^## \[/ && $0 != heading && index($0, heading " - ") != 1 { exit }
+            printing { print }
+            END { if (!found) exit 1 }
+          ' CHANGELOG.md > /tmp/moonlight-release-notes.md
+          if [[ ! -s /tmp/moonlight-release-notes.md ]]; then
+            echo "::error::No changelog entry found for $TAG."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+
+      - name: Run editor and release validation
+        run: node scripts/validate.mjs
+
+      - name: Create and verify the distributable ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Moonlight-Game-Studio-Web-${TAG}.zip"
+          zip -qr "/tmp/$archive" . \
+            -x ".git/*" ".github/*" "scripts/*" ".gitignore" "$archive"
+          unzip -t "/tmp/$archive"
+          test -s "/tmp/$archive"
+          for required in index.html studio-tools.css studio-tools.js VERSION README.md CHANGELOG.md LICENSE docs/FEATURES.md; do
+            unzip -Z1 "/tmp/$archive" | grep -Fxq "$required" || {
+              echo "::error::Release archive is missing $required."
+              exit 1
+            }
+          done
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="/tmp/Moonlight-Game-Studio-Web-${TAG}.zip"
+          gh release create "$TAG" "$archive" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Moonlight Game Studio $TAG" \
+            --notes-file /tmp/moonlight-release-notes.md \
+            --target "$GITHUB_SHA"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets \
+            --jq '.tagName + " | draft=" + (.isDraft | tostring) + " | assets=" + ([.assets[].name] | join(", "))'
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name' | grep -Fxq "$archive"
