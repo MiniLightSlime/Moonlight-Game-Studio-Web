@@ -3049,7 +3049,7 @@
         if(src){
           const entry=localFile(src,f.path);
           if(entry&&!entry.binary&&/\.m?js$/i.test(entry.name))pending.push(entry);
-        }else addDependencies(script[0].slice(tagEnd+1,script[0].lastIndexOf('</script')),f.path);
+        }else addDependencies(script[0].slice(tagEnd+1,script[0].lastIndexOf('<\/script')),f.path);
       }
       while(pending.length){
         const module=pending.shift();
@@ -3059,7 +3059,7 @@
         const source=rewriteModuleSpecifiers(module.content,module.path);
         imports['moonlight-local:'+encodeURIComponent(module.path)]='data:text/javascript;charset=utf-8,'+encodeURIComponent(source);
       }
-      return Object.keys(imports).length?'<script type="importmap">'+JSON.stringify({imports})+'</script>':'';
+      return Object.keys(imports).length?'<script type="importmap">'+JSON.stringify({imports})+'<\/script>':'';
     };
     const rawTags=/^(script|style|textarea|title|xmp|iframe|noembed|noframes|noscript|plaintext)$/i;
     let html='',i=0;
