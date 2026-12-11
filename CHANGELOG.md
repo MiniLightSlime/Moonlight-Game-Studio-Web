@@ -7,7 +7,7 @@ Notable project changes are recorded newest first.
 ### Fixed
 - Use stable content-based PWA cache versions, cache only within the active project cache, refresh files from the network when online, keep runtime cache writes alive, and precache the selected start page without assuming a root index file.
 - Validate project imports before replacing the workspace, persist imported assets in one IndexedDB transaction, reject malformed or conflicting paths, and enforce project-file, aggregate-content, and per-file size limits.
-- Reject unsafe cross-platform file paths, cap editor layout width, calculate editor metrics in one pass, and check source-image dimensions before sprite decoding.
+- Reject unsafe cross-platform file paths and case conflicts, cap editor layout width, calculate editor metrics in one pass, defer draft saves for large active files, pause automatic localStorage drafts above 2 MB with a clear save-project warning, and check source-image dimensions before sprite decoding.
 - Confirm replacement of existing generated PWA files, give sprite-sheet metadata unique paths, and save clicker upgrade prices with game progress.
 - Trap focus in open dialogs, make background content inert, restore focus on close, and give compact top-bar actions explicit accessible names.
 - Resolve project-relative JavaScript module imports and sibling HTML navigation in the live preview; changing the project start page now changes the preview.
