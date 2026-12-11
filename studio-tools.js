@@ -6,7 +6,7 @@
   const PROJECT_KEY = 'moonlight-game-studio-project-meta-v1';
   const MAX_PROJECT_FILE_BYTES = 32 * 1024 * 1024;
   const MAX_PROJECT_FILES = 512;
-  const MAX_PROJECT_ASSET_BYTES = 16 * 1024 * 1024;
+  const MAX_PROJECT_ASSET_BYTES = 20 * 1024 * 1024;
   const MAX_PROJECT_TEXT_BYTES = 8 * 1024 * 1024;
   const MAX_PROJECT_TOTAL_BYTES = 28 * 1024 * 1024;
   const MAX_SOURCE_IMAGE_PIXELS = 12000000;
