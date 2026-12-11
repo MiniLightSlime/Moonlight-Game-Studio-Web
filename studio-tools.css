@@ -213,6 +213,10 @@
   .asset-filters input { grid-column: 1 / -1; }
   .diagnostics-toolbar { align-items: flex-start; }
 }
+@media (max-width: 450px) {
+  .viewport-preset { min-width: 0; max-width: 6.2rem; font-size: .63rem; padding-inline: .2rem; }
+  #previewFullscreen { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .studio-modal, .tool-card, .asset-row, .diagnostic-item { transition: none; }
 }
