@@ -128,7 +128,9 @@ assert.match(html, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout m
 assert.match(html, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
 assert.match(html, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
 assert.match(html, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
-assert.match(tools, /caseConflicts = generatedPaths\.map/, 'PWA file generation must avoid case-insensitive filename collisions.');
+assert.match(tools, /generatedConflicts = generatedPaths\.map/, 'PWA file generation must preflight every generated output path.');
+assert.match(tools, /caseConflict = generatedConflicts\.find\(item => item\.file\.path !== item\.path\)/,
+  'PWA generation must reject case-insensitive path conflicts before writing.');
 assert.match(tools, /toLocaleLowerCase\('en-US'\)/, 'Generated paths must be unique on case-insensitive file systems.');
 
 function extract(source, startMarker, endMarker) {
