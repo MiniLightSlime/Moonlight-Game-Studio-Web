@@ -83,13 +83,19 @@ try {
           }
         }
       }
+      const app = document.querySelector('.app');
+      const appStyle = app ? getComputedStyle(app) : null;
       const actionBar = document.querySelector('.topbar-actions');
       const actionStyle = actionBar ? getComputedStyle(actionBar) : null;
       return {
         viewport: window.innerWidth,
+        media740: matchMedia('(max-width: 740px)').matches,
+        appClass: app?.className || '',
+        sidebarWidth: appStyle?.getPropertyValue('--sidebar-width').trim() || '',
+        appGridColumns: appStyle?.gridTemplateColumns || '',
         documentWidth: document.documentElement.scrollWidth,
-        appWidth: document.querySelector('.app')?.clientWidth || 0,
-        appScrollWidth: document.querySelector('.app')?.scrollWidth || 0,
+        appWidth: app?.clientWidth || 0,
+        appScrollWidth: app?.scrollWidth || 0,
         actionGrid: actionBar ? {
           width: actionBar.clientWidth,
           scrollWidth: actionBar.scrollWidth,
@@ -108,7 +114,7 @@ try {
     });
     assert.ok(report.documentWidth <= report.viewport + 1, context + ': page exceeds viewport: ' + JSON.stringify(report));
     assert.ok(report.appScrollWidth <= report.appWidth + 1, context + ': application exceeds viewport: ' + JSON.stringify(report));
-    assert.deepEqual(report.overflow, [], context + ': UI content escaped its container: ' + JSON.stringify(report.overflow));
+    assert.deepEqual(report.overflow, [], context + ': UI content escaped its container: ' + JSON.stringify(report));
   }
 
   for (const width of [1440, 1024, 768, 390, 320]) {
