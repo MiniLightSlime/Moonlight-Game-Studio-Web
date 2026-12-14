@@ -134,11 +134,12 @@ try {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(180);
-    if (await page.locator('#sidebar').evaluate(element => element.classList.contains('hidden'))) {
-      await page.locator('#sidebarToggle').click();
-    }
-    await page.locator('.side-tools').waitFor({ state: 'visible' });
     for (const [trigger, modal] of modalCases) {
+      const isToolLauncher = trigger.startsWith('[data-open-tool=');
+      const sidebarHidden = await page.locator('#sidebar').evaluate(element => element.classList.contains('hidden'));
+      if (isToolLauncher && sidebarHidden) await page.locator('#sidebarToggle').click();
+      if (!isToolLauncher && !sidebarHidden) await page.locator('#sidebarToggle').click();
+      if (isToolLauncher) await page.locator('.side-tools').waitFor({ state: 'visible' });
       await page.locator(trigger).click();
       await page.locator(modal).waitFor({ state: 'visible' });
       await assertNoHorizontalOverflow(modal + ' at ' + width + 'px');
