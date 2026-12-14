@@ -119,6 +119,7 @@ try {
 
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(180);
     await assertNoHorizontalOverflow('Main workspace at ' + width + 'px');
   }
 
@@ -132,6 +133,7 @@ try {
   ];
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(180);
     for (const [trigger, modal] of modalCases) {
       await page.locator(trigger).click();
       await page.locator(modal).waitFor({ state: 'visible' });
