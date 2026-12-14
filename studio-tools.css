@@ -802,7 +802,7 @@ html, body, .app, .workspace, .pane, .studio-dialog, .studio-dialog-body {
   max-width: 100%;
   gap: 0;
   border-left-color: #2b4156;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: none;
 }
 .topbar-actions > .topbar-action {
   width: auto;
@@ -1058,7 +1058,7 @@ textarea:focus-visible, .resize:focus-visible {
     margin: 0;
     padding: 0;
     border: 0;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-columns: none;
   }
   .topbar-action { height: 30px; padding: 0 2px; }
   .topbar-actions .text-wide { display: none; }
