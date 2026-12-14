@@ -835,11 +835,28 @@ html, body, .app, .workspace, .pane, .studio-dialog, .studio-dialog-body {
   max-width: 100%;
   gap: 0;
   border-left-color: #2b4156;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
 }
-.topbar-action {
+.topbar-actions > .topbar-action {
+  width: auto;
   min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  justify-self: stretch;
   overflow: hidden;
   border-radius: 7px;
+}
+@media (max-width: 1300px) {
+  .topbar { gap: .5rem; padding-inline: .75rem; }
+  .brand { flex: 0 1 13rem; max-width: 40%; }
+  .topbar-actions {
+    flex: 0 1 25rem;
+    width: 25rem;
+    max-width: 58%;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 .topbar-action .btn-icon { flex: 0 0 1.125em; }
 
