@@ -144,6 +144,24 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  const spriteButton = page.getByRole('button', { name: 'Open pixel sprite editor' });
+  await spriteButton.click();
+  await page.waitForFunction(() => {
+    const modal = document.querySelector('#pixelEditorModal');
+    const dialog = modal?.querySelector('[role="dialog"]');
+    return modal?.getAttribute('aria-hidden') === 'false' &&
+      dialog?.getAttribute('aria-modal') === 'true' &&
+      document.querySelector('.app')?.inert === true &&
+      modal.contains(document.activeElement);
+  });
+  await page.locator('#pixelSpriteName').focus();
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.locator('#pixelEditorModal').evaluate(element => element.contains(document.activeElement)),
+    true, 'Sprite editor focus must remain inside the modal.');
+  await page.locator('#pixelEditorModal [data-close-modal]').click();
+  await page.waitForFunction(() => document.activeElement?.dataset.openTool === 'sprites');
+  assert.equal(await page.locator('#pixelEditorModal [role="dialog"]').getAttribute('aria-modal'), 'false');
+
   const projectButton = page.getByRole('button', { name: 'Open project manager' });
   await projectButton.click();
   await page.waitForFunction(() => {
@@ -255,8 +273,39 @@ try {
   await restoredPrice.waitFor();
   assert.equal(await restoredPrice.textContent(), 'Cost: 42', 'Clicker upgrade prices should survive a page reload.');
 
+  await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    await core.clearFiles();
+    const start = core.addFile('index.html', '<!doctype html><html><head><title>PWA conflict test</title></head><body><h1>Keep this page unchanged</h1></body></html>', {
+      path: 'index.html', quiet: true
+    });
+    core.addFile('offline.html', '', {
+      path: 'offline.html', binary: true,
+      imageData: 'data:image/png;base64,iVBORw0KGgo=', mimeType: 'image/png', byteSize: 8, quiet: true
+    });
+    core.setPreview(start.id);
+    core.refreshPreview();
+  });
+  await page.locator('[data-open-tool="build"]').click();
+  await page.locator('#buildPwaBtn').click();
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent?.includes('binary asset'));
+  const pwaConflictState = await page.evaluate(() => ({
+    manifest: window.MoonlightStudio.getFileByPath('manifest.webmanifest'),
+    icon: window.MoonlightStudio.getFileByPath('pwa-icon.svg'),
+    serviceWorker: window.MoonlightStudio.getFileByPath('service-worker.js'),
+    offline: window.MoonlightStudio.getFileByPath('offline.html'),
+    startPage: window.MoonlightStudio.getFileByPath('index.html')?.content || ''
+  }));
+  assert.equal(pwaConflictState.manifest, null, 'A blocked PWA export must not leave a partial manifest.');
+  assert.equal(pwaConflictState.icon, null, 'A blocked PWA export must not leave a partial icon.');
+  assert.equal(pwaConflictState.serviceWorker, null, 'A blocked PWA export must not leave a partial service worker.');
+  assert.equal(pwaConflictState.offline.binary, true, 'The conflicting binary asset must remain untouched.');
+  assert.ok(pwaConflictState.startPage.includes('Keep this page unchanged') &&
+    !pwaConflictState.startPage.includes('navigator.serviceWorker.register'),
+    'A blocked PWA export must not modify the starting page.');
+
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
-  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible action bar, modal focus management, project start-page preview, local HTML navigation, ES module imports, and clicker save restoration.');
+  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, shared modal focus/inert behavior, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, and atomic PWA path-conflict handling.');
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
