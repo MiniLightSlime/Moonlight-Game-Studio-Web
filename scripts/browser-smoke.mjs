@@ -56,6 +56,71 @@ try {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
 
+  async function assertNoHorizontalOverflow(context) {
+    const report = await page.evaluate(() => {
+      const selectors = [
+        '.topbar', '.topbar-actions', '.brand', '.brand-heading',
+        '.tabbar', '.tab-actions', '.pane-toolbar', '.findbar',
+        '.preview-info', '.info-row', '.studio-dialog', '.studio-dialog-header',
+        '.studio-dialog-body', '.project-layout', '.field-pair', '.project-stat-grid',
+        '.tool-grid', '.tool-card', '.asset-layout', '.asset-filters',
+        '.diagnostics-toolbar', '.diagnostic-item', '.snippets-layout',
+        '.build-actions', '.pixel-dialog-header', '.pixel-toolbar',
+        '.pixel-editor-layout', '.pixel-stage-toolbar', '.pixel-statusbar'
+      ];
+      const overflow = [];
+      for (const selector of selectors) {
+        for (const element of document.querySelectorAll(selector)) {
+          if (getComputedStyle(element).display === 'none' || element.clientWidth === 0) continue;
+          if (element.scrollWidth > element.clientWidth + 2) {
+            overflow.push({
+              selector,
+              id: element.id || '',
+              width: element.clientWidth,
+              scrollWidth: element.scrollWidth,
+              text: (element.innerText || '').trim().slice(0, 70)
+            });
+          }
+        }
+      }
+      return {
+        viewport: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        appWidth: document.querySelector('.app')?.clientWidth || 0,
+        appScrollWidth: document.querySelector('.app')?.scrollWidth || 0,
+        overflow
+      };
+    });
+    assert.ok(report.documentWidth <= report.viewport + 1, context + ': page exceeds viewport: ' + JSON.stringify(report));
+    assert.ok(report.appScrollWidth <= report.appWidth + 1, context + ': application exceeds viewport: ' + JSON.stringify(report));
+    assert.deepEqual(report.overflow, [], context + ': UI content escaped its container: ' + JSON.stringify(report.overflow));
+  }
+
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await assertNoHorizontalOverflow('Main workspace at ' + width + 'px');
+  }
+
+  const modalCases = [
+    ['#projectBtn', '#projectModal'],
+    ['[data-open-tool="assets"]', '#assetModal'],
+    ['[data-open-tool="diagnostics"]', '#diagnosticsModal'],
+    ['[data-open-tool="snippets"]', '#snippetsModal'],
+    ['[data-open-tool="build"]', '#buildModal'],
+    ['[data-open-tool="sprites"]', '#pixelEditorModal']
+  ];
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [trigger, modal] of modalCases) {
+      await page.locator(trigger).click();
+      await page.locator(modal).waitFor({ state: 'visible' });
+      await assertNoHorizontalOverflow(modal + ' at ' + width + 'px');
+      await page.locator(modal + ' [data-close-modal]').click();
+      await page.locator(modal).waitFor({ state: 'hidden' });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   const projectButton = page.getByRole('button', { name: 'Open project manager' });
   await projectButton.click();
   await page.waitForFunction(() => {
@@ -168,7 +233,7 @@ try {
   assert.equal(await restoredPrice.textContent(), 'Cost: 42', 'Clicker upgrade prices should survive a page reload.');
 
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
-  console.log('Browser smoke tests passed: accessible action bar, modal focus management, project start-page preview, local HTML navigation, ES module imports, and clicker save restoration.');
+  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible action bar, modal focus management, project start-page preview, local HTML navigation, ES module imports, and clicker save restoration.');
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
