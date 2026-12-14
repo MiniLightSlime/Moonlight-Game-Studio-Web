@@ -833,6 +833,7 @@ html, body, .app, .workspace, .pane, .studio-dialog, .studio-dialog-body {
 .topbar-actions {
   min-width: 0;
   max-width: 100%;
+  gap: 0;
   border-left-color: #2b4156;
 }
 .topbar-action {
