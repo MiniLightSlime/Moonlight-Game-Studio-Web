@@ -1163,3 +1163,21 @@ textarea:focus-visible, .resize:focus-visible {
   .btn, .tab, .file, .sidebar, .toast, .app, .studio-modal,
   .asset-row, .snippet-row, .diagnostic-item, .tool-card { transition: none; }
 }
+
+
+/* Final responsive corrections for the app shell and equal-width action grid. */
+.topbar-actions {
+  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  column-gap: 0 !important;
+  row-gap: 0 !important;
+}
+.topbar-actions > .topbar-action {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+@media (max-width: 740px) {
+  .app { --sidebar-width: 0px; }
+  .app.sidebar-collapsed { --sidebar-width: 2.875rem; }
+}
