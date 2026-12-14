@@ -85,6 +85,13 @@ assert.match(inlineScripts[0][1], /\.flac/);
 assert.match(inlineScripts[0][1], /\.mov/);
 assert.match(inlineScripts[0][1], /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
 assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
+const spritePathContext = vm.createContext({
+  core: { getFiles: () => [{ path: 'Sprites/Hero.png' }, { path: 'sprites/hero-2.png' }] }
+});
+vm.runInContext(extract(spriteEditor, 'function uniqueAssetPath(', 'async function saveToProject()') +
+  '\\nthis.uniqueAssetPath = uniqueAssetPath;', spritePathContext);
+assert.equal(spritePathContext.uniqueAssetPath('sprites/hero.png'), 'sprites/hero-3.png',
+  'Sprite paths must avoid case-insensitive collisions across project files.');
 assert.match(spriteEditor, /await assertSafeImageSource\(source\)/, 'The sprite editor must inspect image dimensions before decoding.');
 assert.match(spriteEditor, /pointercancel', cancelStroke/, 'Interrupted sprite strokes should be cancelled.');
 assert.match(spriteEditor, /key === 's'.*saveToProject/s, 'Ctrl+S should save the open sprite.');
@@ -95,6 +102,10 @@ assert.match(tools, /MAX_PROJECT_ASSET_BYTES = 20 \* 1024 \* 1024/);
 assert.match(tools, /contentBytes > MAX_PROJECT_TOTAL_BYTES/, 'Project and ZIP exports must enforce the same aggregate content limit.');
 assert.match(tools, /Cannot save unsafe or case-conflicting project path/, 'Project exports must reject paths that cannot be safely reimported.');
 assert.match(tools, /dialog\.setAttribute\('aria-modal', 'true'\)/, 'The modal dialog element itself must expose aria-modal.');
+assert.match(tools, /core\.openModal = show/, 'The shared modal lifecycle must be available to integrated tools.');
+assert.match(spriteEditor, /core\.openModal\('pixelEditorModal'\)/, 'The sprite editor must use the shared modal lifecycle.');
+assert.match(tools, /binaryConflict = generatedConflicts\.find\(item => item\.file\.binary\)/,
+  'PWA generation must reject binary output-path conflicts before writing generated files.');
 assert.match(tools, /setAttribute\('aria-modal', 'false'\)/, 'Closing a dialog must clear its modal state.');
 assert.match(tools, /file\.size > MAX_PROJECT_FILE_BYTES/, 'Project import must check the file size before reading JSON.');
 assert.match(tools, /await core\.saveAssets\(importedAssets\)/, 'Project assets must be persisted before the current workspace is cleared.');
