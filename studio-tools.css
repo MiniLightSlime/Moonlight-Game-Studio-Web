@@ -1178,6 +1178,12 @@ textarea:focus-visible, .resize:focus-visible {
   padding: 0 !important;
 }
 @media (max-width: 740px) {
-  .app { --sidebar-width: 0px; }
-  .app.sidebar-collapsed { --sidebar-width: 2.875rem; }
+  .app {
+    --sidebar-width: 0px !important;
+    grid-template-columns: 0 minmax(0, 1fr) !important;
+  }
+  .app.sidebar-collapsed {
+    --sidebar-width: 2.875rem !important;
+    grid-template-columns: 2.875rem minmax(0, 1fr) !important;
+  }
 }
