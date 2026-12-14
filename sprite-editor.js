@@ -402,13 +402,14 @@
     return String(value || 'sprite').trim().replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'sprite';
   }
   function uniqueAssetPath(path) {
-    const existing = new Set(core.getFiles().map(file => file.path));
-    if (!existing.has(path)) return path;
+    const existing = new Set(core.getFiles().map(file => file.path.toLocaleLowerCase('en-US')));
+    const key = value => value.toLocaleLowerCase('en-US');
+    if (!existing.has(key(path))) return path;
     const dot = path.lastIndexOf('.');
     const base = dot > path.lastIndexOf('/') ? path.slice(0, dot) : path;
     const suffix = dot > path.lastIndexOf('/') ? path.slice(dot) : '';
     let index = 2;
-    while (existing.has(base + '-' + index + suffix)) index++;
+    while (existing.has(key(base + '-' + index + suffix))) index++;
     return base + '-' + index + suffix;
   }
   async function saveToProject() {
@@ -417,8 +418,12 @@
     try {
       const data = canvas.toDataURL('image/png');
       let path = state.savedPath || uniqueAssetPath('sprites/' + name + '.png');
-      const collision = core.getFiles().find(file => file.path === path);
-      if (collision && !collision.binary) path = uniqueAssetPath('sprites/' + name + '.png');
+      const collision = core.getFiles().find(file =>
+        file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US')
+      );
+      if (collision && (collision.path !== path || !collision.binary)) {
+        path = uniqueAssetPath('sprites/' + name + '.png');
+      }
       const filename = path.slice(path.lastIndexOf('/') + 1);
       const base64 = data.slice(data.indexOf(',') + 1);
       const byteSize = Math.max(0, Math.floor(base64.length * 3 / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0));
@@ -628,8 +633,11 @@
   function open() {
     core.ready.then(() => {
       updateAssetSelect();
-      $('pixelEditorModal').classList.add('open');
-      $('pixelEditorModal').setAttribute('aria-hidden', 'false');
+      if (typeof core.openModal !== 'function') {
+        core.showToast('The shared dialog manager is unavailable.', true);
+        return;
+      }
+      core.openModal('pixelEditorModal');
       state.autoFit = true;
       requestAnimationFrame(() => {
         updateCanvasDisplay();

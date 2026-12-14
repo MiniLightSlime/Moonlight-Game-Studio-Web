@@ -29,6 +29,8 @@ The original `offline-html-studio-*` storage identifiers are intentionally retai
 
 The core editor exposes a small `window.MoonlightStudio` bridge after initialization. The tool layer and pixel-art editor use it for file access, file creation/removal, asset persistence, editor activation, diagnostics navigation, and preview refresh.
 
+The tool layer also exposes the shared modal open/close lifecycle through the bridge so integrated tools use the same focus, inert-background, and accessibility behavior.
+
 The bridge is an integration boundary, not a public plugin API yet. New tools should avoid reaching into core closure variables directly.
 
 ## Project format and persistence

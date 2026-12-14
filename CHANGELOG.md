@@ -4,7 +4,12 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.1.2] - 2026-12-14
+
 ### Fixed
+- Route the pixel sprite editor through the shared modal lifecycle so background content is inert and keyboard focus returns to its launcher.
+- Resolve sprite-save path collisions case-insensitively to match project import and export rules.
+- Preflight every generated PWA output path so a binary-asset conflict cannot leave a partially generated PWA setup.
 - Use stable content-based PWA cache versions, cache only within the active project cache, refresh files from the network when online, keep runtime cache writes alive, and precache the selected start page without assuming a root index file.
 - Validate project imports before replacing the workspace, persist imported assets in one IndexedDB transaction, reject malformed or conflicting paths, and enforce project-file, aggregate-content, and per-file size limits.
 - Reject unsafe cross-platform file paths and case conflicts, cap editor layout width, calculate editor metrics in one pass, defer draft saves for large active files, pause automatic localStorage drafts above 2 MB with a clear save-project warning, and check source-image dimensions before sprite decoding.
