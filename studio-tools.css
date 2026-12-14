@@ -1033,6 +1033,19 @@ textarea:focus-visible, .resize:focus-visible {
 @media (max-width: 1100px) {
   .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .snippets-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .preview-pane .pane-toolbar {
+    min-height: 4.25rem;
+    height: auto;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: .35rem;
+    padding-block: .35rem;
+  }
+  .preview-pane .pane-toolbar .grow { display: none; }
+  .preview-pane .pane-toolbar .pane-title { margin-right: auto; }
+  .preview-pane .pane-toolbar .switch-wrap { margin-left: auto; }
+  .preview-pane #viewportPreset { min-width: 0; width: 7rem; max-width: 7rem; }
 }
 @media (max-width: 850px) {
   .asset-layout { grid-template-columns: minmax(0, 1fr); }
