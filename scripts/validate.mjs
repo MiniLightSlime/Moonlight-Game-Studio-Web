@@ -89,7 +89,7 @@ const spritePathContext = vm.createContext({
   core: { getFiles: () => [{ path: 'Sprites/Hero.png' }, { path: 'sprites/hero-2.png' }] }
 });
 vm.runInContext(extract(spriteEditor, 'function uniqueAssetPath(', 'async function saveToProject()') +
-  '\\nthis.uniqueAssetPath = uniqueAssetPath;', spritePathContext);
+  '\nthis.uniqueAssetPath = uniqueAssetPath;', spritePathContext);
 assert.equal(spritePathContext.uniqueAssetPath('sprites/hero.png'), 'sprites/hero-3.png',
   'Sprite paths must avoid case-insensitive collisions across project files.');
 assert.match(spriteEditor, /await assertSafeImageSource\(source\)/, 'The sprite editor must inspect image dimensions before decoding.');
