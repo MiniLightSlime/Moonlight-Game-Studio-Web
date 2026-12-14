@@ -2189,28 +2189,33 @@
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.1.2</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
     <div class="topbar-actions" role="group" aria-label="Main studio actions">
-      <button class="btn topbar-action" id="projectBtn" aria-label="Open project manager" title="Open project manager">▦ <span class="text-wide">Project</span></button>
-      <button class="btn topbar-action" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Asset browser">▧ <span class="text-wide">Assets</span></button>
-      <button class="btn topbar-action" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Pixel sprite editor">▦ <span class="text-wide">Sprite</span></button>
-      <button class="btn topbar-action" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Project checks">⌁ <span class="text-wide">Checks</span></button>
-      <button class="btn topbar-action" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Game code snippets">{ } <span class="text-wide">Snippets</span></button>
-      <button class="btn topbar-action" type="button" data-open-tool="build" aria-label="Open build and export" title="Build and export">⇧ <span class="text-wide">Build</span></button>
-      <button class="btn topbar-action" id="openBtn" aria-label="Open local files" title="Open local files (Ctrl+O)">↥ <span class="text-wide">Open files</span></button>
-      <button class="btn topbar-action" id="folderBtn" aria-label="Load a folder and its related web files" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg><span class="text-wide">Folder</span></button>
+      <button class="btn topbar-action" id="projectBtn" aria-label="Open project manager" title="Project settings and templates"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="text-wide">Project</span></button>
+      <button class="btn topbar-action" id="openBtn" aria-label="Open local files" title="Open local files (Ctrl+O)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6m-3 3 3-3 3 3"/></svg><span class="text-wide">Open</span></button>
+      <button class="btn topbar-action" id="folderBtn" aria-label="Load a folder and its related web files" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/><path d="M2 9h20"/></svg><span class="text-wide">Folder</span></button>
       <button class="btn primary topbar-action" id="saveBtn" aria-label="Save a numbered copy" title="Save a numbered copy (Ctrl+S)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg><span class="text-wide">Save</span></button>
     </div>
   </header>
   <div class="body">
-    <aside class="sidebar" id="sidebar" aria-label="File explorer">
+    <aside class="sidebar" id="sidebar" aria-label="Studio navigation and project files">
       <div class="sidebar-top">
         <span class="sidebar-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h6l2 2H21v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18"/></svg></span>
+        <div class="sidebar-top-copy"><strong>WORKSPACE</strong><span>Tools and project files</span></div>
         <button class="btn quiet square sidebar-toggle" id="sidebarToggle" type="button" aria-controls="sidebarContent" aria-expanded="true" aria-label="Collapse file sidebar" title="Collapse file sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       </div>
       <div class="sidebar-content" id="sidebarContent">
-      <div class="side-head"><span class="eyebrow">Explorer</span><span id="fileTotal">0 files</span></div>
-      <div class="side-actions"><button class="btn small" id="newHtmlBtn">＋ HTML</button><button class="btn small" id="newFileBtn">＋ File</button></div>
-      <div class="files" id="fileList" aria-label="Open files"></div>
-      <div class="side-bottom"><div class="shortcut-tip"><kbd>Ctrl+S</kbd> versioned save<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor</div></div>
+        <nav class="side-tools" aria-label="Studio tools">
+          <div class="side-section-head"><span class="eyebrow">Studio tools</span></div>
+          <button class="side-tool" type="button" data-open-tool="assets" aria-label="Open asset browser" title="Browse project images, audio, and other assets"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Assets</span></button>
+          <button class="side-tool" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Draw and edit pixel-art sprites"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/><path d="M10 7h4M7 10v4m10-4v4M10 17h4"/></svg><span>Sprite editor</span></button>
+          <button class="side-tool" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Find common project issues"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M21 12a9 9 0 1 1-2.64-6.36"/></svg><span>Project checks</span></button>
+          <button class="side-tool" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Insert reusable game-code examples"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-6 7 6 7M16 5l6 7-6 7M14 3l-4 18"/></svg><span>Code snippets</span></button>
+          <button class="side-tool" type="button" data-open-tool="build" aria-label="Open build and export" title="Save projects and export web builds"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Build &amp; export</span></button>
+        </nav>
+        <div class="side-divider"></div>
+        <div class="side-head"><span class="eyebrow">Project files</span><span id="fileTotal">0 files</span></div>
+        <div class="side-actions"><button class="btn small" id="newHtmlBtn">＋ New HTML</button><button class="btn small" id="newFileBtn">＋ New file</button></div>
+        <div class="files" id="fileList" aria-label="Open files"></div>
+        <div class="side-bottom"><details class="shortcut-details"><summary>Keyboard shortcuts</summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> versioned save<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor</div></details></div>
       </div>
     </aside>
     <main class="workspace">
