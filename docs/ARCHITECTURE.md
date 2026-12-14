@@ -8,6 +8,7 @@ The application is a browser-first workspace made from local files:
 - `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, diagnostics, snippets, PWA generation, and ZIP export.
 - `sprite-editor.js` provides a separate pixel-art editor that uses the core asset bridge to import and save project sprites.
 - `studio-tools.css` contains the additional tool and modal styling, including the pixel-art workspace.
+- The application shell keeps project/file actions in the header, studio-tool launchers in the sidebar, and the project file list directly beneath them.
 
 The files are loaded locally by the browser. There is no package installation, build step, remote runtime library, or required backend. The `scripts/validate.mjs` check is run by GitHub Actions on pushes and pull requests.
 
