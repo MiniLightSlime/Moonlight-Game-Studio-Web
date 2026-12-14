@@ -1181,6 +1181,7 @@ textarea:focus-visible, .resize:focus-visible {
   .app {
     --sidebar-width: 0px !important;
     grid-template-columns: 0 minmax(0, 1fr) !important;
+    transition: none;
   }
   .app.sidebar-collapsed {
     --sidebar-width: 2.875rem !important;
