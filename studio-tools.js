@@ -106,6 +106,8 @@
       if (returnTarget?.isConnected && typeof returnTarget.focus === 'function') returnTarget.focus();
     });
   };
+  core.openModal = show;
+  core.closeModal = hide;
   const download = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1280,12 +1282,22 @@
     }
     const workerVersion = projectContentVersion(hashFiles);
     const worker = createServiceWorkerSource(project.name, [...new Set(appShell)], workerVersion);
-    const caseConflicts = generatedPaths.map(path => ({ path, file: allFiles().find(file => file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US') && file.path !== path) })).filter(item => item.file);
-    if (caseConflicts.length) {
-      core.showToast('Rename ' + caseConflicts[0].file.path + ' to ' + caseConflicts[0].path + ' before generating PWA files.', true);
+    const generatedFiles = allFiles();
+    const generatedConflicts = generatedPaths.map(path => ({
+      path,
+      file: generatedFiles.find(file => file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US'))
+    })).filter(item => item.file);
+    const caseConflict = generatedConflicts.find(item => item.file.path !== item.path);
+    if (caseConflict) {
+      core.showToast('Rename ' + caseConflict.file.path + ' to ' + caseConflict.path + ' before generating PWA files.', true);
       return;
     }
-    const existingGenerated = generatedPaths.filter(path => allFiles().some(file => file.path === path));
+    const binaryConflict = generatedConflicts.find(item => item.file.binary);
+    if (binaryConflict) {
+      core.showToast('Remove or rename the binary asset ' + binaryConflict.path + ' before generating PWA files.', true);
+      return;
+    }
+    const existingGenerated = generatedPaths.filter(path => generatedFiles.some(file => file.path === path));
     const alreadyRegistered = /navigator\.serviceWorker\.register/.test(startFile.content);
     const alreadyLinked = /<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])/i.test(startFile.content);
     if ((existingGenerated.length || alreadyRegistered || alreadyLinked) &&
