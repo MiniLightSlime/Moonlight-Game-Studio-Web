@@ -83,11 +83,26 @@ try {
           }
         }
       }
+      const actionBar = document.querySelector('.topbar-actions');
+      const actionStyle = actionBar ? getComputedStyle(actionBar) : null;
       return {
         viewport: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
         appWidth: document.querySelector('.app')?.clientWidth || 0,
         appScrollWidth: document.querySelector('.app')?.scrollWidth || 0,
+        actionGrid: actionBar ? {
+          width: actionBar.clientWidth,
+          scrollWidth: actionBar.scrollWidth,
+          display: actionStyle.display,
+          gap: actionStyle.gap,
+          columns: actionStyle.gridTemplateColumns,
+          children: [...actionBar.children].map(element => ({
+            width: Math.round(element.getBoundingClientRect().width),
+            scrollWidth: element.scrollWidth,
+            padding: getComputedStyle(element).padding,
+            text: (element.innerText || '').trim()
+          }))
+        } : null,
         overflow
       };
     });
