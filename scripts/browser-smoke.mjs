@@ -59,7 +59,7 @@ try {
   async function assertNoHorizontalOverflow(context) {
     const report = await page.evaluate(() => {
       const selectors = [
-        '.topbar', '.topbar-actions', '.brand', '.brand-heading',
+        '.topbar', '.topbar-actions', '.brand', '.brand-heading', '.side-tools', '.side-tool', '.side-actions',
         '.tabbar', '.tab-actions', '.pane-toolbar', '.findbar',
         '.preview-info', '.info-row', '.studio-dialog', '.studio-dialog-header',
         '.studio-dialog-body', '.project-layout', '.field-pair', '.project-stat-grid',
@@ -134,6 +134,10 @@ try {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(180);
+    if (await page.locator('#sidebar').evaluate(element => element.classList.contains('hidden'))) {
+      await page.locator('#sidebarToggle').click();
+    }
+    await page.locator('.side-tools').waitFor({ state: 'visible' });
     for (const [trigger, modal] of modalCases) {
       await page.locator(trigger).click();
       await page.locator(modal).waitFor({ state: 'visible' });
