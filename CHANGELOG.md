@@ -4,6 +4,8 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.1.2] - 2026-12-14
+
 ### Fixed
 - Route the pixel sprite editor through the shared modal lifecycle so background content is inert and keyboard focus returns to its launcher.
 - Resolve sprite-save path collisions case-insensitively to match project import and export rules.
