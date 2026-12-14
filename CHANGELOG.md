@@ -4,6 +4,8 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-14
+
 ### Improved
 - Move studio tools into a dedicated sidebar navigation and reduce the top bar to project and file actions.
 - Reorganize the workspace shell with a calmer sapphire hierarchy, compact project-file controls, and more distinct editor and preview panels.
