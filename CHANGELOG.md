@@ -4,6 +4,16 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.3.1] - 2026-12-15
+
+### Improved
+- Replace browser confirmation popups for project-file and asset removal with accessible in-app confirmation checks.
+- Add checkbox-based asset multi-selection, select-visible support, selected counts, and bulk removal while preserving unselected assets.
+- Standardize interface typography and semantic colors with a shared font, a compact type scale, and consistent text and surface tokens.
+
+### Verification
+- Expand static validation and Playwright browser coverage for partial selection, select-visible removal, in-app acknowledgement, mobile file removal, and confirmation dismissal.
+
 ## [0.3.0] - 2026-12-15
 
 ### Improved
