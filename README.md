@@ -4,7 +4,7 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 
 **Open the hosted studio:** [Moonlight Game Studio](https://minilightslime.github.io/Moonlight-Game-Studio-Web/)
 
-**Latest release:** [Moonlight Game Studio v0.2.0](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/tag/v0.2.0) · [Download the ZIP](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/download/v0.2.0/Moonlight-Game-Studio-Web-v0.2.0.zip)
+**Current app version:** v0.3.0 · **Latest published release:** [Moonlight Game Studio v0.2.0](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/tag/v0.2.0) · [Download the ZIP](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/download/v0.2.0/Moonlight-Game-Studio-Web-v0.2.0.zip)
 
 ## Current status
 
@@ -42,7 +42,7 @@ See [docs/FEATURES.md](docs/FEATURES.md) for a feature guide, [ROADMAP.md](ROADM
 
 ## Run it locally
 
-Open `index.html` in a modern browser. Keep `studio-tools.js`, `sprite-editor.js`, and `studio-tools.css` beside it. There is no package installation, build command, required account, or external runtime dependency. A GitHub Actions check validates the editor scripts, tool interfaces, templates, snippets, project-path safety, ZIP structure, and generated PWA worker syntax on pushes and pull requests.
+Open `index.html` in a modern browser. Keep `studio-core.js`, `studio-shell.css`, `studio-templates.js`, `studio-snippets.js`, `studio-tools.js`, `studio-tools.css`, and `sprite-editor.js` beside it. There is no package installation, build command, required account, or external runtime dependency. A GitHub Actions check validates the editor scripts, tool interfaces, templates, snippets, project-path safety, ZIP structure, and generated PWA worker syntax on pushes and pull requests.
 
 Most editing works from a local file. PWA service workers require a secure context, such as HTTPS or localhost.
 
@@ -54,7 +54,7 @@ The live studio is published from the root of the `main` branch:
 - **Source:** `main` branch, `/(root)` folder.
 - **Updates:** GitHub Pages automatically rebuilds and publishes after pushes to `main`.
 
-Keep `index.html`, `studio-tools.css`, `studio-tools.js`, and `sprite-editor.js` together in the repository root. The page loads its stylesheet and script using relative paths, which also work under the repository's GitHub Pages URL.
+Keep `index.html`, `studio-shell.css`, `studio-tools.css`, `studio-core.js`, `studio-templates.js`, `studio-snippets.js`, `studio-tools.js`, and `sprite-editor.js` together in the repository root. The page loads its stylesheet and script using relative paths, which also work under the repository's GitHub Pages URL.
 
 If Pages needs to be configured again, open **Settings → Pages**, choose **Deploy from a branch**, then select `main` and `/(root)`.
 

@@ -4,6 +4,18 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-15
+
+### Improved
+- Move the editor core and workspace shell into dedicated, independently cacheable JavaScript and CSS files, and extract starter templates and reusable snippets into their own modules.
+- Improve mobile Code / Preview switching with accessible selected-state semantics and add polite announcements for editor status updates.
+- Refine touch targets, narrow toolbar wrapping, dialog scroll containment, long-content wrapping, visible keyboard focus, reduced-motion behavior, and forced-colors support.
+- Expand browser smoke coverage for accessible control names, mobile view state, and keyboard dialog focus trapping, Escape dismissal, and focus restoration.
+
+### Documentation
+- Add the UI/UX review with audit findings, architecture notes, verification scope, and follow-up opportunities.
+- Expand static and browser validation across the extracted modules, templates, snippets, responsive layouts, dialogs, and project workflows.
+
 ## [0.2.0] - 2026-12-14
 
 ### Improved
