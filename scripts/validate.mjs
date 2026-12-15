@@ -5,6 +5,9 @@ import vm from 'node:vm';
 const html = readFileSync('index.html', 'utf8');
 const tools = readFileSync('studio-tools.js', 'utf8');
 const spriteEditor = readFileSync('sprite-editor.js', 'utf8');
+const core = readFileSync('studio-core.js', 'utf8');
+const templatesSource = readFileSync('studio-templates.js', 'utf8');
+const snippetsSource = readFileSync('studio-snippets.js', 'utf8');
 const version = readFileSync('VERSION', 'utf8').trim();
 const changelog = readFileSync('CHANGELOG.md', 'utf8');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'VERSION must use standard major.minor.patch semantic versioning.');
@@ -13,14 +16,20 @@ assert.ok(changelog.split('\n').some(line => line.startsWith(releaseHeading) && 
 assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>'), 'Browser title must match VERSION.');
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 const studioCss = readFileSync('studio-tools.css', 'utf8');
+const shellCss = readFileSync('studio-shell.css', 'utf8');
 
-const inlineScripts = [...html.matchAll(/<script>\s*((?:\(\(\)\s*=>)[\s\S]*?)\n<\/script>/g)];
-assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
-new vm.Script(inlineScripts[0][1], { filename: 'index.html:inline-core' });
+assert.match(html, /<script src=["']studio-core\.js["'] defer><\/script>/, 'The core editor should load as a separate deferred script.');
+assert.doesNotMatch(html, /<script>\s*\(\(\)\s*=>/, 'The core editor should not be embedded in index.html.');
+new vm.Script(core, { filename: 'studio-core.js' });
+new vm.Script(templatesSource, { filename: 'studio-templates.js' });
+new vm.Script(snippetsSource, { filename: 'studio-snippets.js' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
 new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
 
+assert.match(html, /href=["']studio-shell\.css["']/);
 assert.match(html, /href=["']studio-tools\.css["']/);
+assert.doesNotMatch(html, /<style\b/, 'The document shell should not carry a large inline stylesheet.');
+assert.match(shellCss, /@media\s*\(max-width:\s*740px\)/, 'The extracted shell stylesheet must retain mobile layout rules.');
 assert.match(html, /src=["']studio-tools\.js["']/);
 assert.match(html, /src=["']sprite-editor\.js["']/);
 assert.match(html, /id="pixelCanvas" width="16" height="16"/, 'The default sprite canvas must be 16 × 16.');
@@ -78,14 +87,14 @@ assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing H
 for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
-assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
-assert.match(inlineScripts[0][1], /offline-html-studio-assets-v1/);
-assert.match(inlineScripts[0][1], /previewTokenStores/, 'Preview storage must be associated with a preview token.');
-assert.match(inlineScripts[0][1], /expectedStoreKey/, 'Preview storage writes must match the token’s original page key.');
-assert.match(inlineScripts[0][1], /\.aac/);
-assert.match(inlineScripts[0][1], /\.flac/);
-assert.match(inlineScripts[0][1], /\.mov/);
-assert.match(inlineScripts[0][1], /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
+assert.match(core, /offline-html-studio-draft-v1/);
+assert.match(core, /offline-html-studio-assets-v1/);
+assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
+assert.match(core, /expectedStoreKey/, 'Preview storage writes must match the token’s original page key.');
+assert.match(core, /\.aac/);
+assert.match(core, /\.flac/);
+assert.match(core, /\.mov/);
+assert.match(core, /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
 assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
 const spritePathContext = vm.createContext({
   core: { getFiles: () => [{ path: 'Sprites/Hero.png' }, { path: 'sprites/hero-2.png' }] }
@@ -117,19 +126,19 @@ assert.match(tools, /document\.addEventListener\('keydown', event => \{\s*if \(e
 assert.match(tools, /sibling\.inert = true/, 'The page behind an open dialog must be inert.');
 assert.match(tools, /returnTarget\.focus\(\)/, 'Closing a dialog must restore focus to its opener.');
 assert.match(html, /Design dimensions are saved with the project/, 'Project design-size metadata must explain how preview sizing works.');
-assert.match(html, /setPreview\(id\)/, 'The core editor must support selecting the preview page independently.');
+assert.match(core, /setPreview\(id\)/, 'The core editor must support selecting the preview page independently.');
 assert.match(tools, /core\.setPreview\(start\.id\)/, 'The project start-page setting must update the live preview.');
-assert.match(html, /const rewriteModuleSpecifiers/, 'The preview must rewrite project-relative ES module imports.');
-assert.match(html, /type="importmap"/, 'The preview must provide a local module import map.');
-assert.match(html, /deferredScripts\.push\(scriptMarkup\)/, 'Deferred external scripts must execute after the page body has been parsed.');
-assert.match(html, /data-studio-page/, 'Local links to sibling HTML pages must be routed through the project preview.');
-assert.match(html, /navigate:link\.getAttribute\('data-studio-page'\)/, 'The preview must notify the editor when a local HTML page is opened.');
-assert.match(html, /MAX_WORKSPACE_IMPORT_BYTES=48\*1024\*1024/, 'Ordinary file imports must enforce an aggregate workspace limit.');
-assert.match(html, /safeWorkspacePath\(rawPath\)/, 'Ordinary file imports must reject unsafe or case-conflicting paths.');
-assert.match(html, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout must use cached line metrics rather than rescanning the full file.');
-assert.match(html, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
-assert.match(html, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
-assert.match(html, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
+assert.match(core, /const rewriteModuleSpecifiers/, 'The preview must rewrite project-relative ES module imports.');
+assert.match(core, /type="importmap"/, 'The preview must provide a local module import map.');
+assert.match(core, /deferredScripts\.push\(scriptMarkup\)/, 'Deferred external scripts must execute after the page body has been parsed.');
+assert.match(core, /data-studio-page/, 'Local links to sibling HTML pages must be routed through the project preview.');
+assert.match(core, /navigate:link\.getAttribute\('data-studio-page'\)/, 'The preview must notify the editor when a local HTML page is opened.');
+assert.match(core, /MAX_WORKSPACE_IMPORT_BYTES=48\*1024\*1024/, 'Ordinary file imports must enforce an aggregate workspace limit.');
+assert.match(core, /safeWorkspacePath\(rawPath\)/, 'Ordinary file imports must reject unsafe or case-conflicting paths.');
+assert.match(core, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout must use cached line metrics rather than rescanning the full file.');
+assert.match(core, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
+assert.match(core, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
+assert.match(core, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
 assert.match(tools, /generatedConflicts = generatedPaths\.map/, 'PWA file generation must preflight every generated output path.');
 assert.match(tools, /caseConflict = generatedConflicts\.find\(item => item\.file\.path !== item\.path\)/,
   'PWA generation must reject case-insensitive path conflicts before writing.');
@@ -191,19 +200,16 @@ const uniquePathContext = vm.createContext({ allFiles: () => [{ path: 'Assets/pl
 vm.runInContext(extract(tools, 'function uniqueProjectPath(', 'function addOrUpdateTextFile(') + '\nthis.uniqueProjectPath = uniqueProjectPath;', uniquePathContext);
 assert.equal(uniquePathContext.uniqueProjectPath('assets/player.png'), 'assets/player-2.png', 'Generated paths must avoid case-insensitive collisions.');
 const workspacePathContext = vm.createContext({});
-vm.runInContext(extract(inlineScripts[0][1], 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
+vm.runInContext(extract(core, 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
 assert.equal(workspacePathContext.safeWorkspacePath('assets/player.png'), 'assets/player.png');
 assert.equal(workspacePathContext.safeWorkspacePath('CON.txt'), null, 'Ordinary file imports must reject Windows device names.');
 assert.equal(workspacePathContext.safeWorkspacePath('folder/bad:name.png'), null, 'Ordinary file imports must reject Windows-invalid characters.');
 
-const templateContext = vm.createContext({
-  escapeHTML: value => String(value).replace(/[&<>"']/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[character]))
-});
-vm.runInContext(extract(tools, 'function makeTemplateFiles(', 'async function createProject()') + '\nthis.makeTemplateFiles = makeTemplateFiles;', templateContext);
+const templateContext = vm.createContext({ window: {} });
+vm.runInContext(templatesSource, templateContext);
+const makeTemplateFiles = templateContext.window.MoonlightStudioTemplates.makeFiles;
 for (const name of ['blank', 'clicker', 'platformer', 'topdown', 'puzzle', 'visualnovel']) {
-  const files = templateContext.makeTemplateFiles(name, 'Validation Game');
+  const files = makeTemplateFiles(name, 'Validation Game');
   assert.equal(files.length, 3, name + ' template should create three starter files.');
   const page = files.find(file => file.name === 'index.html');
   const css = files.find(file => file.name === 'style.css');
@@ -217,10 +223,9 @@ for (const name of ['blank', 'clicker', 'platformer', 'topdown', 'puzzle', 'visu
   }
 }
 
-const snippetStart = tools.indexOf('const snippets = [') + 'const snippets = '.length;
-const snippetEnd = tools.indexOf('function renderSnippets()', snippetStart);
-assert.ok(snippetStart >= 0 && snippetEnd > snippetStart, 'Could not locate snippet library.');
-const snippets = vm.runInNewContext(tools.slice(snippetStart, snippetEnd).trim().replace(/;\s*$/, ''));
+const snippetContext = vm.createContext({ window: {} });
+vm.runInContext(snippetsSource, snippetContext);
+const snippets = snippetContext.window.MoonlightStudioSnippets;
 assert.ok(snippets.length >= 10, 'Expected a useful starter snippet library.');
 for (const snippet of snippets) new vm.Script(snippet.code, { filename: 'snippet:' + snippet.id });
 

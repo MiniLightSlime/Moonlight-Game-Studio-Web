@@ -1501,3 +1501,120 @@ textarea:focus-visible, .resize:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .side-tool, .resize::before { transition: none; }
 }
+
+
+/* Accessibility and interaction polish — December 2026.
+   Focused overrides keep the workspace, tool dialogs, and sprite editor
+   consistent without changing project or editor behavior. */
+:root {
+  --focus-ring: #9bd5ff;
+  --focus-ring-offset: 2px;
+}
+:where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+:where(button, input, select, textarea):disabled { cursor: not-allowed; }
+.btn, .side-tool, .file, .tab-main, .tab-close,
+.asset-row, .diagnostic-item, .snippet-row, .tool-card {
+  -webkit-tap-highlight-color: transparent;
+}
+.side-tool, .file { min-height: 40px; }
+.side-tool { height: 40px; border-radius: 9px; }
+.file { height: 40px; border-radius: 7px; }
+.tab-close {
+  display: inline-grid;
+  min-width: 30px;
+  min-height: 30px;
+  place-items: center;
+}
+.tool-card, .asset-row, .diagnostic-item, .snippet-row {
+  transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.tool-card:focus-visible, .asset-row:focus-visible,
+.diagnostic-item:focus-visible, .snippet-row:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2px #9bd5ff26;
+}
+.studio-dialog, .pixel-dialog,
+.studio-dialog-body, .pixel-dialog-body {
+  overscroll-behavior: contain;
+}
+.studio-dialog-body, .pixel-dialog-body { scrollbar-gutter: stable; }
+.studio-dialog-header, .pixel-dialog-header { flex-shrink: 0; }
+.studio-panel input, .studio-panel select,
+.asset-filters input, .asset-filters select,
+.snippet-list-panel input, .sprite-grid-controls input {
+  min-height: 40px;
+}
+.studio-panel input[type="checkbox"],
+.studio-panel input[type="radio"] {
+  min-height: 0;
+  min-width: 0;
+}
+.preview-info, .preview-info span, .info-row { overflow-wrap: anywhere; }
+#statusMessage, #savedStatus { min-width: 0; }
+.toast {
+  max-width: min(390px, calc(100vw - 2rem));
+  overflow-wrap: anywhere;
+  z-index: 100;
+}
+@media (max-width: 740px) {
+  .side-tool, .file { min-height: 42px; height: 42px; }
+  .side-tools { gap: 4px; padding-inline: 8px; }
+  .side-tool { padding-inline: 11px; }
+  .side-actions .btn { min-height: 38px; }
+  .pane-toolbar {
+    min-width: 0;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 42px;
+    flex-basis: auto;
+    row-gap: 6px;
+    padding-block: 6px;
+  }
+  .editor-pane .pane-toolbar .active-file { max-width: min(38%, 11rem); }
+  .mobile-tabs button { min-height: 38px; flex: 1 1 0; }
+  .studio-dialog-header, .pixel-dialog-header { gap: 10px; }
+}
+@media (max-width: 450px) {
+  .studio-dialog .btn, .pixel-dialog .btn { min-height: 38px; }
+  .preview-info { padding-inline: 8px; }
+  .info-row { gap: 5px 9px; }
+  .toast {
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  :where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .btn, .side-tool, .file, .tool-card,
+  .asset-row, .diagnostic-item, .snippet-row {
+    border: 1px solid ButtonText;
+  }
+  .tab.active { outline: 1px solid Highlight; outline-offset: -2px; }
+}
+
+
+/* Workspace view switcher and live status semantics. */
+.mobile-tabs [aria-pressed="true"] {
+  border-color: #5b9ac5;
+  background: #1d3b55;
+  color: #e9f5ff;
+  box-shadow: inset 0 0 0 1px #78b9f022;
+}
+.mobile-tabs [aria-pressed="false"] {
+  color: #9eb2c5;
+}
+#statusMessage[role="status"] { min-width: 0; }
