@@ -5,8 +5,8 @@ This review accompanies the `ui-ux/accessibility-polish-2026-12` branch. It is i
 ## Findings
 
 ### Structure and maintainability
-- The main document had accumulated a large inline editor implementation (about 78 KB) alongside the HTML shell. This made routine markup and layout work harder to review.
-- The repository already separates the studio tools and sprite editor, so keeping the core editor in its own script creates a more consistent structure without changing its runtime API.
+- The main document had accumulated a large inline editor implementation (about 78 KB) and a substantial inline stylesheet alongside the HTML shell. This made routine markup and layout work harder to review.
+- The repository already separates the studio tools and sprite editor, so keeping the core editor in its own script and the shell styles in a cached stylesheet creates a more consistent structure without changing its runtime API.
 - The stylesheet has accumulated several historical override sections. A focused final section is used for the new accessibility and responsive refinements; a full CSS consolidation should be a separate, screenshot-verified change to avoid changing cascade behavior unintentionally.
 
 ### UI and responsive behavior
@@ -22,7 +22,8 @@ This review accompanies the `ui-ux/accessibility-polish-2026-12` branch. It is i
 
 ## Changes in this branch
 
-- Extracted the core editor script from `index.html` into `studio-core.js` and loaded it as a deferred script before the existing deferred tool scripts. This keeps the existing execution order and public `window.MoonlightStudio` API.
+- Extracted the core editor script from `index.html` into `studio-core.js` and loaded it as a deferred script before the existing deferred tool scripts.
+- Extracted the main shell stylesheet into `studio-shell.css`, leaving the HTML document focused on structure and loading the shell CSS before the tool-specific overrides. This keeps the existing execution order and public `window.MoonlightStudio` API.
 - Updated static validation to syntax-check the extracted core script and to check that the HTML shell references it instead of embedding the large implementation.
 - Increased the practical touch target height for file and tool rows, and enlarged tab-close hit areas.
 - Added consistent keyboard focus treatment, including tool cards and other custom interactive surfaces.
