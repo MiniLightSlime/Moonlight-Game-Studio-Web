@@ -15,8 +15,8 @@ assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>')
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 const studioCss = readFileSync('studio-tools.css', 'utf8');
 
-assert.match(html, /<script src=["']studio-core\\.js["'] defer><\\/script>/, 'The core editor should load as a separate deferred script.');
-assert.doesNotMatch(html, /<script>\\s*\\(\\(\\)\\s*=>/, 'The core editor should not be embedded in index.html.');
+assert.match(html, /<script src=["']studio-core\.js["'] defer><\/script>/, 'The core editor should load as a separate deferred script.');
+assert.doesNotMatch(html, /<script>\s*\(\(\)\s*=>/, 'The core editor should not be embedded in index.html.');
 new vm.Script(core, { filename: 'studio-core.js' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
 new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
