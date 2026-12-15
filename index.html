@@ -41,6 +41,13 @@
         <div class="side-head"><span class="eyebrow">Project files</span><span id="fileTotal">0 files</span></div>
         <div class="side-actions"><button class="btn small" id="newHtmlBtn">＋ New HTML</button><button class="btn small" id="newFileBtn">＋ New file</button></div>
         <div class="files" id="fileList" aria-label="Open files"></div>
+        <div class="file-remove-check" id="fileRemoveCheck" hidden role="group" aria-labelledby="fileRemoveCheckText">
+          <p id="fileRemoveCheckText">Remove this file from the project?</p>
+          <div class="file-remove-actions">
+            <button class="btn small" id="fileRemoveCancel" type="button">Cancel</button>
+            <button class="btn small danger" id="fileRemoveConfirm" type="button">Remove file</button>
+          </div>
+        </div>
         <div class="side-bottom"><details class="shortcut-details"><summary>Keyboard shortcuts</summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> versioned save<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor</div></details></div>
       </div>
     </aside>
@@ -106,7 +113,32 @@
   <section class="studio-dialog asset-dialog" role="dialog" aria-modal="true" aria-labelledby="assetTitle">
     <header class="studio-dialog-header"><div><h2 id="assetTitle">Asset browser</h2><p id="assetSummary">Browse the files used by your game.</p></div><button class="btn quiet square" data-close-modal="assetModal" aria-label="Close asset browser">×</button></header>
     <div class="studio-dialog-body asset-layout">
-      <section class="asset-list-panel"><div class="asset-filters"><input id="assetSearch" placeholder="Search assets…" aria-label="Search assets"><select id="assetFilter" aria-label="Filter assets"><option value="all">All assets</option><option value="image">Images</option><option value="audio">Audio</option><option value="video">Video</option><option value="font">Fonts</option><option value="other">Other</option></select><button class="btn small" id="assetImportBtn">＋ Import</button></div><div class="asset-list" id="assetList"></div></section>
+      <section class="asset-list-panel">
+        <div class="asset-filters">
+          <input id="assetSearch" placeholder="Search assets…" aria-label="Search assets">
+          <select id="assetFilter" aria-label="Filter assets">
+            <option value="all">All assets</option><option value="image">Images</option><option value="audio">Audio</option><option value="video">Video</option><option value="font">Fonts</option><option value="other">Other</option>
+          </select>
+          <button class="btn small" id="assetImportBtn" type="button">＋ Import</button>
+        </div>
+        <div class="asset-selection-toolbar" id="assetSelectionToolbar">
+          <label class="asset-select-all"><input id="assetSelectAll" type="checkbox"><span>Select visible</span></label>
+          <span class="asset-selection-count" id="assetSelectionCount" role="status" aria-live="polite">0 selected</span>
+          <button class="btn small danger" id="assetRemoveSelectedBtn" type="button" disabled>Remove selected</button>
+        </div>
+        <div class="asset-delete-confirm" id="assetDeleteConfirm" hidden role="group" aria-labelledby="assetDeleteConfirmTitle">
+          <div class="asset-delete-copy">
+            <strong id="assetDeleteConfirmTitle">Confirm asset removal</strong>
+            <p id="assetDeleteSummary">Remove selected assets from this project? This cannot be undone.</p>
+          </div>
+          <label class="asset-delete-ack"><input id="assetDeleteAcknowledge" type="checkbox"> I understand this cannot be undone.</label>
+          <div class="asset-delete-actions">
+            <button class="btn small" id="assetCancelRemoveBtn" type="button">Cancel</button>
+            <button class="btn small danger" id="assetConfirmRemoveBtn" type="button" disabled>Remove assets</button>
+          </div>
+        </div>
+        <div class="asset-list" id="assetList"></div>
+      </section>
       <section class="asset-preview-panel"><div class="asset-preview" id="assetPreview"><strong>Select an asset</strong><span>Images, audio, and video can be previewed here.</span></div><div class="asset-details" id="assetDetails"></div><section class="sprite-slicer" id="spriteSlicer" hidden><h3>Sprite sheet slicer</h3><p>Split a sprite sheet into individual PNG frames.</p><div class="sprite-grid-controls"><label>Columns<input id="spriteColumns" type="number" min="1" max="32" value="4"></label><label>Rows<input id="spriteRows" type="number" min="1" max="32" value="4"></label><label>Margin<input id="spriteMargin" type="number" min="0" max="512" value="0"></label><label>Spacing<input id="spriteSpacing" type="number" min="0" max="256" value="0"></label></div><button class="btn small primary" id="sliceSpritesBtn">Slice into frames</button><small id="spriteSliceInfo">Choose a sprite sheet image to begin.</small></section></section>
     </div>
   </section>
