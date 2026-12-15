@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const html = readFileSync('index.html', 'utf8');
 const tools = readFileSync('studio-tools.js', 'utf8');
 const spriteEditor = readFileSync('sprite-editor.js', 'utf8');
+const core = readFileSync('studio-core.js', 'utf8');
 const version = readFileSync('VERSION', 'utf8').trim();
 const changelog = readFileSync('CHANGELOG.md', 'utf8');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'VERSION must use standard major.minor.patch semantic versioning.');
@@ -14,9 +15,9 @@ assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>')
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 const studioCss = readFileSync('studio-tools.css', 'utf8');
 
-const inlineScripts = [...html.matchAll(/<script>\s*((?:\(\(\)\s*=>)[\s\S]*?)\n<\/script>/g)];
-assert.equal(inlineScripts.length, 1, 'Expected one inline core editor script.');
-new vm.Script(inlineScripts[0][1], { filename: 'index.html:inline-core' });
+assert.match(html, /<script src=["']studio-core\\.js["'] defer><\\/script>/, 'The core editor should load as a separate deferred script.');
+assert.doesNotMatch(html, /<script>\\s*\\(\\(\\)\\s*=>/, 'The core editor should not be embedded in index.html.');
+new vm.Script(core, { filename: 'studio-core.js' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
 new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
 
@@ -78,14 +79,14 @@ assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing H
 for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
-assert.match(inlineScripts[0][1], /offline-html-studio-draft-v1/);
-assert.match(inlineScripts[0][1], /offline-html-studio-assets-v1/);
-assert.match(inlineScripts[0][1], /previewTokenStores/, 'Preview storage must be associated with a preview token.');
-assert.match(inlineScripts[0][1], /expectedStoreKey/, 'Preview storage writes must match the token’s original page key.');
-assert.match(inlineScripts[0][1], /\.aac/);
-assert.match(inlineScripts[0][1], /\.flac/);
-assert.match(inlineScripts[0][1], /\.mov/);
-assert.match(inlineScripts[0][1], /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
+assert.match(core, /offline-html-studio-draft-v1/);
+assert.match(core, /offline-html-studio-assets-v1/);
+assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
+assert.match(core, /expectedStoreKey/, 'Preview storage writes must match the token’s original page key.');
+assert.match(core, /\.aac/);
+assert.match(core, /\.flac/);
+assert.match(core, /\.mov/);
+assert.match(core, /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
 assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
 const spritePathContext = vm.createContext({
   core: { getFiles: () => [{ path: 'Sprites/Hero.png' }, { path: 'sprites/hero-2.png' }] }
@@ -191,7 +192,7 @@ const uniquePathContext = vm.createContext({ allFiles: () => [{ path: 'Assets/pl
 vm.runInContext(extract(tools, 'function uniqueProjectPath(', 'function addOrUpdateTextFile(') + '\nthis.uniqueProjectPath = uniqueProjectPath;', uniquePathContext);
 assert.equal(uniquePathContext.uniqueProjectPath('assets/player.png'), 'assets/player-2.png', 'Generated paths must avoid case-insensitive collisions.');
 const workspacePathContext = vm.createContext({});
-vm.runInContext(extract(inlineScripts[0][1], 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
+vm.runInContext(extract(core, 'function safeWorkspacePath(', 'async function readInputs(') + '\nthis.safeWorkspacePath = safeWorkspacePath;', workspacePathContext);
 assert.equal(workspacePathContext.safeWorkspacePath('assets/player.png'), 'assets/player.png');
 assert.equal(workspacePathContext.safeWorkspacePath('CON.txt'), null, 'Ordinary file imports must reject Windows device names.');
 assert.equal(workspacePathContext.safeWorkspacePath('folder/bad:name.png'), null, 'Ordinary file imports must reject Windows-invalid characters.');
