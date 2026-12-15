@@ -36,7 +36,8 @@ await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen))
 const address = server.address();
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const pageErrors = [], consoleErrors = [];
+const pageErrors = [], consoleErrors = [], browserDialogs = [];
+page.on('dialog', async dialog => { browserDialogs.push(dialog.type()); await dialog.dismiss(); });
 page.on('pageerror', error => pageErrors.push(error.stack || error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 async function waitForStudio() {
@@ -87,7 +88,7 @@ try {
         '.tabbar', '.tab-actions', '.pane-toolbar', '.findbar',
         '.preview-info', '.info-row', '.studio-dialog', '.studio-dialog-header',
         '.studio-dialog-body', '.project-layout', '.field-pair', '.project-stat-grid',
-        '.tool-grid', '.tool-card', '.asset-layout', '.asset-filters',
+        '.tool-grid', '.tool-card', '.asset-layout', '.asset-filters', '.asset-selection-toolbar', '.asset-delete-confirm', '.file-remove-check',
         '.diagnostics-toolbar', '.diagnostic-item', '.snippets-layout',
         '.build-actions', '.pixel-dialog-header', '.pixel-toolbar',
         '.pixel-editor-layout', '.pixel-stage-toolbar', '.pixel-statusbar'
@@ -213,6 +214,61 @@ try {
   assert.equal(await page.locator('#projectModal').evaluate(element => element.contains(document.activeElement)), true, 'Keyboard focus must stay inside the dialog.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'projectBtn');
+
+  await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    await core.clearFiles();
+    core.addFile('index.html', '<!doctype html><html><body><h1>Asset removal test</h1></body></html>', { path: 'index.html', quiet: true });
+    core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
+    core.addFile('theme.ogg', '', { path: 'assets/theme.ogg', binary: true, imageData: 'data:audio/ogg;base64,T2dnUw==', mimeType: 'audio/ogg', byteSize: 6, quiet: true });
+    core.addFile('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>', { path: 'assets/logo.svg', quiet: true });
+  });
+  await page.locator('[data-open-tool="assets"]').click();
+  await page.locator('#assetModal').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '3 assets in this project');
+  assert.equal(await page.locator('#assetList .asset-row').count(), 3, 'The asset browser should list all imported assets.');
+  await assertAccessibleNames('#assetModal');
+  const assetCheckboxes = page.locator('#assetList .asset-select input');
+  await assetCheckboxes.nth(0).check();
+  assert.equal(await page.locator('#assetSelectionCount').textContent(), '1 selected');
+  assert.equal(await page.locator('#assetSelectAll').evaluate(element => element.indeterminate), true,
+    'Select visible should expose a partial-selection state.');
+  await page.locator('#assetSelectAll').check();
+  assert.equal(await page.locator('#assetSelectionCount').textContent(), '3 selected',
+    'Select visible should select every currently filtered asset.');
+  await page.locator('#assetRemoveSelectedBtn').click();
+  await page.locator('#assetDeleteConfirm').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#assetDeleteSummary').textContent(), /Remove 3 selected assets/);
+  assert.equal(await page.locator('#assetConfirmRemoveBtn').isDisabled(), true,
+    'Bulk removal must stay disabled until the in-app acknowledgement is checked.');
+  await page.locator('#assetDeleteAcknowledge').check();
+  assert.equal(await page.locator('#assetConfirmRemoveBtn').isDisabled(), false);
+  const dialogsBeforeAssetRemoval = browserDialogs.length;
+  await page.locator('#assetConfirmRemoveBtn').click();
+  await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '0 assets in this project');
+  assert.equal(await page.locator('#assetList .asset-row').count(), 0);
+  assert.equal(await page.locator('#assetSelectionCount').textContent(), '0 selected');
+  assert.equal(browserDialogs.length, dialogsBeforeAssetRemoval,
+    'Bulk asset removal should use the in-app check instead of a browser dialog.');
+  await page.getByRole('button', { name: 'Close asset browser' }).click();
+
+  await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    await core.clearFiles();
+    const file = core.addFile('remove-me.html', '<!doctype html><html><body>Unsaved page</body></html>', { path: 'remove-me.html', isNew: true, quiet: true });
+    core.activate(file.id);
+  });
+  await page.locator('#tabs button[aria-label="Remove remove-me.html from project"]').click();
+  await page.locator('#fileRemoveCheck').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#fileRemoveCheckText').textContent(), /unsaved changes that will be discarded/,
+    'The in-app file-removal check should warn about unsaved edits.');
+  await assertAccessibleNames('#fileRemoveCheck');
+  const dialogsBeforeFileRemoval = browserDialogs.length;
+  await page.locator('#fileRemoveConfirm').click();
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('remove-me.html') === null);
+  assert.equal(browserDialogs.length, dialogsBeforeFileRemoval,
+    'Project-file removal should use the in-app check instead of a browser dialog.');
+  assert.equal(await page.locator('#fileRemoveCheck').isVisible(), false);
 
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
