@@ -1906,3 +1906,47 @@ button, input, select, textarea:not(#code) {
   .asset-delete-confirm { align-items: flex-start; }
   .asset-delete-actions { width: 100%; }
 }
+
+
+/* Normalize the remaining utility labels and metadata to the shared type/color scale. */
+.sidebar-top-copy strong {
+  color: var(--text);
+  font-size: var(--font-size-sm);
+}
+.sidebar-top-copy span,
+.side-section-head .eyebrow,
+.side-head .eyebrow,
+.shortcut-details,
+.shortcut-details summary,
+.shortcut-tip,
+.shortcut-tip kbd,
+.tool-card small,
+.diagnostic-level,
+.build-notes ul,
+.sprite-slicer p,
+.sprite-slicer small,
+.viewport-preset {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.side-section-head .eyebrow, .side-head .eyebrow { letter-spacing: var(--tracking-label); }
+.asset-thumb {
+  background: var(--surface);
+  color: var(--accent);
+  font-size: var(--font-size-xs);
+}
+.asset-preview .font-sample {
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xl);
+}
+.project-stat-grid div {
+  border-color: var(--line);
+  background: var(--panel2);
+}
+.project-stat-grid strong { color: var(--text); font-size: var(--font-size-lg); }
+.project-stat-grid span { color: var(--muted); font-size: var(--font-size-xs); }
+.pixel-title-wrap p { color: var(--muted); font-size: var(--font-size-xs); }
+.pixel-header-actions .btn { font-size: var(--font-size-xs); }
+.preview-pane #consoleBtn,
+.preview-pane .pane-toolbar .pane-title { font-size: var(--font-size-sm); }
