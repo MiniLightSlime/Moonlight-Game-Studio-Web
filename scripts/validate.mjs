@@ -6,6 +6,8 @@ const html = readFileSync('index.html', 'utf8');
 const tools = readFileSync('studio-tools.js', 'utf8');
 const spriteEditor = readFileSync('sprite-editor.js', 'utf8');
 const core = readFileSync('studio-core.js', 'utf8');
+const templatesSource = readFileSync('studio-templates.js', 'utf8');
+const snippetsSource = readFileSync('studio-snippets.js', 'utf8');
 const version = readFileSync('VERSION', 'utf8').trim();
 const changelog = readFileSync('CHANGELOG.md', 'utf8');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'VERSION must use standard major.minor.patch semantic versioning.');
@@ -18,6 +20,8 @@ const studioCss = readFileSync('studio-tools.css', 'utf8');
 assert.match(html, /<script src=["']studio-core\.js["'] defer><\/script>/, 'The core editor should load as a separate deferred script.');
 assert.doesNotMatch(html, /<script>\s*\(\(\)\s*=>/, 'The core editor should not be embedded in index.html.');
 new vm.Script(core, { filename: 'studio-core.js' });
+new vm.Script(templatesSource, { filename: 'studio-templates.js' });
+new vm.Script(snippetsSource, { filename: 'studio-snippets.js' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
 new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
 
@@ -197,14 +201,11 @@ assert.equal(workspacePathContext.safeWorkspacePath('assets/player.png'), 'asset
 assert.equal(workspacePathContext.safeWorkspacePath('CON.txt'), null, 'Ordinary file imports must reject Windows device names.');
 assert.equal(workspacePathContext.safeWorkspacePath('folder/bad:name.png'), null, 'Ordinary file imports must reject Windows-invalid characters.');
 
-const templateContext = vm.createContext({
-  escapeHTML: value => String(value).replace(/[&<>"']/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[character]))
-});
-vm.runInContext(extract(tools, 'function makeTemplateFiles(', 'async function createProject()') + '\nthis.makeTemplateFiles = makeTemplateFiles;', templateContext);
+const templateContext = vm.createContext({ window: {} });
+vm.runInContext(templatesSource, templateContext);
+const makeTemplateFiles = templateContext.window.MoonlightStudioTemplates.makeFiles;
 for (const name of ['blank', 'clicker', 'platformer', 'topdown', 'puzzle', 'visualnovel']) {
-  const files = templateContext.makeTemplateFiles(name, 'Validation Game');
+  const files = makeTemplateFiles(name, 'Validation Game');
   assert.equal(files.length, 3, name + ' template should create three starter files.');
   const page = files.find(file => file.name === 'index.html');
   const css = files.find(file => file.name === 'style.css');
@@ -218,10 +219,9 @@ for (const name of ['blank', 'clicker', 'platformer', 'topdown', 'puzzle', 'visu
   }
 }
 
-const snippetStart = tools.indexOf('const snippets = [') + 'const snippets = '.length;
-const snippetEnd = tools.indexOf('function renderSnippets()', snippetStart);
-assert.ok(snippetStart >= 0 && snippetEnd > snippetStart, 'Could not locate snippet library.');
-const snippets = vm.runInNewContext(tools.slice(snippetStart, snippetEnd).trim().replace(/;\s*$/, ''));
+const snippetContext = vm.createContext({ window: {} });
+vm.runInContext(snippetsSource, snippetContext);
+const snippets = snippetContext.window.MoonlightStudioSnippets;
 assert.ok(snippets.length >= 10, 'Expected a useful starter snippet library.');
 for (const snippet of snippets) new vm.Script(snippet.code, { filename: 'snippet:' + snippet.id });
 
