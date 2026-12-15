@@ -15,7 +15,7 @@
   const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
   const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
-  let files=[];let activeId=null;let previewId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let draftWarningShown=false;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
+  let files=[];let activeId=null;let previewId=null;let pendingCloseFileId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let draftWarningShown=false;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();
   const measuringContext=document.createElement('canvas').getContext('2d');
   const active=()=>files.find(f=>f.id===activeId)||null;
   const pickPreview=()=>files.find(f=>f.id===previewId)||files.find(f=>/\.html?$/i.test(f.name))||null;
@@ -74,7 +74,33 @@
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
   function renderFileDirty(){for(let i=0;i<els.fileList.children.length;i++){const node=els.fileList.children[i],f=files[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const exists=node.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';node.append(d);}else if(!dirty&&exists)exists.remove();}for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
   function activate(id){const f=files.find(x=>x.id===id);if(!f)return;activeId=f.id;isLoading=true;els.code.value=f.binary?'':f.content;els.codeViewport.scrollTop=0;els.codeViewport.scrollLeft=0;isLoading=false;els.language.textContent=typeName(f.name);els.fileStatus.textContent=typeName(f.name);if(/\.html?$/i.test(f.name))previewId=f.id;renderFiles();renderStats();schedulePreview();status('Editing '+f.name);if(!f.binary)els.code.focus();}
-  function closeFile(id){const i=files.findIndex(f=>f.id===id);if(i<0)return;const f=files[i];const warning=!f.binary&&f.content!==f.savedContent?' This file has unsaved changes.':'';if(!confirm('Remove '+f.path+' from this project?'+warning+' The file and any stored asset data will be removed from this workspace.'))return;files.splice(i,1);if(f.binary)deleteAsset(f.path);if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;if(previewId===id)previewId=null;const next=active();if(next)activate(next.id);else{els.code.value='';renderFiles();renderStats();schedulePreview();}scheduleDraft();}
+  function closeFile(id){
+    const i=files.findIndex(f=>f.id===id);
+    if(i<0)return;
+    const f=files[i];
+    const warning=!f.binary&&f.content!==f.savedContent?' It has unsaved changes that will be discarded.':'';
+    pendingCloseFileId=id;
+    $('fileRemoveCheckText').textContent='Remove '+f.path+' from this project?'+warning+' This cannot be undone.';
+    $('fileRemoveCheck').hidden=false;
+    $('fileRemoveConfirm').focus();
+  }
+  function removePendingFile(){
+    const id=pendingCloseFileId;
+    if(id===null)return;
+    const i=files.findIndex(f=>f.id===id);
+    pendingCloseFileId=null;
+    $('fileRemoveCheck').hidden=true;
+    if(i<0)return;
+    const f=files[i];
+    files.splice(i,1);
+    if(f.binary)deleteAsset(f.path);
+    if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;
+    if(previewId===id)previewId=null;
+    const next=active();
+    if(next)activate(next.id);
+    else{els.code.value='';renderFiles();renderStats();schedulePreview();}
+    scheduleDraft();
+  }
   function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}
   const formatBytes=bytes=>bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB';
   function measureEditorContent(value){
@@ -925,7 +951,9 @@
   async function setup(){
     setupVersionControls();
     $('sidebarToggle').onclick=()=>setSidebarHidden(!els.sidebar.classList.contains('hidden'));$('openBtn').onclick=openFiles;$('fileInput').addEventListener('change',async e=>{await readInputs([...e.target.files]);e.target.value='';});$('folderBtn').onclick=()=>$('folderInput').click();$('folderInput').addEventListener('change',async e=>{await readInputs([...e.target.files]);e.target.value='';});$('saveBtn').onclick=saveFile;
-    $('newHtmlBtn').onclick=()=>createNew('index.html',starterHTML);$('newFileBtn').onclick=()=>{const name=prompt('New file name (e.g. styles.css, script.js, notes.md):','styles.css');if(name){const valid=safeFilename(name.trim());if(valid)createNew(valid,'');}};
+    $('newHtmlBtn').onclick=()=>createNew('index.html',starterHTML);
+    $('fileRemoveCancel').addEventListener('click',()=>{pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;});
+    $('fileRemoveConfirm').addEventListener('click',removePendingFile);$('newFileBtn').onclick=()=>{const name=prompt('New file name (e.g. styles.css, script.js, notes.md):','styles.css');if(name){const valid=safeFilename(name.trim());if(valid)createNew(valid,'');}};
     els.code.addEventListener('input',syncActive);
     els.code.addEventListener('click',updateCursor);els.code.addEventListener('keyup',()=>{updateCursor();revealCaret();});els.code.addEventListener('keydown',e=>{if(!smartKeys(e))handleIndent(e);});
     $('undoBtn').onclick=()=>{els.code.focus();document.execCommand('undo');syncActive();};$('findToggle').onclick=()=>toggleSearch(!els.findbar.classList.contains('show'));$('findClose').onclick=()=>toggleSearch(false);$('findNext').onclick=()=>moveFind(1);$('findPrev').onclick=()=>moveFind(-1);$('replaceOne').onclick=()=>replaceMatch(false);$('replaceAll').onclick=()=>replaceMatch(true);els.findInput.addEventListener('input',findMatches);els.findInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();moveFind(e.shiftKey?-1:1);}if(e.key==='Escape')toggleSearch(false);});
@@ -993,6 +1021,25 @@
       if(activeId===id){const next=files.find(x=>!x.binary);if(next)activate(next.id);else{activeId=null;els.code.value='';renderFiles();renderStats();schedulePreview();}}
       else renderFiles();
       scheduleDraft();schedulePreview();return true;
+    },
+    async removeFiles(ids){
+      const requested=new Set(Array.isArray(ids)?ids:[]);
+      const removed=[];
+      for(const file of files){
+        if(!requested.has(file.id))continue;
+        try{if(file.binary)await deleteAsset(file.path);removed.push(file);}catch{}
+      }
+      if(!removed.length)return [];
+      const removedIds=new Set(removed.map(file=>file.id));
+      files=files.filter(file=>!removedIds.has(file.id));
+      if(removedIds.has(previewId))previewId=null;
+      if(removedIds.has(activeId)){
+        const next=files.find(file=>!file.binary);
+        if(next)activate(next.id);
+        else{activeId=null;els.code.value='';renderFiles();renderStats();schedulePreview();}
+      }else{renderFiles();renderStats();}
+      scheduleDraft();schedulePreview();
+      return [...removedIds];
     },
     syncExternalChanges(){renderFiles();renderFileDirty();renderStats();scheduleDraft();schedulePreview();}
   };
