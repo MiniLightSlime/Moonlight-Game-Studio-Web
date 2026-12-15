@@ -1012,12 +1012,14 @@
     async clearFiles(options={}){
       const preserve=options.preserveAssetPaths instanceof Set?options.preserveAssetPaths:new Set();
       for(const f of files)if(f.binary&&!preserve.has(f.path))await deleteAsset(f.path);
+      pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;
       files=[];activeId=null;previewId=null;els.code.value='';
       renderFiles();renderStats();scheduleDraft();schedulePreview();
     },
     async removeFile(id){
       const index=files.findIndex(f=>f.id===id);if(index<0)return false;
       const f=files[index];if(f.binary)await deleteAsset(f.path);files.splice(index,1);
+      if(pendingCloseFileId===id){pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;}
       if(activeId===id){const next=files.find(x=>!x.binary);if(next)activate(next.id);else{activeId=null;els.code.value='';renderFiles();renderStats();schedulePreview();}}
       else renderFiles();
       scheduleDraft();schedulePreview();return true;
@@ -1031,6 +1033,7 @@
       }
       if(!removed.length)return [];
       const removedIds=new Set(removed.map(file=>file.id));
+      if(removedIds.has(pendingCloseFileId)){pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;}
       files=files.filter(file=>!removedIds.has(file.id));
       if(removedIds.has(previewId))previewId=null;
       if(removedIds.has(activeId)){
