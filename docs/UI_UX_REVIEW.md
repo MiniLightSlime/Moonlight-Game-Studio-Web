@@ -39,7 +39,8 @@ This review documents the UI/UX, accessibility, responsive-design, and code-orga
 
 - GitHub Actions static validation and Playwright browser smoke tests passed on the PR head before the release metadata update.
 - The browser suite covers responsive widths from 320px through desktop, visible workspace and dialog control names, all six dialogs, mobile view state, keyboard dialog behavior, project preview and navigation, ES module imports, clicker save restoration, and PWA path-conflict safety.
-- The release metadata update is limited to the version label, `VERSION`, changelog, and documentation; CI is being rerun against the final release-preparation commit.
+- The release metadata update is limited to the app version, `VERSION`, changelog, and release documentation; the final PR checks provide the authoritative test result.
+- The release packaging workflow is updated to verify that every extracted editor module is included in the distributable ZIP.
 - No screenshot-based visual comparison or dedicated runtime performance benchmark was run.
 
 ## Follow-up opportunities

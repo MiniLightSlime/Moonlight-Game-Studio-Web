@@ -15,6 +15,7 @@ Notable project changes are recorded newest first.
 ### Documentation
 - Add the UI/UX review with audit findings, architecture notes, verification scope, and follow-up opportunities.
 - Expand static and browser validation across the extracted modules, templates, snippets, responsive layouts, dialogs, and project workflows.
+- Verify the release ZIP includes the extracted core, shell, template, and snippet modules.
 
 ## [0.2.0] - 2026-12-14
 
