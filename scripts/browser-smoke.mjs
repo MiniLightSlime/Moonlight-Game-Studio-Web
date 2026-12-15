@@ -230,26 +230,37 @@ try {
   await assertAccessibleNames('#assetModal');
   const assetCheckboxes = page.locator('#assetList .asset-select input');
   await assetCheckboxes.nth(0).check();
-  assert.equal(await page.locator('#assetSelectionCount').textContent(), '1 selected');
+  await assetCheckboxes.nth(1).check();
+  assert.equal(await page.locator('#assetSelectionCount').textContent(), '2 selected');
   assert.equal(await page.locator('#assetSelectAll').evaluate(element => element.indeterminate), true,
     'Select visible should expose a partial-selection state.');
-  await page.locator('#assetSelectAll').check();
-  assert.equal(await page.locator('#assetSelectionCount').textContent(), '3 selected',
-    'Select visible should select every currently filtered asset.');
   await page.locator('#assetRemoveSelectedBtn').click();
   await page.locator('#assetDeleteConfirm').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#assetDeleteSummary').textContent(), /Remove 3 selected assets/);
+  assert.match(await page.locator('#assetDeleteSummary').textContent(), /Remove 2 selected assets/);
   assert.equal(await page.locator('#assetConfirmRemoveBtn').isDisabled(), true,
     'Bulk removal must stay disabled until the in-app acknowledgement is checked.');
   await page.locator('#assetDeleteAcknowledge').check();
   assert.equal(await page.locator('#assetConfirmRemoveBtn').isDisabled(), false);
   const dialogsBeforeAssetRemoval = browserDialogs.length;
   await page.locator('#assetConfirmRemoveBtn').click();
+  await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '1 asset in this project');
+  assert.equal(await page.locator('#assetList .asset-row').count(), 1);
+  assert.match(await page.locator('#assetList').textContent(), /logo\.svg/,
+    'Unselected assets should remain in the project.');
+  assert.equal(browserDialogs.length, dialogsBeforeAssetRemoval,
+    'Bulk asset removal should use the in-app check instead of a browser dialog.');
+  await page.locator('#assetSelectAll').check();
+  assert.equal(await page.locator('#assetSelectionCount').textContent(), '1 selected',
+    'Select visible should select the remaining filtered asset.');
+  await page.locator('#assetRemoveSelectedBtn').click();
+  await page.locator('#assetDeleteConfirm').waitFor({ state: 'visible' });
+  await page.locator('#assetDeleteAcknowledge').check();
+  await page.locator('#assetConfirmRemoveBtn').click();
   await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '0 assets in this project');
   assert.equal(await page.locator('#assetList .asset-row').count(), 0);
   assert.equal(await page.locator('#assetSelectionCount').textContent(), '0 selected');
   assert.equal(browserDialogs.length, dialogsBeforeAssetRemoval,
-    'Bulk asset removal should use the in-app check instead of a browser dialog.');
+    'Select-visible removal should not open a browser dialog.');
   await page.getByRole('button', { name: 'Close asset browser' }).click();
 
   await page.evaluate(async () => {
@@ -269,6 +280,20 @@ try {
   assert.equal(browserDialogs.length, dialogsBeforeFileRemoval,
     'Project-file removal should use the in-app check instead of a browser dialog.');
   assert.equal(await page.locator('#fileRemoveCheck').isVisible(), false);
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    await core.clearFiles();
+    const file = core.addFile('mobile-remove.html', '<!doctype html><html><body>Mobile removal</body></html>', { path: 'mobile-remove.html', isNew: true, quiet: true });
+    core.activate(file.id);
+  });
+  await page.locator('#tabs button[aria-label="Remove mobile-remove.html from project"]').click();
+  await page.locator('#fileRemoveCheck').waitFor({ state: 'visible' });
+  await assertNoHorizontalOverflow('In-app file removal check at 390px');
+  await page.locator('#fileRemoveCancel').click();
+  assert.equal(await page.locator('#fileRemoveCheck').isVisible(), false);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
