@@ -13,6 +13,7 @@
   const MAX_SOURCE_IMAGE_DIMENSION = 8192;
   const project = { name: 'Untitled Game', width: 1280, height: 720, startFile: 'index.html', template: 'blank' };
   let selectedAssetId = null;
+  const selectedAssetIds = new Set();
   let selectedSnippetId = null;
   let diagnostics = [];
   const ext = name => (String(name).split('.').pop() || '').toLowerCase();
@@ -314,6 +315,8 @@
     if (importedAssets.length) await core.saveAssets(importedAssets);
     await core.clearFiles({ preserveAssetPaths: new Set(importedAssets.map(asset => asset.path)) });
     selectedAssetId = null;
+    selectedAssetIds.clear();
+    resetAssetRemovalCheck();
     for (const item of clean) {
       if (item.binary) {
         core.addFile(item.name, '', { path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize, quiet: true });
@@ -360,6 +363,8 @@
     if (allFiles().length && !confirm('Create a new project and replace the current workspace?')) return;
     await core.clearFiles();
     selectedAssetId = null;
+    selectedAssetIds.clear();
+    resetAssetRemovalCheck();
     Object.assign(project, { name, width, height, template, startFile: 'index.html' });
     makeTemplateFiles(template, name).forEach(file => core.addFile(file.name, file.content, { path: file.path, quiet: true }));
     const start = allFiles().find(file => file.path === 'index.html');
@@ -499,54 +504,148 @@
     if (/\.svg$/i.test(file.name) && !file.binary) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(file.content);
     return '';
   }
-  function renderAssetBrowser() {
-    const list = $('assetList');
+  function getVisibleAssets() {
     const query = $('assetSearch').value.trim().toLowerCase();
     const filter = $('assetFilter').value;
-    const visible = assets().filter(file => {
+    return assets().filter(file => {
       const type = classifyAsset(file);
-      return (filter === 'all' || type === filter) && (!query || file.name.toLowerCase().includes(query) || file.path.toLowerCase().includes(query));
+      return (filter === 'all' || type === filter) &&
+        (!query || file.name.toLowerCase().includes(query) || file.path.toLowerCase().includes(query));
     });
+  }
+  function resetAssetRemovalCheck() {
+    $('assetDeleteConfirm').hidden = true;
+    $('assetDeleteAcknowledge').checked = false;
+    $('assetConfirmRemoveBtn').disabled = true;
+  }
+  function updateAssetSelectionUI(visible = getVisibleAssets()) {
+    const currentIds = new Set(assets().map(file => file.id));
+    for (const id of selectedAssetIds) if (!currentIds.has(id)) selectedAssetIds.delete(id);
+    const selectedVisible = visible.filter(file => selectedAssetIds.has(file.id)).length;
+    const count = selectedAssetIds.size;
+    $('assetSelectionCount').textContent = count + ' selected';
+    $('assetRemoveSelectedBtn').disabled = count === 0;
+    const selectAll = $('assetSelectAll');
+    selectAll.disabled = visible.length === 0;
+    selectAll.checked = visible.length > 0 && selectedVisible === visible.length;
+    selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visible.length;
+    if (!$('assetDeleteConfirm').hidden) {
+      if (!count) resetAssetRemovalCheck();
+      else {
+        $('assetDeleteSummary').textContent = 'Remove ' + count + ' selected asset' + (count === 1 ? '' : 's') + ' from this project? This cannot be undone.';
+        $('assetConfirmRemoveBtn').disabled = !$('assetDeleteAcknowledge').checked;
+      }
+    }
+  }
+  function renderAssetBrowser() {
+    const list = $('assetList');
+    const visible = getVisibleAssets();
     list.replaceChildren();
     $('assetSummary').textContent = assets().length + ' assets in this project';
     visible.forEach(file => {
       const row = document.createElement('div');
-      row.className = 'asset-row' + (file.id === selectedAssetId ? ' selected' : '');
+      row.className = 'asset-row' +
+        (file.id === selectedAssetId ? ' selected' : '') +
+        (selectedAssetIds.has(file.id) ? ' selected-for-removal' : '');
+
+      const selectLabel = document.createElement('label');
+      selectLabel.className = 'asset-select';
+      const selectInput = document.createElement('input');
+      selectInput.type = 'checkbox';
+      selectInput.checked = selectedAssetIds.has(file.id);
+      selectInput.setAttribute('aria-label', 'Select ' + file.path + ' for removal');
+      const selectMark = document.createElement('span');
+      selectMark.className = 'asset-select-mark';
+      selectMark.setAttribute('aria-hidden', 'true');
+      selectLabel.append(selectInput, selectMark);
+      selectInput.addEventListener('change', () => {
+        if (selectInput.checked) selectedAssetIds.add(file.id);
+        else selectedAssetIds.delete(file.id);
+        resetAssetRemovalCheck();
+        row.classList.toggle('selected-for-removal', selectInput.checked);
+        updateAssetSelectionUI(visible);
+      });
+
       const choose = document.createElement('button');
       choose.type = 'button';
-      choose.className = 'asset-row-main';
-      choose.style.cssText = 'display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0;flex:1;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer';
+      choose.className = 'asset-row-open';
+      choose.setAttribute('aria-label', 'Preview ' + file.name);
+      choose.title = 'Preview ' + file.name;
       const thumb = document.createElement('span');
       thumb.className = 'asset-thumb';
       const source = assetSource(file);
       if (classifyAsset(file) === 'image' && source) {
-        const img = document.createElement('img'); img.src = source; img.alt = ''; thumb.append(img);
+        const img = document.createElement('img');
+        img.src = source;
+        img.alt = '';
+        thumb.append(img);
       } else {
         thumb.textContent = ext(file.name).toUpperCase().slice(0, 5) || 'FILE';
       }
       const meta = document.createElement('span');
-      meta.className = 'asset-row-main';
-      const name = document.createElement('strong'); name.textContent = file.name;
-      const detail = document.createElement('small'); detail.textContent = file.path + ' · ' + (file.byteSize ? formatSize(file.byteSize) : classifyAsset(file));
+      meta.className = 'asset-row-copy';
+      const name = document.createElement('strong');
+      name.textContent = file.name;
+      const detail = document.createElement('small');
+      detail.textContent = file.path + ' · ' + (file.byteSize ? formatSize(file.byteSize) : classifyAsset(file));
       meta.append(name, detail);
       choose.append(thumb, meta);
-      choose.addEventListener('click', () => { selectedAssetId = file.id; renderAssetBrowser(); showAssetPreview(file); });
-      const remove = document.createElement('button');
-      remove.type = 'button'; remove.className = 'asset-delete'; remove.textContent = '×'; remove.title = 'Remove asset'; remove.setAttribute('aria-label', 'Remove ' + file.name);
-      remove.addEventListener('click', async () => {
-        if (!confirm('Remove ' + file.path + ' from this project?')) return;
-        await core.removeFile(file.id);
-        if (selectedAssetId === file.id) selectedAssetId = null;
-        renderAssetBrowser(); updateProjectUI();
+      choose.addEventListener('click', () => {
+        selectedAssetId = file.id;
+        renderAssetBrowser();
+        showAssetPreview(file);
       });
-      row.append(choose, remove);
+      row.append(selectLabel, choose);
       list.append(row);
     });
     if (!visible.length) {
       const empty = document.createElement('p');
       empty.className = 'muted-copy';
-      empty.textContent = query ? 'No assets match this search.' : 'No imported assets yet. Use Import to add images, audio, fonts, and other files.';
+      empty.textContent = $('assetSearch').value.trim()
+        ? 'No assets match this search.'
+        : 'No imported assets yet. Use Import to add images, audio, fonts, and other files.';
       list.append(empty);
+    }
+    updateAssetSelectionUI(visible);
+  }
+  function openAssetRemovalCheck() {
+    if (!selectedAssetIds.size) return;
+    const count = selectedAssetIds.size;
+    $('assetDeleteSummary').textContent = 'Remove ' + count + ' selected asset' + (count === 1 ? '' : 's') + ' from this project? This cannot be undone.';
+    $('assetDeleteAcknowledge').checked = false;
+    $('assetConfirmRemoveBtn').disabled = true;
+    $('assetDeleteConfirm').hidden = false;
+    $('assetDeleteAcknowledge').focus();
+  }
+  async function removeSelectedAssets() {
+    const requestedIds = [...selectedAssetIds];
+    if (!requestedIds.length || !$('assetDeleteAcknowledge').checked) return;
+    $('assetConfirmRemoveBtn').disabled = true;
+    $('assetCancelRemoveBtn').disabled = true;
+    try {
+      const removedIds = new Set(await core.removeFiles(requestedIds));
+      for (const id of removedIds) {
+        selectedAssetIds.delete(id);
+        if (selectedAssetId === id) selectedAssetId = null;
+      }
+      const failed = requestedIds.length - removedIds.size;
+      if (removedIds.size) core.showToast('Removed ' + removedIds.size + ' asset' + (removedIds.size === 1 ? '' : 's'));
+      if (failed) core.showToast(failed + ' asset' + (failed === 1 ? '' : 's') + ' could not be removed.', true);
+    } finally {
+      $('assetCancelRemoveBtn').disabled = false;
+      resetAssetRemovalCheck();
+      renderAssetBrowser();
+      const previewFile = selectedAssetId ? allFiles().find(file => file.id === selectedAssetId) : null;
+      if (previewFile) showAssetPreview(previewFile);
+      else {
+        selectedAssetId = null;
+        $('assetPreview').innerHTML = '<strong>Select an asset</strong><span>Images, audio, and video can be previewed here.</span>';
+        $('assetDetails').textContent = '';
+        $('spriteSlicer').hidden = true;
+      }
+      updateProjectUI();
+      if ($('assetRemoveSelectedBtn').disabled) $('assetSearch').focus();
+      else $('assetRemoveSelectedBtn').focus();
     }
   }
   function formatSize(bytes) {
@@ -1061,9 +1160,44 @@
     $('runDiagnosticsBtn').addEventListener('click', openDiagnostics);
     $('assetImportBtn').addEventListener('click', () => $('assetInput').click());
     $('sliceSpritesBtn').addEventListener('click', sliceSpriteSheet);
-    $('assetInput').addEventListener('change', async event => { await core.readInputs([...event.target.files]); event.target.value = ''; selectedAssetId = null; renderAssetBrowser(); updateProjectUI(); });
-    $('assetSearch').addEventListener('input', renderAssetBrowser);
-    $('assetFilter').addEventListener('change', renderAssetBrowser);
+    $('assetInput').addEventListener('change', async event => {
+      await core.readInputs([...event.target.files]);
+      event.target.value = '';
+      selectedAssetId = null;
+      selectedAssetIds.clear();
+      resetAssetRemovalCheck();
+      renderAssetBrowser();
+      updateProjectUI();
+    });
+    $('assetSearch').addEventListener('input', () => { resetAssetRemovalCheck(); renderAssetBrowser(); });
+    $('assetFilter').addEventListener('change', () => { resetAssetRemovalCheck(); renderAssetBrowser(); });
+    $('assetSelectAll').addEventListener('change', () => {
+      const visible = getVisibleAssets();
+      for (const file of visible) {
+        if ($('assetSelectAll').checked) selectedAssetIds.add(file.id);
+        else selectedAssetIds.delete(file.id);
+      }
+      resetAssetRemovalCheck();
+      for (const row of $('assetList').querySelectorAll('.asset-row')) {
+        const checkbox = row.querySelector('.asset-select input');
+        if (!checkbox) continue;
+        const path = checkbox.getAttribute('aria-label').replace(/^Select | for removal$/g, '');
+        checkbox.checked = selectedAssetIds.has(visible.find(file => file.path === path)?.id);
+        row.classList.toggle('selected-for-removal', checkbox.checked);
+      }
+      updateAssetSelectionUI(visible);
+    });
+    $('assetRemoveSelectedBtn').addEventListener('click', openAssetRemovalCheck);
+    $('assetDeleteAcknowledge').addEventListener('change', () => {
+      $('assetConfirmRemoveBtn').disabled = !$('assetDeleteAcknowledge').checked || !selectedAssetIds.size;
+    });
+    $('assetCancelRemoveBtn').addEventListener('click', () => {
+      resetAssetRemovalCheck();
+      $('assetRemoveSelectedBtn').focus();
+    });
+    $('assetConfirmRemoveBtn').addEventListener('click', () => {
+      removeSelectedAssets().catch(error => core.showToast(error?.message || 'Could not remove selected assets.', true));
+    });
     $('diagnosticsRefresh').addEventListener('click', runDiagnostics);
     $('insertSnippetBtn').addEventListener('click', insertSelectedSnippet);
     $('snippetSearch').addEventListener('input', renderSnippets);
