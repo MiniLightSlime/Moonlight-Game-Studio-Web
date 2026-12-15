@@ -167,8 +167,18 @@ try {
       await page.locator(trigger).click();
       await page.locator(modal).waitFor({ state: 'visible' });
       await assertNoHorizontalOverflow(modal + ' at ' + width + 'px');
-      await page.locator(modal + ' [data-close-modal]').click();
+      await assertAccessibleNames(modal);
+      await page.locator(modal).evaluate(element => {
+        const focusable = [...element.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')]
+          .filter(node => node.getClientRects().length > 0);
+        focusable[0]?.focus();
+      });
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await page.locator(modal).evaluate(element => element.contains(document.activeElement)),
+        true, modal + ' must keep keyboard focus inside the dialog.');
+      await page.keyboard.press('Escape');
       await page.locator(modal).waitFor({ state: 'hidden' });
+      await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), trigger);
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
