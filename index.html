@@ -41,6 +41,10 @@
         <div class="side-head"><span class="eyebrow">Project files</span><span id="fileTotal">0 files</span></div>
         <div class="side-actions"><button class="btn small" id="newHtmlBtn">＋ New HTML</button><button class="btn small" id="newFileBtn">＋ New file</button></div>
         <div class="files" id="fileList" aria-label="Open files"></div>
+        <div class="side-bottom"><details class="shortcut-details"><summary>Keyboard shortcuts</summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> versioned save<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor</div></details></div>
+      </div>
+    </aside>
+    <main class="workspace">
         <div class="file-remove-check" id="fileRemoveCheck" hidden role="group" aria-labelledby="fileRemoveCheckText">
           <p id="fileRemoveCheckText">Remove this file from the project?</p>
           <div class="file-remove-actions">
@@ -48,10 +52,6 @@
             <button class="btn small danger" id="fileRemoveConfirm" type="button">Remove file</button>
           </div>
         </div>
-        <div class="side-bottom"><details class="shortcut-details"><summary>Keyboard shortcuts</summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> versioned save<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor</div></details></div>
-      </div>
-    </aside>
-    <main class="workspace">
       <div class="tabbar"><div class="tabs" id="tabs"></div><div class="tab-actions"><label class="version-field" title="Version used by the next Save">v <input id="versionInput" value="0.0.0" pattern="[0-9]+\.[0-9]+\.[0-9]+" inputmode="numeric" aria-label="Current save version" spellcheck="false" autocomplete="off"></label><select class="version-step" id="versionStep" aria-label="Version bump for next save" title="Bumped from the last saved version. Patch: last number; Minor: middle; Major: first; None: reuse the same version"><option value="patch">Patch</option><option value="minor">Minor</option><option value="major">Major</option><option value="none">None</option></select><button class="btn quiet small square" id="findToggle" aria-label="Find and replace" title="Find and replace (Ctrl+F)">⌕</button><button class="btn quiet small square" id="wrapToggle" aria-label="Toggle word wrap" title="Toggle word wrap">↵</button></div></div>
       <div class="mobile-tabs" id="mobileTabs" role="group" aria-label="Workspace view"><button class="btn small selected" type="button" data-view="editor" aria-controls="editorPane" aria-pressed="true">Code</button><button class="btn small" type="button" data-view="preview" aria-controls="previewPane" aria-pressed="false">Preview</button></div>
       <div class="split" id="split">
