@@ -52,6 +52,29 @@ try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await waitForStudio();
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
+  await page.getByRole('group', { name: 'Workspace view' }).waitFor();
+  async function assertAccessibleNames(scope = 'body') {
+    const unnamed = await page.locator(scope).evaluate(root => [...root.querySelectorAll('button, input:not([type="hidden"]), select, textarea, [role="button"]')]
+      .filter(element => {
+        if (element.getClientRects().length === 0 || element.closest('[inert],[hidden]')) return false;
+        const labelledBy = element.getAttribute('aria-labelledby');
+        const referencedText = labelledBy ? labelledBy.split(/\\s+/).map(id => document.getElementById(id)?.textContent || '').join(' ').trim() : '';
+        const wrappedLabel = element.closest('label')?.textContent?.trim() || '';
+        const explicitLabel = [...(element.labels || [])].map(label => label.textContent.trim()).join(' ');
+        const name = element.getAttribute('aria-label') || referencedText || explicitLabel || wrappedLabel ||
+          (element.tagName === 'BUTTON' ? element.innerText.trim() : '') || element.getAttribute('title') || '';
+        return !name.trim();
+      }).map(element => ({ tag: element.tagName, id: element.id, type: element.type || '', text: (element.innerText || '').trim().slice(0, 60) })));
+    assert.deepEqual(unnamed, [], 'Visible controls must have accessible names in ' + scope + ': ' + JSON.stringify(unnamed));
+  }
+  await assertAccessibleNames();
+  const mobileViewGroup = page.getByRole('group', { name: 'Workspace view' });
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  assert.equal(await page.locator('#mobileTabs [data-view="preview"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'false');
+  await page.getByRole('button', { name: 'Code', exact: true }).click();
+  assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
+
   for (const label of ['Open project manager', 'Open local files', 'Load a folder and its related web files', 'Save a numbered copy']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
@@ -310,7 +333,7 @@ try {
     'A blocked PWA export must not modify the starting page.');
 
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
-  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, shared modal focus/inert behavior, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, and atomic PWA path-conflict handling.');
+  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, shared modal focus/inert behavior, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, and atomic PWA path-conflict handling.');
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
