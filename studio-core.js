@@ -908,6 +908,7 @@
     previousMobile=mobile;
     els.split.classList.toggle('mobile-editor',mobile&&currentView==='editor');
     els.split.classList.toggle('mobile-preview',mobile&&currentView==='preview');
+    for(const button of $('mobileTabs').querySelectorAll('button[data-view]')){const selected=button.dataset.view===currentView;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));}
   }
   function setupResize(){
     const bar=$('resize');let dragging=false;
@@ -931,7 +932,7 @@
     $('wrapToggle').onclick=()=>{wordWrap=!wordWrap;els.code.classList.toggle('wrap',wordWrap);els.codeWrap.classList.toggle('wrapped',wordWrap);if(wordWrap)els.codeViewport.scrollLeft=0;$('wrapToggle').classList.toggle('selected',wordWrap);updateScrollLayout();showToast('Word wrap '+(wordWrap?'enabled (line numbers hidden)':'disabled'));scheduleDraft();};
     els.autoPreview.addEventListener('change',()=>{if(els.autoPreview.checked)schedulePreview();else{clearTimeout(liveTimer);status('Auto preview off');}});$('refreshBtn').onclick=refreshPreview;
     $('consoleBtn').onclick=()=>els.console.classList.toggle('visible');$('clearStorage').onclick=()=>{const key=activePreviewStorageKey,token=activePreviewToken;if(!key){showToast('There is no preview page to clear',true);return;}if(token)blockedPreviewTokens.add(token);try{localStorage.removeItem(key);}catch{}try{els.preview.contentWindow?.postMessage({__studioClear:sessionKey,storeKey:key,previewToken:token},'*');}catch{}showToast('Cleared page data for '+activePreviewLabel);};$('clearConsole').onclick=()=>{els.consoleOutput.replaceChildren();logs=0;logsSuppressed=false;els.errorCount.textContent='';};
-    $('mobileTabs').addEventListener('click',e=>{const btn=e.target.closest('button[data-view]');if(!btn)return;currentView=btn.dataset.view;syncMobileLayout();for(const b of $('mobileTabs').querySelectorAll('button'))b.classList.toggle('selected',b===btn);if(currentView==='preview')refreshPreview();});
+    $('mobileTabs').addEventListener('click',e=>{const btn=e.target.closest('button[data-view]');if(!btn)return;currentView=btn.dataset.view;syncMobileLayout();if(currentView==='preview')refreshPreview();});
     document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(mod&&!e.shiftKey&&e.key.toLowerCase()==='s'&&$('pixelEditorModal').classList.contains('open'))return;if(mod&&!e.shiftKey&&e.key.toLowerCase()==='s'){e.preventDefault();saveFile();}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();openFiles();}else if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();toggleSearch(true);}else if(mod&&e.key==='Enter'){e.preventDefault();refreshPreview();}else if(e.key==='Escape'&&els.findbar.classList.contains('show'))toggleSearch(false);});
     window.addEventListener('message',e=>{
       if(e.source!==els.preview.contentWindow||!e.data||e.data.__studio!==sessionKey)return;
