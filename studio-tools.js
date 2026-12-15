@@ -541,7 +541,8 @@
     const list = $('assetList');
     const visible = getVisibleAssets();
     list.replaceChildren();
-    $('assetSummary').textContent = assets().length + ' assets in this project';
+    const assetCount = assets().length;
+    $('assetSummary').textContent = assetCount + ' asset' + (assetCount === 1 ? '' : 's') + ' in this project';
     visible.forEach(file => {
       const row = document.createElement('div');
       row.className = 'asset-row' +
