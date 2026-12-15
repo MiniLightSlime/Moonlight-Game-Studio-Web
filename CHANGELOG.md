@@ -4,6 +4,15 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.3.2] - 2026-12-15
+
+### Improved
+- Reduce pixel-editor transparency checkerboard squares to cover 2 × 2 sprite pixels, scaling with canvas zoom.
+- Add a high-contrast, zoom-aware outline and live coordinates for the pixel under the pointer; keep the overlay out of saved and exported sprite artwork.
+
+### Verification
+- Expand static validation and browser smoke coverage for checkerboard sizing, hover alignment, coordinate updates, and pointer-leave cleanup.
+
 ## [0.3.1] - 2026-12-15
 
 ### Improved
