@@ -100,6 +100,7 @@ assert.match(core, /\.aac/);
 assert.match(core, /\.flac/);
 assert.match(core, /\.mov/);
 assert.match(html, /id="fileRemoveCheck"[^>]*hidden[^>]*role="group"/, 'Project-file removal should use an in-app confirmation check.');
+assert.match(html, /<main class="workspace">\s*<div class="file-remove-check"/s, 'The file-removal check must remain visible even when the sidebar is collapsed.');
 assert.match(core, /Remove .* from this project/, 'The in-app project-file check should identify the file being removed.');
 assert.match(core, /function removePendingFile\(\)/, 'Project-file removal should only proceed from the in-app confirmation action.');
 assert.doesNotMatch(core, /confirm\(['"]Remove /, 'Removing project files must not use a browser confirmation popup.');
