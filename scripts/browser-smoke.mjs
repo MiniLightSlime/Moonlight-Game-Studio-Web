@@ -193,6 +193,40 @@ try {
       document.querySelector('.app')?.inert === true &&
       modal.contains(document.activeElement);
   });
+  const pixelCanvas = page.locator('#pixelCanvas');
+  const pixelBounds = await pixelCanvas.boundingBox();
+  assert.ok(pixelBounds?.width > 0 && pixelBounds?.height > 0, 'The sprite canvas should be visible when its editor opens.');
+  const hoverX = 3, hoverY = 4;
+  await page.mouse.move(
+    pixelBounds.x + pixelBounds.width * (hoverX + 0.5) / 16,
+    pixelBounds.y + pixelBounds.height * (hoverY + 0.5) / 16
+  );
+  const hoverState = await page.evaluate(() => {
+    const canvas = document.querySelector('#pixelCanvas');
+    const outline = document.querySelector('#pixelHoverOutline');
+    const rect = canvas.getBoundingClientRect();
+    return {
+      display: getComputedStyle(outline).display,
+      left: Number.parseFloat(outline.style.left),
+      top: Number.parseFloat(outline.style.top),
+      width: Number.parseFloat(outline.style.width),
+      height: Number.parseFloat(outline.style.height),
+      zoom: rect.width / canvas.width,
+      borderWidth: Number.parseFloat(outline.style.borderWidth),
+      coordinates: document.querySelector('#pixelCoords').textContent
+    };
+  });
+  assert.equal(hoverState.display, 'block', 'Hovering a sprite pixel should show its outline.');
+  assert.equal(hoverState.coordinates, 'X: 3 · Y: 4', 'Hovering a sprite pixel should update its coordinates.');
+  assert.ok(Math.abs(hoverState.left - hoverX * hoverState.zoom) < 0.5, 'The cursor outline should align to the hovered pixel column.');
+  assert.ok(Math.abs(hoverState.top - hoverY * hoverState.zoom) < 0.5, 'The cursor outline should align to the hovered pixel row.');
+  assert.ok(hoverState.width > 0 && hoverState.height > 0 && hoverState.borderWidth >= 1,
+    'The cursor outline should have a visible, zoom-aware border.');
+  await page.mouse.move(pixelBounds.x - 8, pixelBounds.y - 8);
+  assert.equal(await page.locator('#pixelHoverOutline').evaluate(element => getComputedStyle(element).display),
+    'none', 'The cursor outline should hide when the pointer leaves the sprite canvas.');
+  assert.equal(await page.locator('#pixelCoords').textContent(), 'X: — · Y: —',
+    'Pixel coordinates should reset when the pointer leaves the sprite canvas.');
   await page.locator('#pixelSpriteName').focus();
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#pixelEditorModal').evaluate(element => element.contains(document.activeElement)),
@@ -344,7 +378,7 @@ try {
     'A blocked PWA export must not modify the starting page.');
 
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
-  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, shared modal focus/inert behavior, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, and atomic PWA path-conflict handling.');
+  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, sprite pixel hover alignment and dismissal, shared modal focus/inert behavior, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, and atomic PWA path-conflict handling.');
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
