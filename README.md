@@ -4,7 +4,7 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 
 **Open the hosted studio:** [Moonlight Game Studio](https://minilightslime.github.io/Moonlight-Game-Studio-Web/)
 
-**Latest release:** [Moonlight Game Studio v0.3.0](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/tag/v0.3.0) · [Download the ZIP](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/download/v0.3.0/Moonlight-Game-Studio-Web-v0.3.0.zip)
+**Latest release:** [Moonlight Game Studio v0.3.1](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/tag/v0.3.1) · [Download the ZIP](https://github.com/MiniLightSlime/Moonlight-Game-Studio-Web/releases/download/v0.3.1/Moonlight-Game-Studio-Web-v0.3.1.zip)
 
 ## Current status
 

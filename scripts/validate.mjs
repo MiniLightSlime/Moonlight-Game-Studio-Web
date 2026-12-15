@@ -66,7 +66,12 @@ assert.doesNotMatch(studioCss, /repeat\(9,\s*minmax\(0,\s*1fr\)\)/, 'The old nin
 assert.doesNotMatch(studioCss, /\.topbar-tools|\.topbar-tool\b/, 'The old separate tool-button group should be removed.');
 assert.match(studioCss, /\.pixel-dialog\s*\{[^}]*width:\s*calc\(100vw - 16px\)/s, 'The sprite editor should use the available screen space.');
 assert.match(studioCss, /\/\* Unified visual overhaul: one palette, type system, and control rhythm\. \*\//, 'The interface should have a single documented visual system.');
-assert.match(studioCss, /--font-ui:\s*Inter, ui-sans-serif, system-ui/, 'The existing Inter/system font stack should remain the shared UI font.');
+assert.match(studioCss, /--font-ui:\s*Inter, ui-sans-serif, system-ui/, 'The interface should use one shared Inter/system font stack.');
+assert.match(studioCss, /--font-size-xs:\s*\.6875rem[\s\S]*--font-size-xl:\s*1\.25rem/, 'UI text should use the compact shared five-step type scale.');
+assert.match(studioCss, /--text:\s*#e8edf5[\s\S]*--muted:\s*#a8b4c7[\s\S]*--danger:\s*#ff929f/, 'The interface should use the shared semantic text and status colors.');
+assert.match(studioCss, /\.asset-selection-toolbar\s*\{/, 'The asset browser should provide a dedicated multi-select toolbar.');
+assert.match(studioCss, /\.asset-delete-confirm, \.file-remove-check/, 'Removal checks should share the in-app confirmation style.');
+assert.match(studioCss, /\.code-stack #code|#code, \.snippet-code/, 'Code surfaces should retain a dedicated monospace font.');
 assert.match(studioCss, /--space-1:\s*\.25rem[\s\S]*--space-5:\s*1\.25rem/, 'The existing 4px spacing rhythm should be preserved.');
 assert.match(studioCss, /--control-height:\s*2\.125rem[\s\S]*--control-height-sm:\s*1\.875rem/, 'Standard and compact controls should use shared heights.');
 assert.match(studioCss, /body,\s*button,\s*input,\s*select,\s*textarea\s*\{[^}]*font-family:\s*var\(--font-ui\)/s, 'The UI should use one consistent font family.');
@@ -84,7 +89,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildPwaBtn', 'sliceSpritesBtn', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildPwaBtn', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
 assert.match(core, /offline-html-studio-draft-v1/);
@@ -94,7 +99,17 @@ assert.match(core, /expectedStoreKey/, 'Preview storage writes must match the to
 assert.match(core, /\.aac/);
 assert.match(core, /\.flac/);
 assert.match(core, /\.mov/);
-assert.match(core, /Remove .* from this project/, 'Removing a project file must require an explicit confirmation.');
+assert.match(html, /id="fileRemoveCheck"[^>]*hidden[^>]*role="group"/, 'Project-file removal should use an in-app confirmation check.');
+assert.match(html, /<main class="workspace">\s*<div class="file-remove-check"/s, 'The file-removal check must remain visible even when the sidebar is collapsed.');
+assert.match(core, /Remove .* from this project/, 'The in-app project-file check should identify the file being removed.');
+assert.match(core, /function removePendingFile\(\)/, 'Project-file removal should only proceed from the in-app confirmation action.');
+assert.doesNotMatch(core, /confirm\(['"]Remove /, 'Removing project files must not use a browser confirmation popup.');
+assert.match(html, /id="assetDeleteConfirm"[^>]*hidden[^>]*role="group"/, 'Asset removal should use an inline confirmation area.');
+assert.match(html, /id="assetSelectAll"/, 'The asset browser should support selecting all visible assets.');
+assert.match(tools, /const selectedAssetIds = new Set\(\)/, 'Asset selection should support multiple files.');
+assert.match(tools, /function updateAssetSelectionUI\(/, 'Asset selection controls should stay synchronized with the filtered list.');
+assert.match(tools, /await core\.removeFiles\(requestedIds\)/, 'Bulk asset removal should use the batch file-removal API.');
+assert.doesNotMatch(tools, /confirm\(['"]Remove /, 'Asset removal must not use a browser confirmation popup.');
 assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sprite saves should reuse their saved path.');
 const spritePathContext = vm.createContext({
   core: { getFiles: () => [{ path: 'Sprites/Hero.png' }, { path: 'sprites/hero-2.png' }] }

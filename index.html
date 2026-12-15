@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based workspace for building and testing web games.">
   <meta name="color-scheme" content="dark">
-  <title>Moonlight Game Studio v0.3.0</title>
+  <title>Moonlight Game Studio v0.3.1</title>
   <link rel="stylesheet" href="studio-shell.css">
   <link rel="stylesheet" href="studio-tools.css">
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.3.0</span></div><div class="brand-sub">Web game development workspace</div></div></div>
+    <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.3.1</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
     <div class="topbar-actions" role="group" aria-label="Main studio actions">
       <button class="btn topbar-action" id="projectBtn" aria-label="Open project manager" title="Project settings and templates"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="text-wide">Project</span></button>
@@ -45,6 +45,13 @@
       </div>
     </aside>
     <main class="workspace">
+        <div class="file-remove-check" id="fileRemoveCheck" hidden role="group" aria-labelledby="fileRemoveCheckText">
+          <p id="fileRemoveCheckText">Remove this file from the project?</p>
+          <div class="file-remove-actions">
+            <button class="btn small" id="fileRemoveCancel" type="button">Cancel</button>
+            <button class="btn small danger" id="fileRemoveConfirm" type="button">Remove file</button>
+          </div>
+        </div>
       <div class="tabbar"><div class="tabs" id="tabs"></div><div class="tab-actions"><label class="version-field" title="Version used by the next Save">v <input id="versionInput" value="0.0.0" pattern="[0-9]+\.[0-9]+\.[0-9]+" inputmode="numeric" aria-label="Current save version" spellcheck="false" autocomplete="off"></label><select class="version-step" id="versionStep" aria-label="Version bump for next save" title="Bumped from the last saved version. Patch: last number; Minor: middle; Major: first; None: reuse the same version"><option value="patch">Patch</option><option value="minor">Minor</option><option value="major">Major</option><option value="none">None</option></select><button class="btn quiet small square" id="findToggle" aria-label="Find and replace" title="Find and replace (Ctrl+F)">⌕</button><button class="btn quiet small square" id="wrapToggle" aria-label="Toggle word wrap" title="Toggle word wrap">↵</button></div></div>
       <div class="mobile-tabs" id="mobileTabs" role="group" aria-label="Workspace view"><button class="btn small selected" type="button" data-view="editor" aria-controls="editorPane" aria-pressed="true">Code</button><button class="btn small" type="button" data-view="preview" aria-controls="previewPane" aria-pressed="false">Preview</button></div>
       <div class="split" id="split">
@@ -106,7 +113,32 @@
   <section class="studio-dialog asset-dialog" role="dialog" aria-modal="true" aria-labelledby="assetTitle">
     <header class="studio-dialog-header"><div><h2 id="assetTitle">Asset browser</h2><p id="assetSummary">Browse the files used by your game.</p></div><button class="btn quiet square" data-close-modal="assetModal" aria-label="Close asset browser">×</button></header>
     <div class="studio-dialog-body asset-layout">
-      <section class="asset-list-panel"><div class="asset-filters"><input id="assetSearch" placeholder="Search assets…" aria-label="Search assets"><select id="assetFilter" aria-label="Filter assets"><option value="all">All assets</option><option value="image">Images</option><option value="audio">Audio</option><option value="video">Video</option><option value="font">Fonts</option><option value="other">Other</option></select><button class="btn small" id="assetImportBtn">＋ Import</button></div><div class="asset-list" id="assetList"></div></section>
+      <section class="asset-list-panel">
+        <div class="asset-filters">
+          <input id="assetSearch" placeholder="Search assets…" aria-label="Search assets">
+          <select id="assetFilter" aria-label="Filter assets">
+            <option value="all">All assets</option><option value="image">Images</option><option value="audio">Audio</option><option value="video">Video</option><option value="font">Fonts</option><option value="other">Other</option>
+          </select>
+          <button class="btn small" id="assetImportBtn" type="button">＋ Import</button>
+        </div>
+        <div class="asset-selection-toolbar" id="assetSelectionToolbar">
+          <label class="asset-select-all"><input id="assetSelectAll" type="checkbox"><span>Select visible</span></label>
+          <span class="asset-selection-count" id="assetSelectionCount" role="status" aria-live="polite">0 selected</span>
+          <button class="btn small danger" id="assetRemoveSelectedBtn" type="button" disabled>Remove selected</button>
+        </div>
+        <div class="asset-delete-confirm" id="assetDeleteConfirm" hidden role="group" aria-labelledby="assetDeleteConfirmTitle">
+          <div class="asset-delete-copy">
+            <strong id="assetDeleteConfirmTitle">Confirm asset removal</strong>
+            <p id="assetDeleteSummary">Remove selected assets from this project? This cannot be undone.</p>
+          </div>
+          <label class="asset-delete-ack"><input id="assetDeleteAcknowledge" type="checkbox"> I understand this cannot be undone.</label>
+          <div class="asset-delete-actions">
+            <button class="btn small" id="assetCancelRemoveBtn" type="button">Cancel</button>
+            <button class="btn small danger" id="assetConfirmRemoveBtn" type="button" disabled>Remove assets</button>
+          </div>
+        </div>
+        <div class="asset-list" id="assetList"></div>
+      </section>
       <section class="asset-preview-panel"><div class="asset-preview" id="assetPreview"><strong>Select an asset</strong><span>Images, audio, and video can be previewed here.</span></div><div class="asset-details" id="assetDetails"></div><section class="sprite-slicer" id="spriteSlicer" hidden><h3>Sprite sheet slicer</h3><p>Split a sprite sheet into individual PNG frames.</p><div class="sprite-grid-controls"><label>Columns<input id="spriteColumns" type="number" min="1" max="32" value="4"></label><label>Rows<input id="spriteRows" type="number" min="1" max="32" value="4"></label><label>Margin<input id="spriteMargin" type="number" min="0" max="512" value="0"></label><label>Spacing<input id="spriteSpacing" type="number" min="0" max="256" value="0"></label></div><button class="btn small primary" id="sliceSpritesBtn">Slice into frames</button><small id="spriteSliceInfo">Choose a sprite sheet image to begin.</small></section></section>
     </div>
   </section>

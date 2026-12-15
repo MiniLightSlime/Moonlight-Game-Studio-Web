@@ -1618,3 +1618,341 @@ textarea:focus-visible, .resize:focus-visible {
   color: #9eb2c5;
 }
 #statusMessage[role="status"] { min-width: 0; }
+
+
+/* Shared interface system: one UI font, a compact type scale, and semantic colors. */
+:root {
+  --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-size-xs: .6875rem;
+  --font-size-sm: .75rem;
+  --font-size-base: .8125rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1.25rem;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.45;
+  --line-height-relaxed: 1.6;
+
+  --bg: #0b0f18;
+  --panel: #111a28;
+  --panel2: #172235;
+  --surface: #222f44;
+  --surface-hover: #2a3a50;
+  --line: #303d51;
+  --line-strong: #40516a;
+  --text: #e8edf5;
+  --muted: #a8b4c7;
+  --subtle: #7f8da2;
+  --accent: #83bff0;
+  --accent2: #a99bff;
+  --success: #8bd5a7;
+  --warning: #f2c47e;
+  --danger: #ff929f;
+  --focus-ring: #9bd5ff;
+}
+html, body {
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+}
+body, button, input, select, textarea:not(#code), summary,
+.studio-dialog, .pixel-dialog, .side-tool, .file, .tab,
+.pane-toolbar, .preview-info, .console {
+  font-family: var(--font-ui);
+}
+button, input, select, textarea:not(#code) {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  letter-spacing: 0;
+}
+.btn { font-family: var(--font-ui); font-size: var(--font-size-sm); }
+.btn.small { font-size: var(--font-size-xs); }
+.brand-title, .studio-dialog-header h2, .pixel-title-wrap h2,
+.empty-editor strong { font-size: var(--font-size-lg); line-height: var(--line-height-tight); }
+.studio-panel h3, .snippet-preview-panel h3, .build-notes h3,
+.sprite-slicer h3, .pixel-panel-heading, .pane-title {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-tight);
+}
+.brand-sub, .eyebrow, .app-version, .side-head #fileTotal,
+.shortcut-tip, .studio-dialog-header p, .muted-copy, .hint-copy,
+.asset-row-copy small, .asset-details, .diagnostics-toolbar,
+.diagnostic-copy small, .snippet-row small, .build-notes p,
+.build-notes li, .build-summary span, .asset-selection-count,
+.asset-delete-copy p, .file-remove-check p, .preview-info, .toast {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-relaxed);
+}
+.studio-panel label, .pixel-name-label, .sprite-grid-controls label,
+.asset-select-all, .asset-delete-ack {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+.asset-row-copy strong, .diagnostic-copy strong, .snippet-row strong,
+.tool-card strong, .file-name, .tab-label {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+.active-file, .preview-filename, .version-field, .version-step {
+  font-size: var(--font-size-sm);
+}
+#code, .snippet-code {
+  font-family: var(--mono);
+  font-size: var(--font-size-code);
+}
+.studio-dialog, .pixel-dialog {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+.studio-dialog-header, .pixel-dialog-header {
+  border-color: var(--line);
+  background: var(--panel2);
+}
+.studio-dialog-header h2, .pixel-title-wrap h2,
+.studio-panel h3, .snippet-preview-panel h3, .build-notes h3 {
+  color: var(--text);
+}
+.studio-dialog-header p, .muted-copy, .hint-copy,
+.studio-panel label, .pixel-name-label,
+.asset-row-copy small, .asset-details, .diagnostics-toolbar,
+.diagnostic-copy small, .snippet-row small, .build-notes p,
+.build-notes li, .asset-selection-count, .asset-delete-copy p,
+.file-remove-check p {
+  color: var(--muted);
+}
+.studio-panel, .tool-card, .asset-row, .diagnostic-item,
+.snippet-row, .build-notes {
+  border-color: var(--line);
+  background: var(--panel2);
+  color: var(--text);
+}
+.asset-row:hover, .asset-row.selected, .asset-row.selected-for-removal,
+.tool-card:hover, .diagnostic-item:hover, .snippet-row:hover,
+.snippet-row.selected {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+.asset-row-copy strong, .diagnostic-copy strong, .snippet-row strong,
+.tool-card strong, .project-stat-grid strong, .project-stat-grid span {
+  color: var(--text);
+}
+.asset-preview, .snippet-code, .build-notes {
+  border-color: var(--line);
+  background: var(--bg);
+}
+.asset-preview { color: var(--muted); }
+.btn {
+  border-color: var(--line-strong);
+  background: var(--panel2);
+  color: var(--text);
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #081522;
+}
+.btn.primary:hover:not(:disabled) {
+  border-color: #a8d8ff;
+  background: #a8d8ff;
+  color: #081522;
+}
+.btn.danger {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel2));
+  color: var(--danger);
+}
+.btn.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 18%, var(--panel2));
+  color: var(--danger);
+}
+.topbar, .sidebar-top, .pane-toolbar, .tabbar, .findbar,
+.preview-info, .console-header {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+.sidebar { background: var(--panel); border-right-color: var(--line); }
+.side-tool { color: var(--muted); }
+.side-tool:hover, .side-tool.active { color: var(--text); }
+.mobile-tabs [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--text);
+}
+.mobile-tabs [aria-pressed="false"] { color: var(--muted); }
+.preview-info, .preview-info span, .info-row { color: var(--muted); }
+.preview-info strong { color: var(--text); }
+#statusMessage { color: var(--text); }
+::placeholder { color: var(--subtle); opacity: 1; }
+:where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Asset selection and removal: no browser dialogs, with a visible in-app check. */
+.asset-selection-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+}
+.asset-select-all, .asset-delete-ack {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.asset-select-all input, .asset-delete-ack input,
+.asset-select input {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.asset-selection-count { margin-left: auto; white-space: nowrap; }
+.asset-row {
+  gap: var(--space-2);
+  cursor: default;
+}
+.asset-row.selected-for-removal {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-wash);
+}
+.asset-select {
+  display: grid;
+  flex: 0 0 22px;
+  width: 22px;
+  min-height: 32px;
+  place-items: center;
+  cursor: pointer;
+}
+.asset-row-open {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.asset-row-open:hover { color: var(--text); }
+.asset-row-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.asset-row-copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asset-row-copy small { color: var(--muted); font-size: var(--font-size-xs); }
+.asset-delete-confirm, .file-remove-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+}
+.asset-delete-confirm[hidden], .file-remove-check[hidden] { display: none !important; }
+.asset-delete-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.asset-delete-copy strong { color: var(--text); font-size: var(--font-size-sm); }
+.asset-delete-copy p, .file-remove-check p {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.asset-delete-ack { align-items: flex-start; }
+.asset-delete-actions, .file-remove-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.file-remove-check { margin: var(--space-2) var(--space-2) 0; }
+.file-remove-check p { font-size: var(--font-size-xs); }
+@media (max-width: 650px) {
+  .asset-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .asset-filters #assetImportBtn { grid-column: 1 / -1; }
+  .asset-selection-toolbar { align-items: center; }
+  .asset-selection-count { margin-left: auto; }
+  .asset-delete-confirm { align-items: flex-start; }
+  .asset-delete-actions { width: 100%; }
+}
+
+
+/* Normalize the remaining utility labels and metadata to the shared type/color scale. */
+.sidebar-top-copy strong {
+  color: var(--text);
+  font-size: var(--font-size-sm);
+}
+.sidebar-top-copy span,
+.side-section-head .eyebrow,
+.side-head .eyebrow,
+.shortcut-details,
+.shortcut-details summary,
+.shortcut-tip,
+.shortcut-tip kbd,
+.tool-card small,
+.diagnostic-level,
+.build-notes ul,
+.sprite-slicer p,
+.sprite-slicer small,
+.viewport-preset {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.side-section-head .eyebrow, .side-head .eyebrow { letter-spacing: var(--tracking-label); }
+.asset-thumb {
+  background: var(--surface);
+  color: var(--accent);
+  font-size: var(--font-size-xs);
+}
+.asset-preview .font-sample {
+  color: var(--text);
+  font-size: var(--font-size-xl);
+}
+.project-stat-grid div {
+  border-color: var(--line);
+  background: var(--panel2);
+}
+.project-stat-grid strong { color: var(--text); font-size: var(--font-size-lg); }
+.project-stat-grid span { color: var(--muted); font-size: var(--font-size-xs); }
+.pixel-title-wrap p { color: var(--muted); font-size: var(--font-size-xs); }
+.pixel-header-actions .btn { font-size: var(--font-size-xs); }
+.preview-pane #consoleBtn,
+.preview-pane .pane-toolbar .pane-title { font-size: var(--font-size-sm); }
+
+.file-icon, .active-file, .preview-filename, .version-field, .version-step,
+.shortcut-tip, .shortcut-tip kbd, .pixel-canvas-label, .pixel-zoom-label {
+  font-family: var(--font-ui);
+}
+.file-icon { color: var(--accent2); }
