@@ -2220,7 +2220,7 @@
     </aside>
     <main class="workspace">
       <div class="tabbar"><div class="tabs" id="tabs"></div><div class="tab-actions"><label class="version-field" title="Version used by the next Save">v <input id="versionInput" value="0.0.0" pattern="[0-9]+\.[0-9]+\.[0-9]+" inputmode="numeric" aria-label="Current save version" spellcheck="false" autocomplete="off"></label><select class="version-step" id="versionStep" aria-label="Version bump for next save" title="Bumped from the last saved version. Patch: last number; Minor: middle; Major: first; None: reuse the same version"><option value="patch">Patch</option><option value="minor">Minor</option><option value="major">Major</option><option value="none">None</option></select><button class="btn quiet small square" id="findToggle" aria-label="Find and replace" title="Find and replace (Ctrl+F)">⌕</button><button class="btn quiet small square" id="wrapToggle" aria-label="Toggle word wrap" title="Toggle word wrap">↵</button></div></div>
-      <div class="mobile-tabs" id="mobileTabs"><button class="btn small selected" data-view="editor">Code</button><button class="btn small" data-view="preview">Preview</button></div>
+      <div class="mobile-tabs" id="mobileTabs" role="group" aria-label="Workspace view"><button class="btn small selected" type="button" data-view="editor" aria-controls="editorPane" aria-pressed="true">Code</button><button class="btn small" type="button" data-view="preview" aria-controls="previewPane" aria-pressed="false">Preview</button></div>
       <div class="split" id="split">
         <section class="pane editor-pane" id="editorPane" aria-label="Code editor">
           <div class="pane-toolbar"><span class="pane-title"><span class="dot"></span>Editor</span><span class="active-file" id="activeFileName"></span><span class="grow"></span><span id="language">HTML</span><span class="toolbar-divider"></span><button class="btn small quiet" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button></div>
@@ -2229,12 +2229,12 @@
           <div class="empty-editor" id="emptyEditor"><strong>No file selected</strong><span>Open or create a file to start editing.</span></div>
         </section>
         <div class="resize" id="resize" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow="52" aria-label="Resize editor and preview. Use the left and right arrow keys."></div>
-        <section class="pane preview-pane" aria-label="Live preview">
+        <section class="pane preview-pane" id="previewPane" aria-label="Live preview">
           <div class="pane-toolbar"><span class="pane-title"><span class="dot"></span>Live preview</span><span class="preview-filename" id="previewName"></span><span class="grow"></span><label class="switch-wrap" title="Update preview after each edit"><input type="checkbox" checked id="autoPreview">Auto</label><span class="toolbar-divider"></span><button class="btn small quiet" id="consoleBtn" title="Toggle JavaScript console">⌘ Console</button><select class="viewport-preset" id="viewportPreset" aria-label="Preview device size" title="Preview at a device size"><option value="responsive">Responsive</option><option value="desktop">Desktop 1280 × 720</option><option value="laptop">Laptop 1366 × 768</option><option value="tablet">Tablet 768 × 1024</option><option value="mobile">Mobile 390 × 844</option><option value="small">Small mobile 360 × 800</option></select><button class="btn small quiet" id="previewFullscreen" title="Fullscreen preview" aria-label="Fullscreen preview">⛶</button><button class="btn small" id="refreshBtn" title="Refresh preview (Ctrl+Enter)">↻ Run</button></div>
           <div class="viewbox" id="viewbox"><iframe class="preview-frame" id="preview" sandbox="allow-scripts allow-forms allow-modals allow-downloads" title="Sandboxed live preview"></iframe></div>
           <div class="preview-info" aria-label="Preview metrics and editor status">
             <div class="info-row" aria-label="Editing status">
-              <span><strong id="statusMessage">Ready</strong></span>
+              <span><strong id="statusMessage" role="status" aria-live="polite">Ready</strong></span>
               <span id="savedStatus">Autosave draft on</span>
               <span id="cursorStatus">Ln 1, Col 1</span>
               <span id="charStatus">0 characters</span>
@@ -2404,6 +2404,8 @@
 <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="studio-core.js" defer></script>
+<script src="studio-templates.js" defer></script>
+<script src="studio-snippets.js" defer></script>
 <script src="studio-tools.js" defer></script>
 <script src="sprite-editor.js" defer></script>
 </body>
