@@ -34,6 +34,7 @@ assert.match(html, /src=["']studio-tools\.js["']/);
 assert.match(html, /src=["']sprite-editor\.js["']/);
 assert.match(html, /id="pixelCanvas" width="16" height="16"/, 'The default sprite canvas must be 16 × 16.');
 assert.match(html, /id="pixelGridCanvas" width="16" height="16"/, 'The pixel grid must start at 16 × 16.');
+assert.match(html, /id="pixelHoverOutline" aria-hidden="true"/, 'The pixel editor must provide a non-exported cursor highlight overlay.');
 assert.match(html, /id="pixelWidth" type="number" min="1" max="256" value="16"/);
 assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/);
 assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
@@ -78,8 +79,11 @@ assert.match(studioCss, /body,\s*button,\s*input,\s*select,\s*textarea\s*\{[^}]*
 assert.match(studioCss, /\.btn\s*\{[^}]*height:\s*var\(--control-height\)/s, 'Buttons should share the standard control height.');
 assert.match(studioCss, /\.studio-dialog\s*\{[^}]*background:\s*var\(--panel\)/s, 'Tool dialogs should use the shared panel palette.');
 assert.match(studioCss, /\.pixel-panel-heading\s*\{[^}]*font:[^;]*var\(--font-ui\)/s, 'Pixel editor labels should use the shared UI font rather than a separate font.');
-assert.match(studioCss, /\.pixel-canvas-wrap\s*\{[^}]*background-position:\s*0 0,\s*48px 48px;[^}]*background-size:\s*96px 96px;/s, 'The default transparency checkerboard should represent four sprite pixels per square at 12× zoom.');
+assert.match(studioCss, /\.pixel-canvas-wrap\s*\{[^}]*background-position:\s*0 0,\s*24px 24px;[^}]*background-size:\s*48px 48px;/s, 'The default transparency checkerboard should represent two sprite pixels per square at 12× zoom.');
+assert.match(studioCss, /#pixelHoverOutline\s*\{[^}]*pointer-events:\s*none/s, 'The cursor highlight must not block drawing input.');
 assert.match(spriteEditor, /checkerboardMetrics\(state\.zoom\)/, 'The transparency checkerboard must scale with the sprite canvas zoom.');
+assert.match(spriteEditor, /function setHoveredPoint\(point\)/, 'The pixel editor must track the currently hovered sprite pixel.');
+assert.match(spriteEditor, /canvas\.addEventListener\('pointerleave',\s*\(\)\s*=>\s*setHoveredPoint\(null\)\)/, 'The cursor highlight must clear when the pointer leaves the canvas.');
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'HTML contains duplicate element IDs.');
 const idSet = new Set(ids);
@@ -194,11 +198,11 @@ assert.equal(fitContext.calculateFitZoom(0, 200, 16, 16), 1, 'A hidden workspace
 
 const checkerboardContext = vm.createContext({ Math });
 vm.runInContext(extract(spriteEditor, 'function checkerboardMetrics(', 'function updateCanvasDisplay()') + '\nthis.checkerboardMetrics = checkerboardMetrics;', checkerboardContext);
-assert.equal(checkerboardContext.checkerboardMetrics(1).squareSize, 4, 'At 1× zoom, one checkerboard square should span four sprite pixels.');
-assert.equal(checkerboardContext.checkerboardMetrics(1).patternSize, 8);
-assert.equal(checkerboardContext.checkerboardMetrics(12).squareSize, 48, 'At 12× zoom, one checkerboard square should still span four sprite pixels.');
-assert.equal(checkerboardContext.checkerboardMetrics(12).patternSize, 96);
-assert.equal(checkerboardContext.checkerboardMetrics(32).squareSize, 128, 'Checkerboard squares should grow with canvas zoom.');
+assert.equal(checkerboardContext.checkerboardMetrics(1).squareSize, 2, 'At 1× zoom, one checkerboard square should span two sprite pixels.');
+assert.equal(checkerboardContext.checkerboardMetrics(1).patternSize, 4);
+assert.equal(checkerboardContext.checkerboardMetrics(12).squareSize, 24, 'At 12× zoom, one checkerboard square should still span two sprite pixels.');
+assert.equal(checkerboardContext.checkerboardMetrics(12).patternSize, 48);
+assert.equal(checkerboardContext.checkerboardMetrics(32).squareSize, 64, 'Checkerboard squares should grow with canvas zoom.');
 
 const safeContext = vm.createContext({});
 vm.runInContext(extract(tools, 'function safeProjectPath(', 'const escapeHTML') + '\nthis.safeProjectPath = safeProjectPath;', safeContext);
@@ -280,4 +284,4 @@ assert.ok(tools.includes("const metadataPath = uniqueProjectPath(directory + bas
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, four-pixel checkerboard scaling, core/tool/sprite-editor JavaScript, five direct top-bar tools, responsive no-scroll navigation, scene-designer removal, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
+console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, two-pixel checkerboard scaling and cursor highlighting, core/tool/sprite-editor JavaScript, five direct top-bar tools, responsive no-scroll navigation, scene-designer removal, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');

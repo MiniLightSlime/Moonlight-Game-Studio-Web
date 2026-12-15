@@ -22,6 +22,8 @@
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const gridCanvas = $('pixelGridCanvas');
   const gridCtx = gridCanvas.getContext('2d');
+  const hoverOutline = $('pixelHoverOutline');
+  let hoveredPoint = null;
   let drawing = false;
   let strokeStart = null;
   let lastPoint = null;
@@ -67,8 +69,34 @@
     return true;
   }
   function checkerboardMetrics(zoom) {
-    const squareSize = Math.max(1, zoom * 4);
+    const squareSize = Math.max(1, zoom * 2);
     return { squareSize, patternSize: squareSize * 2 };
+  }
+  function positionHoverOutline() {
+    hoverOutline.style.left = (hoveredPoint.x * state.zoom) + 'px';
+    hoverOutline.style.top = (hoveredPoint.y * state.zoom) + 'px';
+    hoverOutline.style.width = state.zoom + 'px';
+    hoverOutline.style.height = state.zoom + 'px';
+    hoverOutline.style.borderWidth = Math.max(1, Math.min(2, state.zoom / 6)) + 'px';
+  }
+  function setHoveredPoint(point) {
+    if (!point) {
+      if (!hoveredPoint) return;
+      hoveredPoint = null;
+      hoverOutline.style.display = 'none';
+      $('pixelCoords').textContent = 'X: — · Y: —';
+      return;
+    }
+    if (hoveredPoint && hoveredPoint.x === point.x && hoveredPoint.y === point.y) return;
+    hoveredPoint = { x: point.x, y: point.y };
+    positionHoverOutline();
+    hoverOutline.style.display = 'block';
+    $('pixelCoords').textContent = 'X: ' + point.x + ' · Y: ' + point.y;
+  }
+  function isInsideCanvas(event) {
+    const rect = canvas.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX < rect.right &&
+      event.clientY >= rect.top && event.clientY < rect.bottom;
   }
   function updateCanvasDisplay() {
     if (state.autoFit) fitCanvasToViewport();
@@ -84,6 +112,7 @@
     wrap.style.height = cssHeight + 'px';
     wrap.style.backgroundSize = checkerboard.patternSize + 'px ' + checkerboard.patternSize + 'px';
     wrap.style.backgroundPosition = '0 0, ' + checkerboard.squareSize + 'px ' + checkerboard.squareSize + 'px';
+    if (hoveredPoint) positionHoverOutline();
     $('pixelCanvasInfo').textContent = state.width + ' × ' + state.height + ' px';
     $('pixelWidth').value = state.width;
     $('pixelHeight').value = state.height;
@@ -91,6 +120,7 @@
     drawGrid();
   }
   function setCanvasDimensions(width, height) {
+    setHoveredPoint(null);
     state.width = width;
     state.height = height;
     canvas.width = width;
@@ -303,7 +333,7 @@
     event.preventDefault();
     canvas.focus({ preventScroll: true });
     const point = canvasPoint(event);
-    $('pixelCoords').textContent = 'X: ' + point.x + ' · Y: ' + point.y;
+    setHoveredPoint(point);
     if (state.tool === 'eyedropper') {
       const sample = ctx.getImageData(point.x, point.y, 1, 1).data;
       const hex = sample[3] === 0 ? '#000000' : '#' + Array.from(sample.slice(0, 3), value => value.toString(16).padStart(2, '0')).join('');
@@ -327,10 +357,10 @@
     else if (state.tool === 'eraser') paintPixel(point.x, point.y, null);
   }
   function handlePointerMove(event) {
+    setHoveredPoint(isInsideCanvas(event) ? canvasPoint(event) : null);
     if (!drawing) return;
     event.preventDefault();
     const point = canvasPoint(event);
-    $('pixelCoords').textContent = 'X: ' + point.x + ' · Y: ' + point.y;
     if (state.tool === 'pencil') {
       drawLine(lastPoint, point, state.color);
       lastPoint = point;
@@ -345,6 +375,7 @@
   }
   function handlePointerUp(event) {
     if (!drawing) return;
+    setHoveredPoint(isInsideCanvas(event) ? canvasPoint(event) : null);
     const point = canvasPoint(event);
     if (state.tool === 'line' || state.tool === 'rectangle') {
       applySnapshot(strokeBefore);
@@ -685,6 +716,7 @@
     $('pixelHeight').addEventListener('keydown', event => { if (event.key === 'Enter') resizeSprite(); });
     canvas.addEventListener('pointerdown', handlePointerDown);
     canvas.addEventListener('pointermove', handlePointerMove);
+    canvas.addEventListener('pointerleave', () => setHoveredPoint(null));
     canvas.addEventListener('pointerup', handlePointerUp);
     canvas.addEventListener('pointercancel', cancelStroke);
     canvas.addEventListener('lostpointercapture', cancelStroke);
