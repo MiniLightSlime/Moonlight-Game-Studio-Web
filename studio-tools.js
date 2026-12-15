@@ -553,6 +553,7 @@
       const selectInput = document.createElement('input');
       selectInput.type = 'checkbox';
       selectInput.checked = selectedAssetIds.has(file.id);
+      selectInput.dataset.assetId = file.id;
       selectInput.setAttribute('aria-label', 'Select ' + file.path + ' for removal');
       const selectMark = document.createElement('span');
       selectMark.className = 'asset-select-mark';
@@ -1181,8 +1182,7 @@
       for (const row of $('assetList').querySelectorAll('.asset-row')) {
         const checkbox = row.querySelector('.asset-select input');
         if (!checkbox) continue;
-        const path = checkbox.getAttribute('aria-label').replace(/^Select | for removal$/g, '');
-        checkbox.checked = selectedAssetIds.has(visible.find(file => file.path === path)?.id);
+        checkbox.checked = selectedAssetIds.has(checkbox.dataset.assetId);
         row.classList.toggle('selected-for-removal', checkbox.checked);
       }
       updateAssetSelectionUI(visible);
