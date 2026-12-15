@@ -52,6 +52,7 @@ try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await waitForStudio();
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
+  await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
   async function assertAccessibleNames(scope = 'body') {
     const unnamed = await page.locator(scope).evaluate(root => [...root.querySelectorAll('button, input:not([type="hidden"]), select, textarea, [role="button"]')]
