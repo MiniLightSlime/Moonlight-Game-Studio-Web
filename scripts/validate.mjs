@@ -70,7 +70,7 @@ assert.match(studioCss, /--font-ui:\s*Inter, ui-sans-serif, system-ui/, 'The int
 assert.match(studioCss, /--font-size-xs:\s*\.6875rem[\s\S]*--font-size-xl:\s*1\.25rem/, 'UI text should use the compact shared five-step type scale.');
 assert.match(studioCss, /--text:\s*#e8edf5[\s\S]*--muted:\s*#a8b4c7[\s\S]*--danger:\s*#ff929f/, 'The interface should use the shared semantic text and status colors.');
 assert.match(studioCss, /\.asset-selection-toolbar\s*\{/, 'The asset browser should provide a dedicated multi-select toolbar.');
-assert.match(studioCss, /\.file-remove-check, \.asset-delete-confirm/, 'Removal checks should share the in-app confirmation style.');
+assert.match(studioCss, /\.asset-delete-confirm, \.file-remove-check/, 'Removal checks should share the in-app confirmation style.');
 assert.match(studioCss, /\.code-stack #code|#code, \.snippet-code/, 'Code surfaces should retain a dedicated monospace font.');
 assert.match(studioCss, /--space-1:\s*\.25rem[\s\S]*--space-5:\s*1\.25rem/, 'The existing 4px spacing rhythm should be preserved.');
 assert.match(studioCss, /--control-height:\s*2\.125rem[\s\S]*--control-height-sm:\s*1\.875rem/, 'Standard and compact controls should use shared heights.');
