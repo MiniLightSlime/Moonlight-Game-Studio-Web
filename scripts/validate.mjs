@@ -16,6 +16,7 @@ assert.ok(changelog.split('\n').some(line => line.startsWith(releaseHeading) && 
 assert.ok(html.includes('<title>Moonlight Game Studio v' + version + '</title>'), 'Browser title must match VERSION.');
 assert.ok(html.includes('id="app-version">v' + version + '</span>'), 'Visible app version must match VERSION.');
 const studioCss = readFileSync('studio-tools.css', 'utf8');
+const shellCss = readFileSync('studio-shell.css', 'utf8');
 
 assert.match(html, /<script src=["']studio-core\.js["'] defer><\/script>/, 'The core editor should load as a separate deferred script.');
 assert.doesNotMatch(html, /<script>\s*\(\(\)\s*=>/, 'The core editor should not be embedded in index.html.');
@@ -25,7 +26,10 @@ new vm.Script(snippetsSource, { filename: 'studio-snippets.js' });
 new vm.Script(tools, { filename: 'studio-tools.js' });
 new vm.Script(spriteEditor, { filename: 'sprite-editor.js' });
 
+assert.match(html, /href=["']studio-shell\.css["']/);
 assert.match(html, /href=["']studio-tools\.css["']/);
+assert.doesNotMatch(html, /<style\b/, 'The document shell should not carry a large inline stylesheet.');
+assert.match(shellCss, /@media\s*\(max-width:\s*740px\)/, 'The extracted shell stylesheet must retain mobile layout rules.');
 assert.match(html, /src=["']studio-tools\.js["']/);
 assert.match(html, /src=["']sprite-editor\.js["']/);
 assert.match(html, /id="pixelCanvas" width="16" height="16"/, 'The default sprite canvas must be 16 × 16.');
