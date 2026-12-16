@@ -50,7 +50,7 @@
     const f={id:uid(),name,path:opts.path||name,content,binary:!!opts.binary,imageData:opts.imageData||null,mimeType:opts.mimeType||null,byteSize:opts.byteSize||0,version:parseVersion(opts.version)||versionFromName(name),savedContent:opts.isNew?null:content};
     if(f.binary)f.savedContent='';
     files.push(f);if(!activeId&&!f.binary)activeId=f.id;
-    if(/\.html?$/i.test(name))previewId=f.id;
+    if(!previewId&&/\.html?$/i.test(name))previewId=f.id;
     renderFiles();if(!opts.quiet&&!f.binary)activate(f.id);scheduleDraft();schedulePreview();return f;
   }
   function uniqueName(requested){const existing=new Set(files.map(f=>f.name.toLowerCase()));if(!existing.has(requested.toLowerCase()))return requested;const i=requested.lastIndexOf('.');const base=i>=0?requested.slice(0,i):requested;const suffix=i>=0?requested.slice(i):'';let n=2;while(existing.has((base+'-'+n+suffix).toLowerCase()))n++;return base+'-'+n+suffix;}
@@ -73,7 +73,7 @@
   }
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
   function renderFileDirty(){for(let i=0;i<els.fileList.children.length;i++){const node=els.fileList.children[i],f=files[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const exists=node.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';node.append(d);}else if(!dirty&&exists)exists.remove();}for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
-  function activate(id){const f=files.find(x=>x.id===id);if(!f)return;activeId=f.id;isLoading=true;els.code.value=f.binary?'':f.content;els.codeViewport.scrollTop=0;els.codeViewport.scrollLeft=0;isLoading=false;els.language.textContent=typeName(f.name);els.fileStatus.textContent=typeName(f.name);if(/\.html?$/i.test(f.name))previewId=f.id;renderFiles();renderStats();schedulePreview();status('Editing '+f.name);if(!f.binary)els.code.focus();}
+  function activate(id){const f=files.find(x=>x.id===id);if(!f)return;activeId=f.id;isLoading=true;els.code.value=f.binary?'':f.content;els.codeViewport.scrollTop=0;els.codeViewport.scrollLeft=0;isLoading=false;els.language.textContent=typeName(f.name);els.fileStatus.textContent=typeName(f.name);renderFiles();renderStats();status('Editing '+f.name);if(!f.binary)els.code.focus();}
   function closeFile(id){
     const i=files.findIndex(f=>f.id===id);
     if(i<0)return;
@@ -95,10 +95,12 @@
     files.splice(i,1);
     if(f.binary)deleteAsset(f.path);
     if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;
-    if(previewId===id)previewId=null;
+    const removedPreview=previewId===id;
+    if(removedPreview)previewId=null;
     const next=active();
     if(next)activate(next.id);
-    else{els.code.value='';renderFiles();renderStats();schedulePreview();}
+    else{els.code.value='';renderFiles();renderStats();}
+    if(removedPreview)schedulePreview();
     scheduleDraft();
   }
   function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}
