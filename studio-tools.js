@@ -989,6 +989,12 @@
   }
   function bind() {
     $('projectBtn').addEventListener('click', () => { updateProjectUI(); show('projectModal'); });
+    $('openBtn').addEventListener('click', () => show('openChoiceModal'));
+    $('saveBtn').addEventListener('click', () => show('saveChoiceModal'));
+    $('openFilesChoice').addEventListener('click', () => hide('openChoiceModal'));
+    $('openFolderChoice').addEventListener('click', () => hide('openChoiceModal'));
+    $('saveFileChoice').addEventListener('click', () => hide('saveChoiceModal'));
+    $('saveProjectChoice').addEventListener('click', () => hide('saveChoiceModal'));
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
