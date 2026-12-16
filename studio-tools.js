@@ -437,6 +437,80 @@
     ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
     return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
   }
+  function resolveProjectReference(reference, fromPath) {
+    const raw = String(reference || '').trim();
+    if (!raw || /^(?:[a-z]+:|\/\/|#|data:|blob:)/i.test(raw)) return null;
+    try {
+      const base = new URL(fromPath, 'https://moonlight.invalid/');
+      const resolved = new URL(raw, base);
+      if (resolved.origin !== 'https://moonlight.invalid/') return null;
+      return decodeURIComponent(resolved.pathname.replace(/^\//, ''));
+    } catch { return null; }
+  }
+  async function exportStandaloneHtml() {
+    try {
+      const htmlFile = allFiles().find(file => !file.binary && file.path === project.startFile && /\.html?$/i.test(file.name))
+        || allFiles().find(file => !file.binary && /\.html?$/i.test(file.name));
+      if (!htmlFile) throw new Error('Add an HTML starting page before saving as HTML.');
+      const byPath = new Map(allFiles().map(file => [file.path, file]));
+      const assetData = async file => {
+        if (!file) return null;
+        if (file.binary && file.imageData) return file.imageData;
+        if (file.binary) return (await core.readAsset(file.path).catch(() => null))?.imageData || null;
+        if (/\.svg$/i.test(file.name)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(file.content);
+        return null;
+      };
+      const documentNode = new DOMParser().parseFromString(htmlFile.content, 'text/html');
+      const cssFiles = [...documentNode.querySelectorAll('link[rel~="stylesheet"][href]')];
+      for (const link of cssFiles) {
+        const path = resolveProjectReference(link.getAttribute('href'), htmlFile.path);
+        const file = path && byPath.get(path);
+        if (!file || file.binary) throw new Error('Cannot bundle stylesheet: ' + (link.getAttribute('href') || path));
+        let css = file.content;
+        const urls = [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)];
+        for (const match of urls.reverse()) {
+          const assetPath = resolveProjectReference(match[2], file.path);
+          const asset = assetPath && byPath.get(assetPath);
+          if (!asset) continue;
+          const data = await assetData(asset);
+          if (data) css = css.slice(0, match.index) + 'url("' + data.replace(/"/g, '%22') + '")' + css.slice(match.index + match[0].length);
+        }
+        const style = documentNode.createElement('style');
+        style.textContent = css;
+        link.replaceWith(style);
+      }
+      const scripts = [...documentNode.querySelectorAll('script[src]')];
+      for (const script of scripts) {
+        const path = resolveProjectReference(script.getAttribute('src'), htmlFile.path);
+        const file = path && byPath.get(path);
+        if (!file || file.binary) throw new Error('Cannot bundle script: ' + (script.getAttribute('src') || path));
+        if (script.type === 'module' || /\b(?:import|export)\s+(?:[^'"]+?\s+from\s*)?['"]/m.test(file.content)) {
+          throw new Error('Standalone HTML export cannot bundle JavaScript modules yet. Convert module imports to regular scripts first.');
+        }
+        const inline = documentNode.createElement('script');
+        for (const attribute of [...script.attributes]) if (attribute.name !== 'src') inline.setAttribute(attribute.name, attribute.value);
+        inline.textContent = file.content;
+        script.replaceWith(inline);
+      }
+      const resourceElements = [...documentNode.querySelectorAll('[src], [poster], link[rel~="icon"][href]')];
+      for (const element of resourceElements) {
+        const attribute = element.hasAttribute('src') ? 'src' : element.hasAttribute('poster') ? 'poster' : 'href';
+        const path = resolveProjectReference(element.getAttribute(attribute), htmlFile.path);
+        if (!path) continue;
+        const file = byPath.get(path);
+        if (!file) continue;
+        const data = await assetData(file);
+        if (data) element.setAttribute(attribute, data);
+      }
+      const output = '<!doctype html>\n' + documentNode.documentElement.outerHTML;
+      const blob = new Blob([output], { type: 'text/html;charset=utf-8' });
+      download(blob, safeSlug(project.name) + '.html');
+      core.showToast('Saved standalone HTML program');
+    } catch (error) {
+      core.showToast(error?.message || 'Could not save standalone HTML.', true);
+    }
+  }
+
   async function exportZip() {
     try {
       const files = allFiles();
@@ -995,6 +1069,7 @@
     $('openFolderChoice').addEventListener('click', () => hide('openChoiceModal'));
     $('saveFileChoice').addEventListener('click', () => hide('saveChoiceModal'));
     $('saveProjectChoice').addEventListener('click', () => hide('saveChoiceModal'));
+    $('saveStandaloneChoice').addEventListener('click', () => { hide('saveChoiceModal'); exportStandaloneHtml(); });
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
