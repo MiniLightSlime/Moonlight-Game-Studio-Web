@@ -41,13 +41,13 @@ assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit con
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
 assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="group"[^>]*aria-label="Main studio actions"/, 'The main project actions should remain a labeled group.');
-for (const id of ['projectBtn', 'openBtn', 'folderBtn', 'saveBtn']) {
+for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
   assert.match(topbarMarkup, new RegExp('id="' + id + '"[^>]*aria-label='), id + ' needs an explicit accessible name.');
 }
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</div>')[0] || '';
 assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
-for (const id of ['openBtn', 'folderBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain only the four project/file actions.');
+for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 3, 'The top bar should contain only the three project/file actions.');
 assert.match(topbarActions, /class="btn primary topbar-action" id="saveBtn"/, 'Save should keep its primary color treatment.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
@@ -93,7 +93,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['openChoiceModal', 'saveChoiceModal', 'openFilesChoice', 'openFolderChoice', 'saveFileChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 }
 const projectMarkup = html.slice(html.indexOf('id="projectModal"'), html.indexOf('id="assetModal"'));
@@ -102,7 +102,7 @@ assert.match(projectMarkup, /id="createProjectBtn"/, 'Project should create and 
 assert.match(projectMarkup, /id="openProjectBtn"[\s\S]*id="saveProjectBtn"/, 'Project should own editable .mgsp open/save actions.');
 assert.doesNotMatch(projectMarkup, /id="exportZipBtn"|id="runDiagnosticsBtn"/, 'Project should not duplicate web ZIP export or project checks.');
 assert.match(buildMarkup, /id="buildExportZip"/, 'Build & export should own the deployable web ZIP action.');
-assert.doesNotMatch(buildMarkup, /id="buildSaveProject"|id="buildPwaBtn"|id="buildRunChecks"|Generate offline|PWA|offline/i, 'Build & export should not duplicate project management or offer PWA generation.');
+assert.doesNotMatch(buildMarkup, /id="buildSaveProject"|id="buildPwaBtn"|id="buildRunChecks"|id="runDiagnosticsBtn"|Project checks|Generate offline|PWA|offline/i, 'Build & export should not duplicate project management or offer PWA generation.');
 assert.doesNotMatch(tools, /generatePWA|createServiceWorkerSource|projectContentVersion|buildPwaBtn|buildSaveProject|buildRunChecks|exportZipBtn|runDiagnosticsBtn/,
   'Removed PWA generation and duplicate actions must not remain wired in the tool layer.');
 assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSaveProject|buildRunChecks|exportZipBtn|runDiagnosticsBtn/,
@@ -110,6 +110,12 @@ assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSavePr
 const activateBlock = extract(core, 'function activate(id){', 'function closeFile(id)');
 assert.doesNotMatch(activateBlock, /schedulePreview|previewId/,
   'Changing the active editor file must not change or restart the live preview.');
+assert.match(html, /id="openFilesChoice"[\s\S]*id="openFolderChoice"/, 'Open should offer both files and folders from one button.');
+assert.match(html, /id="saveFileChoice"[\s\S]*id="saveProjectChoice"/, 'Save should offer current-file and whole-project options.');
+assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button should be removed.');
+assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
+assert.match(core, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
+assert.match(toolcss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*"›"/s, 'The keyboard shortcuts disclosure should show a clickable arrow.');
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
 assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
