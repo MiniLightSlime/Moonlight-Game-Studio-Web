@@ -461,19 +461,35 @@
         return null;
       };
       const documentNode = new DOMParser().parseFromString(htmlFile.content, 'text/html');
+      const hasModuleSyntax = source =>
+        /\bimport\s*(?:\(|[\w{*])|\bexport\s+(?:default|const|let|var|function|class|\{|\*)/m.test(source || '');
+      if (documentNode.querySelector('script[type="module" i]')) {
+        throw new Error('Standalone HTML export does not support JavaScript module scripts. Convert them to regular scripts first.');
+      }
+      if ([...documentNode.querySelectorAll('script:not([src])')].some(script => hasModuleSyntax(script.textContent))) {
+        throw new Error('Standalone HTML export found module syntax or dynamic import in an inline script. Convert it to regular scripts first.');
+      }
+      if (documentNode.querySelector('[srcset]')) {
+        throw new Error('Standalone HTML export does not support srcset image sources yet. Replace srcset with a single src before exporting.');
+      }
       const cssFiles = [...documentNode.querySelectorAll('link[rel~="stylesheet"][href]')];
       for (const link of cssFiles) {
         const path = resolveProjectReference(link.getAttribute('href'), htmlFile.path);
         const file = path && byPath.get(path);
         if (!file || file.binary) throw new Error('Cannot bundle stylesheet: ' + (link.getAttribute('href') || path));
         let css = file.content;
+        if (/@import\s+(?:url\()?/i.test(css)) {
+          throw new Error('Standalone HTML export cannot bundle CSS @import rules yet. Combine imported stylesheets into one file first.');
+        }
         const urls = [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)];
         for (const match of urls.reverse()) {
           const assetPath = resolveProjectReference(match[2], file.path);
-          const asset = assetPath && byPath.get(assetPath);
-          if (!asset) continue;
+          if (!assetPath) continue;
+          const asset = byPath.get(assetPath);
+          if (!asset) throw new Error('Cannot bundle missing CSS asset: ' + assetPath);
           const data = await assetData(asset);
-          if (data) css = css.slice(0, match.index) + 'url("' + data.replace(/"/g, '%22') + '")' + css.slice(match.index + match[0].length);
+          if (!data) throw new Error('Cannot embed CSS asset: ' + assetPath);
+          css = css.slice(0, match.index) + 'url("' + data.replace(/"/g, '%22') + '")' + css.slice(match.index + match[0].length);
         }
         const style = documentNode.createElement('style');
         style.textContent = css;
@@ -484,8 +500,8 @@
         const path = resolveProjectReference(script.getAttribute('src'), htmlFile.path);
         const file = path && byPath.get(path);
         if (!file || file.binary) throw new Error('Cannot bundle script: ' + (script.getAttribute('src') || path));
-        if (script.type === 'module' || /\b(?:import|export)\s+(?:[^'"]+?\s+from\s*)?['"]/m.test(file.content)) {
-          throw new Error('Standalone HTML export cannot bundle JavaScript modules yet. Convert module imports to regular scripts first.');
+        if (script.getAttribute('type')?.toLowerCase() === 'module' || hasModuleSyntax(file.content)) {
+          throw new Error('Standalone HTML export cannot bundle JavaScript modules or dynamic imports yet. Convert them to regular scripts first.');
         }
         const inline = documentNode.createElement('script');
         for (const attribute of [...script.attributes]) if (attribute.name !== 'src') inline.setAttribute(attribute.name, attribute.value);
@@ -498,9 +514,10 @@
         const path = resolveProjectReference(element.getAttribute(attribute), htmlFile.path);
         if (!path) continue;
         const file = byPath.get(path);
-        if (!file) continue;
+        if (!file) throw new Error('Cannot bundle missing local resource: ' + path);
         const data = await assetData(file);
-        if (data) element.setAttribute(attribute, data);
+        if (!data) throw new Error('Cannot embed local resource: ' + path);
+        element.setAttribute(attribute, data);
       }
       const output = '<!doctype html>\n' + documentNode.documentElement.outerHTML;
       const blob = new Blob([output], { type: 'text/html;charset=utf-8' });
