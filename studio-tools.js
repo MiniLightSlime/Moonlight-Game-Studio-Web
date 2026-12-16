@@ -340,7 +340,7 @@
     saveProjectMeta();
     core.syncExternalChanges();
     const start = allFiles().find(file => file.path === project.startFile);
-    if (start) core.activate(start.id);
+    if (start) { core.setPreview(start.id); core.activate(start.id); }
     markProjectSaved();
     core.showToast('Opened ' + project.name);
     hide('projectModal');
@@ -368,7 +368,7 @@
     Object.assign(project, { name, width, height, template, startFile: 'index.html' });
     makeTemplateFiles(template, name).forEach(file => core.addFile(file.name, file.content, { path: file.path, quiet: true }));
     const start = allFiles().find(file => file.path === 'index.html');
-    if (start) core.activate(start.id);
+    if (start) { core.setPreview(start.id); core.activate(start.id); }
     saveProjectMeta();
     markProjectSaved();
     hide('projectModal');
@@ -983,159 +983,6 @@
     }
   }
 
-  function projectContentVersion(files) {
-    let hash = 2166136261;
-    const update = value => {
-      const text = String(value || '');
-      for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
-      hash ^= 255; hash = Math.imul(hash, 16777619);
-    };
-    for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
-      update(file.path);
-      update(file.binary ? file.imageData || '' : file.content || '');
-    }
-    return (hash >>> 0).toString(36);
-  }
-  function createServiceWorkerSource(projectName, appShell, version) {
-    const cachePrefix = 'moonlight-' + safeSlug(projectName) + '-';
-    const cacheName = cachePrefix + String(version || '1');
-    return [
-      'const CACHE_PREFIX = ' + JSON.stringify(cachePrefix) + ';',
-      'const CACHE_NAME = ' + JSON.stringify(cacheName) + ';',
-      'const APP_SHELL = ' + JSON.stringify(appShell) + ';',
-      'const OFFLINE_URL = new URL("./offline.html", self.registration.scope).href;',
-      "self.addEventListener('install', event => {",
-      '  event.waitUntil((async () => {',
-      '    const cache = await caches.open(CACHE_NAME);',
-      '    await Promise.all(APP_SHELL.map(async path => {',
-      '      try { await cache.add(new Request(new URL(path, self.registration.scope).href, { cache: "reload" })); }',
-      '      catch (error) { console.warn("Could not precache " + path, error); }',
-      '    }));',
-      '    await self.skipWaiting();',
-      '  })());',
-      '});',
-      "self.addEventListener('activate', event => {",
-      '  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));',
-      '});',
-      "self.addEventListener('fetch', event => {",
-      '  const request = event.request;',
-      '  if (request.method !== "GET") return;',
-      '  const url = new URL(request.url);',
-      '  if (url.origin !== self.location.origin) return;',
-      '  event.respondWith((async () => {',
-      '    const cache = await caches.open(CACHE_NAME);',
-      '    try {',
-      '      const response = await fetch(request, { cache: "no-cache" });',
-      '      if (response && response.ok && response.type !== "opaque") await cache.put(request, response.clone()).catch(error => console.warn("Cache update failed.", error));',
-      '      return response;',
-      '    } catch (error) {',
-      '      const cached = await cache.match(request);',
-      '      if (cached) return cached;',
-      '      if (request.mode === "navigate") return (await cache.match(OFFLINE_URL)) || Response.error();',
-      '      throw error;',
-      '    }',
-      '  })());',
-      '});'
-    ].join('\n');
-  }
-  async function generatePWA() {
-    const startPath = safeProjectPath(project.startFile || 'index.html');
-    if (!startPath) { core.showToast('Choose a valid starting page before creating PWA files.', true); return; }
-    const startFile = allFiles().find(file => !file.binary && file.path === startPath);
-    if (!startFile || !/\.html?$/i.test(startFile.name)) { core.showToast('The selected starting page is missing.', true); return; }
-    const encodeProjectPath = path => path.split('/').map(encodeURIComponent).join('/');
-    const appShell = ['./manifest.webmanifest', './pwa-icon.svg', './offline.html', './' + encodeProjectPath(startPath)]
-      .concat(allFiles().map(file => safeProjectPath(file.path)).filter(Boolean).map(path => './' + encodeProjectPath(path)));
-    const manifest = {
-      name: project.name,
-      short_name: project.name.slice(0, 24),
-      start_url: './' + encodeProjectPath(startPath),
-      scope: './',
-      display: 'standalone',
-      orientation: 'any',
-      background_color: '#0b1420',
-      theme_color: '#155a96',
-      icons: [{ src: 'pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
-    };
-    const icon = [
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">',
-      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2585bd"/><stop offset="1" stop-color="#071321"/></linearGradient></defs>',
-      '<rect width="512" height="512" rx="112" fill="url(#g)"/>',
-      '<path d="M118 150h66v54l72-74 72 74v-54h66v212h-66V226l-72 74-72-74v136h-66z" fill="#eaf6ff"/>',
-      '</svg>'
-    ].join('');
-    const offline = [
-      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>',
-      '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1420;color:#eaf2ff;font:16px system-ui,sans-serif;text-align:center;padding:24px}main{max-width:520px;padding:28px;border:1px solid #34536c;border-radius:16px;background:#13253a}p{color:#a8bfd2;line-height:1.6}</style></head>',
-      '<body><main><h1>You are offline</h1><p>This game page is not available in the offline cache yet. Reconnect once and open the game again to cache its files.</p><a href="./" style="color:#91d4ff">Return to the game</a></main></body></html>'
-    ].join('');
-    const generatedPaths = ['manifest.webmanifest', 'pwa-icon.svg', 'offline.html', 'service-worker.js'];
-    const hashFiles = [];
-    for (const file of allFiles()) {
-      if (generatedPaths.includes(file.path)) continue;
-      if (file.binary && !file.imageData) {
-        const stored = await core.readAsset(file.path);
-        if (!stored?.imageData) {
-          core.showToast('Cannot read ' + file.path + ' from browser storage. Repair or reimport the asset before generating offline files.', true);
-          return;
-        }
-        hashFiles.push({ ...file, imageData: stored.imageData });
-      } else hashFiles.push(file);
-    }
-    const workerVersion = projectContentVersion(hashFiles);
-    const worker = createServiceWorkerSource(project.name, [...new Set(appShell)], workerVersion);
-    const generatedFiles = allFiles();
-    const generatedConflicts = generatedPaths.map(path => ({
-      path,
-      file: generatedFiles.find(file => file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US'))
-    })).filter(item => item.file);
-    const caseConflict = generatedConflicts.find(item => item.file.path !== item.path);
-    if (caseConflict) {
-      core.showToast('Rename ' + caseConflict.file.path + ' to ' + caseConflict.path + ' before generating PWA files.', true);
-      return;
-    }
-    const binaryConflict = generatedConflicts.find(item => item.file.binary);
-    if (binaryConflict) {
-      core.showToast('Remove or rename the binary asset ' + binaryConflict.path + ' before generating PWA files.', true);
-      return;
-    }
-    const existingGenerated = generatedPaths.filter(path => generatedFiles.some(file => file.path === path));
-    const alreadyRegistered = /navigator\.serviceWorker\.register/.test(startFile.content);
-    const alreadyLinked = /<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])/i.test(startFile.content);
-    if ((existingGenerated.length || alreadyRegistered || alreadyLinked) &&
-        !confirm('Replace existing PWA files or PWA setup in the starting page? Existing generated files will be overwritten.')) return;
-    addOrUpdateTextFile('manifest.webmanifest', JSON.stringify(manifest, null, 2), true);
-    addOrUpdateTextFile('pwa-icon.svg', icon, true);
-    addOrUpdateTextFile('offline.html', offline, true);
-    addOrUpdateTextFile('service-worker.js', worker, true);
-    let page = startFile.content;
-    const prefix = '../'.repeat(Math.max(0, startPath.split('/').length - 1));
-    const linkTag = '<link rel="manifest" href="' + prefix + 'manifest.webmanifest">';
-    if (/<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])[^>]*>/i.test(page)) {
-      page = page.replace(/<link\b(?=[^>]*rel\s*=\s*['"]manifest['"])[^>]*>/i, linkTag);
-    } else if (/<\/head>/i.test(page)) {
-      page = page.replace(/<\/head>/i, linkTag + '\n</head>');
-    } else {
-      page = linkTag + '\n' + page;
-    }
-    const themeTag = '<meta name="theme-color" content="#155a96">';
-    if (/<meta\b(?=[^>]*name\s*=\s*['"]theme-color['"])[^>]*>/i.test(page)) {
-      page = page.replace(/<meta\b(?=[^>]*name\s*=\s*['"]theme-color['"])[^>]*>/i, themeTag);
-    } else {
-      page = page.replace(/<head\b[^>]*>/i, match => match + '\n' + themeTag);
-    }
-    if (!page.includes('navigator.serviceWorker.register')) {
-      const prefix = '../'.repeat(Math.max(0, startPath.split('/').length - 1));
-      const registration = '<script>if ("serviceWorker" in navigator && location.protocol !== "file:") { window.addEventListener("load", () => navigator.serviceWorker.register("' + prefix + 'service-worker.js").catch(error => console.warn("Offline support could not be started.", error))); }</script>';
-      if (/<\/body>/i.test(page)) page = page.replace(/<\/body>/i, registration + '\n</body>');
-      else page += '\n' + registration;
-    }
-    startFile.content = page;
-    startFile.savedContent = page;
-    core.syncExternalChanges();
-    updateProjectUI();
-    core.showToast('Generated PWA files. Test on HTTPS or localhost.');
-  }
   function openBuildTools() {
     updateProjectUI();
     show('buildModal');
@@ -1145,7 +992,6 @@
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
-    $('exportZipBtn').addEventListener('click', exportZip);
     $('projectInput').addEventListener('change', async event => {
       const file = event.target.files?.[0]; if (file) await openProjectFile(file); event.target.value = '';
     });
@@ -1159,7 +1005,6 @@
       saveProjectMeta();
     });
     $('projectTemplate').addEventListener('change', () => { project.template = $('projectTemplate').value; saveProjectMeta(); });
-    $('runDiagnosticsBtn').addEventListener('click', openDiagnostics);
     $('assetImportBtn').addEventListener('click', () => $('assetInput').click());
     $('sliceSpritesBtn').addEventListener('click', sliceSpriteSheet);
     $('assetInput').addEventListener('change', async event => {
@@ -1202,10 +1047,7 @@
     $('diagnosticsRefresh').addEventListener('click', runDiagnostics);
     $('insertSnippetBtn').addEventListener('click', insertSelectedSnippet);
     $('snippetSearch').addEventListener('input', renderSnippets);
-    $('buildSaveProject').addEventListener('click', saveProject);
     $('buildExportZip').addEventListener('click', exportZip);
-    $('buildPwaBtn').addEventListener('click', () => generatePWA().catch(error => core.showToast(error?.message || 'Could not generate PWA files.', true)));
-    $('buildRunChecks').addEventListener('click', () => { hide('buildModal'); openDiagnostics(); });
     document.querySelectorAll('[data-open-tool]').forEach(button => button.addEventListener('click', () => {
       const tool = button.dataset.openTool;
       if (tool === 'assets') openAssetBrowser();
