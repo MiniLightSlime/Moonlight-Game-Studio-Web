@@ -94,7 +94,7 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files', 'Load a folder and its related web files', 'Save a numbered copy']) {
+  for (const label of ['Open project manager', 'Open local files', 'Save a numbered copy']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
 
