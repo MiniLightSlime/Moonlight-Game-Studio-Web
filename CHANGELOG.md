@@ -4,6 +4,8 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-16
+
 ### Added
 - Save the configured starting page as a standalone HTML program by embedding supported local CSS, JavaScript, SVG, and media assets.
 
