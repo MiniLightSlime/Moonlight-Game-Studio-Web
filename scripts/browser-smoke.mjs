@@ -64,6 +64,26 @@ try {
   assert.equal(await page.locator('#saveProjectChoice').count(), 1, 'Save should offer saving the complete editable project.');
   assert.equal(await page.locator('#saveStandaloneChoice').count(), 1, 'Save should offer a standalone HTML program.');
   await page.locator('[data-close-modal="saveChoiceModal"]').click();
+  await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    await core.clearFiles();
+    core.addFile('index.html', '<!doctype html><html><head><link rel="stylesheet" href="css/game.css"></head><body><img id="hero" src="assets/hero.png"><h1>Standalone game</h1><script src="js/game.js"></script></body></html>', { path: 'index.html', quiet: true });
+    core.addFile('game.css', 'body { background: rgb(1, 2, 3); }', { path: 'css/game.css', quiet: true });
+    core.addFile('game.js', 'window.standaloneBundleLoaded = true;', { path: 'js/game.js', quiet: true });
+    core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
+    core.setPreview(core.getFileByPath('index.html').id);
+  });
+  await page.locator('#saveBtn').click();
+  const standaloneDownloadPromise = page.waitForEvent('download');
+  await page.locator('#saveStandaloneChoice').click();
+  const standaloneDownload = await standaloneDownloadPromise;
+  assert.match(standaloneDownload.suggestedFilename(), /\.html$/i, 'Standalone export should download an HTML file.');
+  const standalonePath = await standaloneDownload.path();
+  const standaloneHtml = await readFile(standalonePath, 'utf8');
+  assert.match(standaloneHtml, /background: rgb\(1, 2, 3\)/, 'Standalone export should inline local CSS.');
+  assert.match(standaloneHtml, /standaloneBundleLoaded/, 'Standalone export should inline local JavaScript.');
+  assert.match(standaloneHtml, /data:image\/png;base64,/, 'Standalone export should embed local image assets.');
+  assert.doesNotMatch(standaloneHtml, /href="css\/game\.css"|src="js\/game\.js"/, 'Standalone export should not retain bundled local stylesheet or script paths.');
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::before').content !== 'none' && getComputedStyle(element, '::before').content !== 'normal'), true,
     'The editor/preview divider should have one visible handle.');
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::after').content), 'none',
