@@ -18,7 +18,7 @@ The original editor remains responsible for:
 
 - Multi-file editor state and file navigation.
 - Code editing, syntax highlighting, and editor navigation.
-- Live preview and preview-console capture.
+- Live preview and preview-console capture, with the running page selected independently from the active editor file.
 - Browser draft persistence.
 - IndexedDB-backed asset storage with a browser-storage fallback.
 - Find/replace and basic HTML issue checks.
