@@ -52,6 +52,24 @@ async function waitForStudio() {
 try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await waitForStudio();
+  assert.equal(await page.locator('#folderBtn').count(), 0, 'The separate Folder button should be removed.');
+  assert.equal(await page.locator('#topbarActions').count(), 0);
+  await page.locator('#openBtn').click();
+  await page.locator('#openChoiceModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#openFilesChoice').count(), 1);
+  assert.equal(await page.locator('#openFolderChoice').count(), 1, 'Open should offer folder selection alongside file selection.');
+  await page.locator('[data-close-modal="openChoiceModal"]').click();
+  await page.locator('#saveBtn').click();
+  await page.locator('#saveChoiceModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#saveFileChoice').count(), 1);
+  assert.equal(await page.locator('#saveProjectChoice').count(), 1, 'Save should offer saving the complete editable project.');
+  await page.locator('[data-close-modal="saveChoiceModal"]').click();
+  assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::before').content !== 'none' && getComputedStyle(element, '::before').content !== 'normal'), true,
+    'The editor/preview divider should have one visible handle.');
+  assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::after').content), 'none',
+    'The editor/preview divider should not render a second handle.');
+  assert.equal(await page.locator('.shortcut-details summary').evaluate(element => getComputedStyle(element, '::before').content), '"›"',
+    'Keyboard shortcuts should show an arrow indicating that the summary is clickable.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
