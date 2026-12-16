@@ -5,7 +5,7 @@
 The application is a browser-first workspace made from local files:
 
 - `index.html` contains the original editor shell, code editor, preview, console, draft recovery, and asset storage.
-- `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, diagnostics, snippets, PWA generation, and ZIP export.
+- `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, diagnostics, snippets, and static web ZIP export.
 - `sprite-editor.js` provides a separate pixel-art editor that uses the core asset bridge to import and save project sprites.
 - `studio-tools.css` contains the additional tool and modal styling, including the pixel-art workspace.
 - The application shell keeps project/file actions in the header, studio-tool launchers in the sidebar, and the project file list directly beneath them.
@@ -54,7 +54,7 @@ As the studio grows, responsibilities should be separated into clearer modules:
 - **Animation tools:** timelines, keyframes, sprite clips, and state machines.
 - **Audio tools:** audio assets, previews, mixing, and event wiring.
 - **Runtime:** preview sandbox, scene lifecycle, input routing, physics, and game helpers.
-- **Build/export:** validation, packaging, PWA files, and static web output.
+- **Build/export:** package the current project as a deployable static web ZIP.
 
 These boundaries describe the direction of the product; advanced animation, physics, audio mixing, and visual scripting are not implemented yet.
 
