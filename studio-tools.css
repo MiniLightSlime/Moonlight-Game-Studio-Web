@@ -1333,9 +1333,11 @@ textarea:focus-visible, .resize:focus-visible {
 }
 .shortcut-details summary::-webkit-details-marker { display: none; }
 .shortcut-details summary::before {
-  content: "⌘";
+  content: "›";
   display: inline-block;
   margin-right: 7px;
+  font-size: 1rem;
+  vertical-align: -1px;
   color: #82bce9;
 }
 .shortcut-details[open] .shortcut-tip {
@@ -1967,3 +1969,7 @@ button, input, select, textarea:not(#code) {
   font-family: var(--font-ui);
 }
 .file-icon { color: var(--accent2); }
+
+.choice-dialog { width: min(420px, 100%); }
+.choice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice-actions .btn { min-height: 42px; white-space: normal; }
