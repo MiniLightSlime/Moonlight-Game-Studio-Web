@@ -62,6 +62,7 @@ try {
   await page.locator('#saveChoiceModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#saveFileChoice').count(), 1);
   assert.equal(await page.locator('#saveProjectChoice').count(), 1, 'Save should offer saving the complete editable project.');
+  assert.equal(await page.locator('#saveStandaloneChoice').count(), 1, 'Save should offer a standalone HTML program.');
   await page.locator('[data-close-modal="saveChoiceModal"]').click();
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::before').content !== 'none' && getComputedStyle(element, '::before').content !== 'normal'), true,
     'The editor/preview divider should have one visible handle.');
