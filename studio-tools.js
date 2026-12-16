@@ -992,6 +992,7 @@
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
+    document.addEventListener('studio:save-project', saveProject);
     $('projectInput').addEventListener('change', async event => {
       const file = event.target.files?.[0]; if (file) await openProjectFile(file); event.target.value = '';
     });
