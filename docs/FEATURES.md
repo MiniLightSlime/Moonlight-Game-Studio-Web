@@ -77,6 +77,8 @@ This export is separate from the editable `.mgsp` project file. Use **Project** 
 
 ## Preview sizes
 
+Switching the active editor file does not restart the running preview. The preview page stays selected independently, so you can move between HTML, CSS, and JavaScript files without losing the current game state.
+
 Use the preview size selector to test responsive layouts at:
 
 - Responsive.
