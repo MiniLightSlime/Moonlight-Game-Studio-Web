@@ -1893,17 +1893,6 @@
       opacity: 1;
       box-shadow: none;
     }
-    .resize::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 1px;
-      width: 4px;
-      height: 36px;
-      border-radius: 4px;
-      transform: translateY(-50%);
-      background: #52718d;
-    }
     .resize:hover,
     .resize.dragging {
       background: #1d3d59;
