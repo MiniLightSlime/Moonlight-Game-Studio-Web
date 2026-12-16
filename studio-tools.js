@@ -443,7 +443,7 @@
     try {
       const base = new URL(fromPath, 'https://moonlight.invalid/');
       const resolved = new URL(raw, base);
-      if (resolved.origin !== 'https://moonlight.invalid/') return null;
+      if (resolved.origin !== 'https://moonlight.invalid') return null;
       return decodeURIComponent(resolved.pathname.replace(/^\//, ''));
     } catch { return null; }
   }
