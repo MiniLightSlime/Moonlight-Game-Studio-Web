@@ -85,9 +85,9 @@ try {
   assert.match(standaloneHtml, /data:image\/png;base64,/, 'Standalone export should embed local image assets.');
   assert.doesNotMatch(standaloneHtml, /href="css\/game\.css"|src="js\/game\.js"/, 'Standalone export should not retain bundled local stylesheet or script paths.');
   async function expectStandaloneExportError(files, expectedMessage) {
-    await page.evaluate(filesToAdd => {
+    await page.evaluate(async filesToAdd => {
       const core = window.MoonlightStudio;
-      core.clearFiles();
+      await core.clearFiles();
       for (const file of filesToAdd) core.addFile(file.name, file.content, { path: file.path || file.name, quiet: true });
       core.setPreview(core.getFileByPath('index.html').id);
     }, files);
