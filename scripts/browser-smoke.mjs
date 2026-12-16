@@ -74,9 +74,14 @@ try {
     core.setPreview(core.getFileByPath('index.html').id);
   });
   await page.locator('#saveBtn').click();
-  const standaloneDownloadPromise = page.waitForEvent('download');
+  const standaloneResultPromise = Promise.race([
+    page.waitForEvent('download').then(download => ({ download })),
+    page.locator('#toast.show').waitFor().then(() => ({ toast: true }))
+  ]);
   await page.locator('#saveStandaloneChoice').click();
-  const standaloneDownload = await standaloneDownloadPromise;
+  const standaloneResult = await standaloneResultPromise;
+  assert.ok(standaloneResult.download, 'Standalone HTML export failed: ' + (standaloneResult.toast ? await page.locator('#toast').textContent() : 'No download was produced.'));
+  const standaloneDownload = standaloneResult.download;
   assert.match(standaloneDownload.suggestedFilename(), /\.html$/i, 'Standalone export should download an HTML file.');
   const standalonePath = await standaloneDownload.path();
   const standaloneHtml = await readFile(standalonePath, 'utf8');
