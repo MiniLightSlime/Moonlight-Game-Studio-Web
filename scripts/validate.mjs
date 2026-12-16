@@ -115,7 +115,7 @@ assert.match(html, /id="saveFileChoice"[\s\S]*id="saveProjectChoice"/, 'Save sho
 assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button should be removed.');
 assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
 assert.match(core, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
-assert.match(toolcss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*"›"/s, 'The keyboard shortcuts disclosure should show a clickable arrow.');
+assert.match(studioCss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*"›"/s, 'The keyboard shortcuts disclosure should show a clickable arrow.');
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
 assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
