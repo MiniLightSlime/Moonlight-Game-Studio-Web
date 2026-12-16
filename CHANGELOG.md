@@ -4,6 +4,16 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+### Improved
+- Keep the live preview running when switching the active editor file; selecting a file to edit no longer changes or reloads the running page.
+- Separate project creation, settings, and editable .mgsp open/save from static website build/export, removing duplicated actions.
+
+### Removed
+- Remove the offline PWA file generator and its manifest, service-worker, and offline-fallback output workflow.
+
+### Verification
+- Add browser coverage for preview-state persistence across HTML, CSS, and JavaScript file switches, distinct Project and Build & export actions, and static ZIP downloads.
+
 ## [0.3.2] - 2026-12-15
 
 ### Improved
