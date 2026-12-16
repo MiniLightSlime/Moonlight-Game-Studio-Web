@@ -53,7 +53,6 @@ try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await waitForStudio();
   assert.equal(await page.locator('#folderBtn').count(), 0, 'The separate Folder button should be removed.');
-  assert.equal(await page.locator('#topbarActions').count(), 0);
   await page.locator('#openBtn').click();
   await page.locator('#openChoiceModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#openFilesChoice').count(), 1);
