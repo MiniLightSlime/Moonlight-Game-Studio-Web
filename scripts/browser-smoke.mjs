@@ -74,14 +74,9 @@ try {
     core.setPreview(core.getFileByPath('index.html').id);
   });
   await page.locator('#saveBtn').click();
-  const standaloneResultPromise = Promise.race([
-    page.waitForEvent('download').then(download => ({ download })),
-    page.locator('#toast.show').waitFor().then(() => ({ toast: true }))
-  ]);
+  const standaloneDownloadPromise = page.waitForEvent('download', { timeout: 10000 });
   await page.locator('#saveStandaloneChoice').click();
-  const standaloneResult = await standaloneResultPromise;
-  assert.ok(standaloneResult.download, 'Standalone HTML export failed: ' + (standaloneResult.toast ? await page.locator('#toast').textContent() : 'No download was produced.'));
-  const standaloneDownload = standaloneResult.download;
+  const standaloneDownload = await standaloneDownloadPromise;
   assert.match(standaloneDownload.suggestedFilename(), /\.html$/i, 'Standalone export should download an HTML file.');
   const standalonePath = await standaloneDownload.path();
   const standaloneHtml = await readFile(standalonePath, 'utf8');
@@ -89,6 +84,37 @@ try {
   assert.match(standaloneHtml, /standaloneBundleLoaded/, 'Standalone export should inline local JavaScript.');
   assert.match(standaloneHtml, /data:image\/png;base64,/, 'Standalone export should embed local image assets.');
   assert.doesNotMatch(standaloneHtml, /href="css\/game\.css"|src="js\/game\.js"/, 'Standalone export should not retain bundled local stylesheet or script paths.');
+  async function expectStandaloneExportError(files, expectedMessage) {
+    await page.evaluate(filesToAdd => {
+      const core = window.MoonlightStudio;
+      core.clearFiles();
+      for (const file of filesToAdd) core.addFile(file.name, file.content, { path: file.path || file.name, quiet: true });
+      core.setPreview(core.getFileByPath('index.html').id);
+    }, files);
+    await page.locator('#saveBtn').click();
+    const toastMessage = page.waitForFunction(expected => {
+      const toast = document.getElementById('toast');
+      return toast?.classList.contains('show') && toast.textContent.includes(expected);
+    }, expectedMessage, { timeout: 5000 });
+    await page.locator('#saveStandaloneChoice').click();
+    await toastMessage;
+    assert.ok((await page.locator('#toast').textContent()).includes(expectedMessage), 'Expected export error: ' + expectedMessage);
+  }
+  await expectStandaloneExportError([
+    { name: 'index.html', content: '<!doctype html><script type="module">import("./game.js");</script>' },
+    { name: 'game.js', content: 'window.moduleLoaded = true;' }
+  ], 'does not support JavaScript module scripts');
+  await expectStandaloneExportError([
+    { name: 'index.html', content: '<!doctype html><img src="hero.png" srcset="hero@2x.png 2x">' },
+    { name: 'hero.png', content: 'data:image/png;base64,AA==' },
+    { name: 'hero@2x.png', content: 'data:image/png;base64,AA==' }
+  ], 'does not support srcset');
+  await expectStandaloneExportError([
+    { name: 'index.html', content: '<!doctype html><link rel="stylesheet" href="game.css">' },
+    { name: 'game.css', content: '@import url("theme.css"); body { color: white; }' },
+    { name: 'theme.css', content: 'body { background: black; }' }
+  ], 'cannot bundle CSS @import');
+
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::before').content !== 'none' && getComputedStyle(element, '::before').content !== 'normal'), true,
     'The editor/preview divider should have one visible handle.');
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::after').content), 'none',
@@ -120,7 +146,7 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files', 'Save a numbered copy']) {
+  for (const label of ['Open project manager', 'Open local files', 'Open save options']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
 
