@@ -15,7 +15,7 @@
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.3.2</span></div><div class="brand-sub">Web game development workspace</div></div></div>
     <div class="top-spacer"></div>
     <div class="topbar-actions" role="group" aria-label="Main studio actions">
-      <button class="btn topbar-action" id="projectBtn" aria-label="Open project manager" title="Project settings and templates"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="text-wide">Project</span></button>
+      <button class="btn topbar-action" id="projectBtn" aria-label="Open project manager" title="Create projects, edit settings, and manage .mgsp files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="text-wide">Project</span></button>
       <button class="btn topbar-action" id="openBtn" aria-label="Open local files" title="Open local files (Ctrl+O)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6m-3 3 3-3 3 3"/></svg><span class="text-wide">Open</span></button>
       <button class="btn topbar-action" id="folderBtn" aria-label="Load a folder and its related web files" title="Load a folder and its related web files"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4a2 2 0 0 1 1.6.8L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/><path d="M2 9h20"/></svg><span class="text-wide">Folder</span></button>
       <button class="btn primary topbar-action" id="saveBtn" aria-label="Save a numbered copy" title="Save a numbered copy (Ctrl+S)"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg><span class="text-wide">Save</span></button>
@@ -35,7 +35,7 @@
           <button class="side-tool" type="button" data-open-tool="sprites" aria-label="Open pixel sprite editor" title="Draw and edit pixel-art sprites"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/><path d="M10 7h4M7 10v4m10-4v4M10 17h4"/></svg><span>Sprite editor</span></button>
           <button class="side-tool" type="button" data-open-tool="diagnostics" aria-label="Open project checks" title="Find common project issues"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M21 12a9 9 0 1 1-2.64-6.36"/></svg><span>Project checks</span></button>
           <button class="side-tool" type="button" data-open-tool="snippets" aria-label="Open game code snippets" title="Insert reusable game-code examples"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-6 7 6 7M16 5l6 7-6 7M14 3l-4 18"/></svg><span>Code snippets</span></button>
-          <button class="side-tool" type="button" data-open-tool="build" aria-label="Open build and export" title="Save projects and export web builds"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Build &amp; export</span></button>
+          <button class="side-tool" type="button" data-open-tool="build" aria-label="Open build and export" title="Create a deployable website ZIP"><svg class="side-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Build &amp; export</span></button>
         </nav>
         <div class="side-divider"></div>
         <div class="side-head"><span class="eyebrow">Project files</span><span id="fileTotal">0 files</span></div>
@@ -100,10 +100,9 @@
         <section class="studio-panel">
           <h3>Project files</h3>
           <p class="muted-copy">A project file keeps your source files, assets, and settings together so you can move the whole project between browsers or computers.</p>
-          <div class="project-actions"><button class="btn" id="openProjectBtn">Open project file</button><button class="btn primary" id="saveProjectBtn">Save project file</button></div>
-          <div class="project-actions"><button class="btn" id="exportZipBtn">Export web ZIP</button><button class="btn" id="runDiagnosticsBtn">Check project</button></div>
+          <div class="project-actions"><button class="btn" id="openProjectBtn">Open project file</button><button class="btn primary" id="saveProjectBtn">Save project file (.mgsp)</button></div>
           <div class="project-stat-grid"><div><strong id="projectFileCount">0</strong><span>Files</span></div><div><strong id="projectAssetCount">0</strong><span>Assets</span></div><div><strong id="projectDirtyCount">0</strong><span>Unsaved</span></div></div>
-          <p class="hint-copy">Project files use the portable <code>.mgsp</code> format. ZIP exports preserve folder paths and include binary assets.</p>
+          <p class="hint-copy">The portable <code>.mgsp</code> file keeps your editable source, assets, and settings together. Use Build &amp; export for a deployable website ZIP.</p>
         </section>
       </div>
     </div>
@@ -253,7 +252,7 @@
 <div class="studio-modal" id="buildModal" aria-hidden="true">
   <section class="studio-dialog build-dialog" role="dialog" aria-modal="true" aria-labelledby="buildTitle">
     <header class="studio-dialog-header"><div><h2 id="buildTitle">Build & export</h2><p>Package a copy of your game that can be hosted as a normal website.</p></div><button class="btn quiet square" data-close-modal="buildModal" aria-label="Close build tools">×</button></header>
-    <div class="studio-dialog-body"><div class="build-summary" id="buildSummary"></div><div class="build-actions"><button class="btn" id="buildSaveProject">Save editable project (.mgsp)</button><button class="btn primary" id="buildExportZip">Export web build (.zip)</button><button class="btn" id="buildPwaBtn">Generate offline / PWA files</button><button class="btn" id="buildRunChecks">Run project checks</button></div><div class="build-notes"><h3>What the web ZIP contains</h3><ul><li>Your HTML, CSS, JavaScript, and data files.</li><li>Imported images, audio, fonts, and other binary assets.</li><li>Folder structure and a small project manifest.</li><li>Optional PWA files for installable, offline-capable hosting.</li></ul><p>It is a static web project: upload the extracted files to any static host, such as GitHub Pages. PWA service workers require HTTPS or localhost. No Moonlight server is required.</p></div></div>
+    <div class="studio-dialog-body"><div class="build-summary" id="buildSummary"></div><div class="build-actions"><button class="btn primary" id="buildExportZip">Export web build (.zip)</button></div><div class="build-notes"><h3>What the web ZIP contains</h3><ul><li>Your HTML, CSS, JavaScript, and data files.</li><li>Imported images, audio, fonts, and other binary assets.</li><li>Original folder paths and a small project manifest.</li></ul><p>This creates a deployable static website copy without changing your editable <code>.mgsp</code> project. Upload the extracted files to a static host, such as GitHub Pages. No Moonlight server is required.</p></div></div>
   </section>
 </div>
 
