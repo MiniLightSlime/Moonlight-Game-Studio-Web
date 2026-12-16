@@ -10,10 +10,8 @@ Open **Project** in the top bar to:
 - Set a project name, design resolution, and starting HTML page.
 - Save an editable `.mgsp` project file.
 - Open a previously saved `.mgsp` project.
-- Export the project as a static web ZIP.
-- Run project checks.
 
-The project file includes source text and imported binary assets. It is the recommended way to move an editable project between browsers or devices.
+The project file includes source text and imported binary assets. It is the recommended way to move an editable project between browsers or devices. Project settings and `.mgsp` files live in **Project**; website packaging lives in **Build & export**.
 
 ## Starter templates
 
@@ -67,7 +65,19 @@ Project checks can report:
 
 Select a finding to jump to its file and line where possible. These checks are static heuristics; a clean report does not guarantee a game is bug-free.
 
+## Build & export
+
+Open **Build & export** in the sidebar to package the current project as a deployable static website ZIP. The archive includes:
+
+- HTML, CSS, JavaScript, and project data files.
+- Imported images, audio, fonts, and other binary assets.
+- Original folder paths and a small project manifest.
+
+This export is separate from the editable `.mgsp` project file. Use **Project** to create, open, and save editable workspaces; use **Build & export** only for the website package. Project checks remain available as their own sidebar tool.
+
 ## Preview sizes
+
+Switching the active editor file does not restart the running preview. The preview page stays selected independently, so you can move between HTML, CSS, and JavaScript files without losing the current game state.
 
 Use the preview size selector to test responsive layouts at:
 
@@ -103,15 +113,3 @@ Snippets are inserted into the active text file at the current cursor selection.
 - `Ctrl+Shift+A`: open the asset browser.
 
 These are in addition to the original editor shortcuts.
-
-## PWA generation
-
-Open **Build** in the top bar and choose **Generate offline / PWA files**. This adds:
-
-- `manifest.webmanifest`.
-- `pwa-icon.svg`.
-- `service-worker.js`.
-- `offline.html`.
-- A manifest link, theme color, and service-worker registration in the starting HTML page.
-
-PWA service workers need HTTPS or localhost. The generated worker pre-caches the project shell and adds successful same-origin GET responses to the cache. Test the result on the host where the game will be published.

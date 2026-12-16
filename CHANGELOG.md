@@ -4,6 +4,22 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+### Added
+- Save the configured starting page as a standalone HTML program by embedding supported local CSS, JavaScript, SVG, and media assets.
+
+### Improved
+- Keep the live preview running when switching the active editor file; selecting a file to edit no longer changes or reloads the running page.
+- Separate project creation, settings, and editable .mgsp open/save from static website build/export, removing duplicated actions.
+- Combine file and folder selection under Open, offer current-file, editable-project, and standalone-HTML save choices, and clarify the Save control's accessible name.
+- Simplify the editor/preview divider and add a disclosure arrow to the keyboard-shortcuts control.
+
+### Removed
+- Remove the offline PWA file generator and its manifest, service-worker, and offline-fallback output workflow.
+
+### Verification
+- Cover persistent preview state, separate project/build actions, file/folder opening, save choices, and standalone HTML export.
+- Reject unsupported standalone-export dependencies (JavaScript modules/dynamic imports, srcset, CSS @import, and missing local assets) instead of silently producing incomplete files.
+
 ## [0.3.2] - 2026-12-15
 
 ### Improved

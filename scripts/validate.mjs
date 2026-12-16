@@ -41,13 +41,13 @@ assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit con
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
 assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="group"[^>]*aria-label="Main studio actions"/, 'The main project actions should remain a labeled group.');
-for (const id of ['projectBtn', 'openBtn', 'folderBtn', 'saveBtn']) {
+for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
   assert.match(topbarMarkup, new RegExp('id="' + id + '"[^>]*aria-label='), id + ' needs an explicit accessible name.');
 }
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</div>')[0] || '';
 assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
-for (const id of ['openBtn', 'folderBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain only the four project/file actions.');
+for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 3, 'The top bar should contain only the three project/file actions.');
 assert.match(topbarActions, /class="btn primary topbar-action" id="saveBtn"/, 'Save should keep its primary color treatment.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
@@ -93,9 +93,30 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildPwaBtn', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['openChoiceModal', 'saveChoiceModal', 'openFilesChoice', 'openFolderChoice', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
+assert.match(html, /Save as standalone HTML/, 'Save options should expose standalone HTML export.');
 }
+const projectMarkup = html.slice(html.indexOf('id="projectModal"'), html.indexOf('id="assetModal"'));
+const buildMarkup = html.slice(html.indexOf('id="buildModal"'), html.indexOf('id="projectInput"'));
+assert.match(projectMarkup, /id="createProjectBtn"/, 'Project should create and configure workspaces.');
+assert.match(projectMarkup, /id="openProjectBtn"[\s\S]*id="saveProjectBtn"/, 'Project should own editable .mgsp open/save actions.');
+assert.doesNotMatch(projectMarkup, /id="exportZipBtn"|id="runDiagnosticsBtn"/, 'Project should not duplicate web ZIP export or project checks.');
+assert.match(buildMarkup, /id="buildExportZip"/, 'Build & export should own the deployable web ZIP action.');
+assert.doesNotMatch(buildMarkup, /id="buildSaveProject"|id="buildPwaBtn"|id="buildRunChecks"|id="runDiagnosticsBtn"|Project checks|Generate offline|PWA|offline/i, 'Build & export should not duplicate project management or offer PWA generation.');
+assert.doesNotMatch(tools, /generatePWA|createServiceWorkerSource|projectContentVersion|buildPwaBtn|buildSaveProject|buildRunChecks|exportZipBtn|runDiagnosticsBtn/,
+  'Removed PWA generation and duplicate actions must not remain wired in the tool layer.');
+assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSaveProject|buildRunChecks|exportZipBtn|runDiagnosticsBtn/,
+  'Removed PWA and duplicate project/build actions must not remain in the interface.');
+const activateBlock = extract(core, 'function activate(id){', 'function closeFile(id)');
+assert.doesNotMatch(activateBlock, /schedulePreview|previewId/,
+  'Changing the active editor file must not change or restart the live preview.');
+assert.match(html, /id="openFilesChoice"[\s\S]*id="openFolderChoice"/, 'Open should offer both files and folders from one button.');
+assert.match(html, /id="saveFileChoice"[\s\S]*id="saveProjectChoice"/, 'Save should offer current-file and whole-project options.');
+assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button should be removed.');
+assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
+assert.match(core, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
+assert.match(studioCss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*"›"/s, 'The keyboard shortcuts disclosure should show a clickable arrow.');
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
 assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
@@ -134,8 +155,6 @@ assert.match(tools, /Cannot save unsafe or case-conflicting project path/, 'Proj
 assert.match(tools, /dialog\.setAttribute\('aria-modal', 'true'\)/, 'The modal dialog element itself must expose aria-modal.');
 assert.match(tools, /core\.openModal = show/, 'The shared modal lifecycle must be available to integrated tools.');
 assert.match(spriteEditor, /core\.openModal\('pixelEditorModal'\)/, 'The sprite editor must use the shared modal lifecycle.');
-assert.match(tools, /binaryConflict = generatedConflicts\.find\(item => item\.file\.binary\)/,
-  'PWA generation must reject binary output-path conflicts before writing generated files.');
 assert.match(tools, /setAttribute\('aria-modal', 'false'\)/, 'Closing a dialog must clear its modal state.');
 assert.match(tools, /file\.size > MAX_PROJECT_FILE_BYTES/, 'Project import must check the file size before reading JSON.');
 assert.match(tools, /await core\.saveAssets\(importedAssets\)/, 'Project assets must be persisted before the current workspace is cleared.');
@@ -158,9 +177,6 @@ assert.match(core, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout m
 assert.match(core, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
 assert.match(core, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
 assert.match(core, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
-assert.match(tools, /generatedConflicts = generatedPaths\.map/, 'PWA file generation must preflight every generated output path.');
-assert.match(tools, /caseConflict = generatedConflicts\.find\(item => item\.file\.path !== item\.path\)/,
-  'PWA generation must reject case-insensitive path conflicts before writing.');
 assert.match(tools, /toLocaleLowerCase\('en-US'\)/, 'Generated paths must be unique on case-insensitive file systems.');
 
 function extract(source, startMarker, endMarker) {
@@ -257,31 +273,8 @@ assert.equal(archiveView.getUint32(0, true), 0x04034b50, 'ZIP local-file header 
 assert.equal(archiveView.getUint32(archiveBytes.length - 22, true), 0x06054b50, 'ZIP end record is invalid.');
 assert.throws(() => zipContext.zipStored(new Array(65536).fill({ name: 'x', data: '' })), /65,535/, 'ZIP32 must reject too many entries.');
 
-const pwaContext = vm.createContext({
-  safeSlug: value => String(value || 'moonlight-game').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moonlight-game'
-});
-vm.runInContext(extract(tools, 'function projectContentVersion(', 'async function generatePWA()') + '\nthis.projectContentVersion = projectContentVersion; this.createServiceWorkerSource = createServiceWorkerSource;', pwaContext);
-const sampleFiles = [{ path: 'index.html', content: '<h1>One</h1>' }, { path: 'game.js', content: 'const value = 1;' }];
-const projectVersion = pwaContext.projectContentVersion(sampleFiles);
-assert.equal(projectVersion, pwaContext.projectContentVersion(sampleFiles), 'The PWA cache version must be stable for unchanged project content.');
-assert.notEqual(projectVersion, pwaContext.projectContentVersion([{ ...sampleFiles[0], content: '<h1>Two</h1>' }, sampleFiles[1]]), 'Project changes must produce a new PWA cache version.');
-const workerSource = pwaContext.createServiceWorkerSource('Validation Game', ['./index.html', './offline.html'], projectVersion);
-new vm.Script(workerSource, { filename: 'service-worker.js' });
-assert.match(workerSource, /CACHE_PREFIX/);
-assert.match(workerSource, /const CACHE_NAME =/);
-assert.doesNotMatch(workerSource, /Date\.now\(\)/, 'A service-worker restart must not create a new cache name.');
-assert.doesNotMatch(workerSource, /caches\.match\(/, 'Runtime lookups must stay inside the versioned project cache.');
-assert.match(workerSource, /cache\.match\(request\)/, 'Offline requests must use the active project cache.');
-assert.match(workerSource, /await cache\.put\(request, response\.clone\(\)\)/, 'Runtime cache writes must finish while the fetch response is active.');
-assert.match(workerSource, /APP_SHELL\.map\(async path/);
-assert.match(workerSource, /cache\.add\(new Request\(new URL\(path, self\.registration\.scope\)\.href, \{ cache: "reload" \}\)\)/, 'Precache entries must be handled individually and bypass stale HTTP cache.');
-assert.match(workerSource, /fetch\(request, \{ cache: "no-cache" \}\)/, 'Runtime requests must revalidate against the network.');
-assert.match(workerSource, /request\.mode === "navigate"/, 'Offline HTML should only replace failed navigation requests.');
-assert.match(tools, /const appShell = \['\.\/manifest\.webmanifest'/, 'PWA precache must include the selected start page instead of assuming a root index.html.');
-assert.doesNotMatch(tools, /const appShell = \['\.\/'/, 'PWA generation must not unconditionally precache the root directory.');
-assert.match(tools, /!confirm\('Replace existing PWA files or PWA setup/, 'Existing generated PWA files must be protected by a confirmation.');
 assert.ok(tools.includes("const metadataPath = uniqueProjectPath(directory + base + '.spritesheet.json');"), 'Sprite metadata generation must not overwrite an existing project file.');
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, two-pixel checkerboard scaling and cursor highlighting, core/tool/sprite-editor JavaScript, five direct top-bar tools, responsive no-scroll navigation, scene-designer removal, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, ZIP32 limits, and PWA navigation fallback.');
+console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, two-pixel checkerboard scaling and cursor highlighting, persistent preview across file switches, distinct project and build workflows, core/tool/sprite-editor JavaScript, responsive navigation, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP32 limits.');

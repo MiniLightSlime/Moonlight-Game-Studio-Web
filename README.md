@@ -23,7 +23,6 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 - Create a project from blank, idle/clicker, platformer, top-down, puzzle, or visual-novel templates.
 - Set project name, design resolution, and starting HTML page.
 - Save and reopen a portable `.mgsp` project file containing source files and imported binary assets.
-- Export a static web project as a ZIP while preserving folder paths.
 
 ### Visual and asset tools
 
@@ -36,15 +35,15 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 - Project checks for malformed HTML structure, duplicate IDs, missing local references, and common page setup issues.
 - Responsive preview presets for desktop, laptop, tablet, and mobile sizes, plus fullscreen preview.
 - Reusable game-code snippets for game loops, input, collision, saving, scenes, particles, audio, and more.
-- Generate PWA files, including a manifest, icon, service worker, and offline fallback page.
+- Build and export a deployable static website ZIP with source files, imported assets, folder paths, and a project manifest.
 
 See [docs/FEATURES.md](docs/FEATURES.md) for a feature guide, [ROADMAP.md](ROADMAP.md) for development status, and [docs/IDEAS.md](docs/IDEAS.md) for the larger feature backlog.
 
 ## Run it locally
 
-Open `index.html` in a modern browser. Keep `studio-core.js`, `studio-shell.css`, `studio-templates.js`, `studio-snippets.js`, `studio-tools.js`, `studio-tools.css`, and `sprite-editor.js` beside it. There is no package installation, build command, required account, or external runtime dependency. A GitHub Actions check validates the editor scripts, tool interfaces, templates, snippets, project-path safety, ZIP structure, and generated PWA worker syntax on pushes and pull requests.
+Open `index.html` in a modern browser. Keep `studio-core.js`, `studio-shell.css`, `studio-templates.js`, `studio-snippets.js`, `studio-tools.js`, `studio-tools.css`, and `sprite-editor.js` beside it. There is no package installation, build command, required account, or external runtime dependency. A GitHub Actions check validates the editor scripts, tool interfaces, templates, snippets, project-path safety and ZIP structure on pushes and pull requests.
 
-Most editing works from a local file. PWA service workers require a secure context, such as HTTPS or localhost.
+Most editing and preview workflows work from a local file.
 
 ## GitHub Pages hosting
 
@@ -63,7 +62,6 @@ If Pages needs to be configured again, open **Settings → Pages**, choose **Dep
 - `.mgsp` is the editable project format. It is JSON-based and includes text files, project settings, and imported binary assets.
 - `.zip` is the deployable static web project. Extract it and upload the contents to a static host.
 - Draft recovery and imported assets are stored in the current browser profile. Export a project file regularly when moving devices or clearing browser data.
-- PWA generation creates install/offline support files; it does not publish the game or guarantee that every host/browser will cache every asset.
 
 ## Known limits
 

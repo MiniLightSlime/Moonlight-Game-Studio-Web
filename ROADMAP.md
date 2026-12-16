@@ -22,7 +22,6 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [x] Create projects from blank, clicker, platformer, top-down, puzzle, and visual-novel templates.
 - [x] Portable `.mgsp` project save/open format.
 - [x] Project files include imported binary assets.
-- [x] Export a complete static web project as ZIP.
 - [ ] Recent-project library with multiple independent browser workspaces.
 - [ ] Project file tree with rename, move, duplicate, and folder creation.
 - [ ] Project schema migrations and automatic backup snapshots.
@@ -87,16 +86,15 @@ This roadmap distinguishes working features from planned systems. A checked item
 - [ ] Frame-time, memory, draw-call, and asset-size inspection.
 - [ ] Touch and gamepad input simulator.
 - [ ] Automated test scenes and repeatable regression checks.
-- [x] GitHub Actions validation for JavaScript syntax, tool interface IDs, templates, snippets, project-path safety, ZIP structure, and generated PWA worker syntax.
+- [x] GitHub Actions validation for JavaScript syntax, tool interface IDs, templates, snippets, project-path safety and ZIP structure.
 - [ ] Runtime pause, step, variable watch, and event tracing.
 
 ## 7. Export and publishing
 
-**Status: static ZIP and PWA file generation available**
+**Status: static website ZIP export available**
 
 - [x] Portable editable project export.
 - [x] Static web ZIP export with folders and binary assets.
-- [x] PWA manifest, icon, service worker, and offline fallback generation.
 - [ ] Export validation with a detailed build report.
 - [ ] Minification and optional asset compression.
 - [ ] GitHub Pages publishing workflow.

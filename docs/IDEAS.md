@@ -56,7 +56,6 @@ This is the wider product vision. Items in this document are ideas, not current 
 - Guided GitHub Pages publishing from a repository.
 - Versioned builds, reproducible manifests, and build validation reports.
 - Optional desktop packaging with a thin wrapper.
-- Optional PWA update/version management and offline cache controls.
 
 ## Extensibility and collaboration
 

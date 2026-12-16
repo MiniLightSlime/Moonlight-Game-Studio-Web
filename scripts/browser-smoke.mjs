@@ -52,6 +52,75 @@ async function waitForStudio() {
 try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await waitForStudio();
+  assert.equal(await page.locator('#folderBtn').count(), 0, 'The separate Folder button should be removed.');
+  await page.locator('#openBtn').click();
+  await page.locator('#openChoiceModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#openFilesChoice').count(), 1);
+  assert.equal(await page.locator('#openFolderChoice').count(), 1, 'Open should offer folder selection alongside file selection.');
+  await page.locator('[data-close-modal="openChoiceModal"]').click();
+  await page.locator('#saveBtn').click();
+  await page.locator('#saveChoiceModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#saveFileChoice').count(), 1);
+  assert.equal(await page.locator('#saveProjectChoice').count(), 1, 'Save should offer saving the complete editable project.');
+  assert.equal(await page.locator('#saveStandaloneChoice').count(), 1, 'Save should offer a standalone HTML program.');
+  await page.locator('[data-close-modal="saveChoiceModal"]').click();
+  await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    await core.clearFiles();
+    core.addFile('index.html', '<!doctype html><html><head><link rel="stylesheet" href="css/game.css"></head><body><img id="hero" src="assets/hero.png"><h1>Standalone game</h1><script src="js/game.js"></script></body></html>', { path: 'index.html', quiet: true });
+    core.addFile('game.css', 'body { background: rgb(1, 2, 3); }', { path: 'css/game.css', quiet: true });
+    core.addFile('game.js', 'window.standaloneBundleLoaded = true;', { path: 'js/game.js', quiet: true });
+    core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
+    core.setPreview(core.getFileByPath('index.html').id);
+  });
+  await page.locator('#saveBtn').click();
+  const standaloneDownloadPromise = page.waitForEvent('download', { timeout: 10000 });
+  await page.locator('#saveStandaloneChoice').click();
+  const standaloneDownload = await standaloneDownloadPromise;
+  assert.match(standaloneDownload.suggestedFilename(), /\.html$/i, 'Standalone export should download an HTML file.');
+  const standalonePath = await standaloneDownload.path();
+  const standaloneHtml = await readFile(standalonePath, 'utf8');
+  assert.match(standaloneHtml, /background: rgb\(1, 2, 3\)/, 'Standalone export should inline local CSS.');
+  assert.match(standaloneHtml, /standaloneBundleLoaded/, 'Standalone export should inline local JavaScript.');
+  assert.match(standaloneHtml, /data:image\/png;base64,/, 'Standalone export should embed local image assets.');
+  assert.doesNotMatch(standaloneHtml, /href="css\/game\.css"|src="js\/game\.js"/, 'Standalone export should not retain bundled local stylesheet or script paths.');
+  async function expectStandaloneExportError(files, expectedMessage) {
+    await page.evaluate(async filesToAdd => {
+      const core = window.MoonlightStudio;
+      await core.clearFiles();
+      for (const file of filesToAdd) core.addFile(file.name, file.content, { path: file.path || file.name, quiet: true });
+      core.setPreview(core.getFileByPath('index.html').id);
+    }, files);
+    await page.locator('#saveBtn').click();
+    const toastMessage = page.waitForFunction(expected => {
+      const toast = document.getElementById('toast');
+      return toast?.classList.contains('show') && toast.textContent.includes(expected);
+    }, expectedMessage, { timeout: 5000 });
+    await page.locator('#saveStandaloneChoice').click();
+    await toastMessage;
+    assert.ok((await page.locator('#toast').textContent()).includes(expectedMessage), 'Expected export error: ' + expectedMessage);
+  }
+  await expectStandaloneExportError([
+    { name: 'index.html', content: '<!doctype html><script type="module">import("./game.js");</script>' },
+    { name: 'game.js', content: 'window.moduleLoaded = true;' }
+  ], 'does not support JavaScript module scripts');
+  await expectStandaloneExportError([
+    { name: 'index.html', content: '<!doctype html><img src="hero.png" srcset="hero@2x.png 2x">' },
+    { name: 'hero.png', content: 'data:image/png;base64,AA==' },
+    { name: 'hero@2x.png', content: 'data:image/png;base64,AA==' }
+  ], 'does not support srcset');
+  await expectStandaloneExportError([
+    { name: 'index.html', content: '<!doctype html><link rel="stylesheet" href="game.css">' },
+    { name: 'game.css', content: '@import url("theme.css"); body { color: white; }' },
+    { name: 'theme.css', content: 'body { background: black; }' }
+  ], 'cannot bundle CSS @import');
+
+  assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::before').content !== 'none' && getComputedStyle(element, '::before').content !== 'normal'), true,
+    'The editor/preview divider should have one visible handle.');
+  assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::after').content), 'none',
+    'The editor/preview divider should not render a second handle.');
+  assert.equal(await page.locator('.shortcut-details summary').evaluate(element => getComputedStyle(element, '::before').content), '"›"',
+    'Keyboard shortcuts should show an arrow indicating that the summary is clickable.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
@@ -77,7 +146,7 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files', 'Load a folder and its related web files', 'Save a numbered copy']) {
+  for (const label of ['Open project manager', 'Open local files', 'Open save options']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
 
@@ -244,6 +313,10 @@ try {
   });
   assert.equal(await page.locator('#projectModal [role="dialog"]').getAttribute('aria-modal'), 'true');
   assert.equal(await page.locator('.app').evaluate(element => element.inert), true, 'Background content should be inert while the project dialog is open.');
+  assert.equal(await page.locator('#openProjectBtn').count(), 1, 'Project should open editable project files.');
+  assert.equal(await page.locator('#saveProjectBtn').count(), 1, 'Project should save editable project files.');
+  assert.equal(await page.locator('#exportZipBtn').count(), 0, 'Project should not duplicate web ZIP export.');
+  assert.equal(await page.locator('#runDiagnosticsBtn').count(), 0, 'Project should not duplicate the dedicated checks tool.');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#projectModal').evaluate(element => element.contains(document.activeElement)), true, 'Keyboard focus must stay inside the dialog.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
@@ -332,12 +405,38 @@ try {
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
     await core.clearFiles();
-    const first = core.addFile('index.html', '<!doctype html><html><body><p id="first-page">First page</p></body></html>', { path: 'index.html', quiet: true });
+    const first = core.addFile('index.html', `<!doctype html><html><body>
+      <button id="advance">Advance</button><p id="runtime-state">0</p>
+      <script>
+        window.__studioBootToken = Math.random().toString(36).slice(2);
+        window.__studioCount = 0;
+        document.getElementById('advance').addEventListener('click', () => {
+          window.__studioCount += 1;
+          document.getElementById('runtime-state').textContent = window.__studioCount;
+        });
+      </script>
+    </body></html>`, { path: 'index.html', quiet: true });
     core.addFile('alt.html', '<!doctype html><html><body><p id="alternate-page">Alternate page</p></body></html>', { path: 'alt.html', quiet: true });
+    core.addFile('styles.css', 'body { color: navy; }', { path: 'styles.css', quiet: true });
+    core.addFile('main.js', 'window.editorFileLoaded = true;', { path: 'main.js', quiet: true });
     core.setPreview(first.id);
     core.refreshPreview();
   });
-  await page.frameLocator('#preview').locator('#first-page').waitFor();
+  const runningPreview = page.frameLocator('#preview');
+  await runningPreview.locator('#advance').waitFor();
+  await runningPreview.locator('#advance').click();
+  const previewBootToken = await runningPreview.locator('body').evaluate(body => body.ownerDocument.defaultView.__studioBootToken);
+  assert.equal(await runningPreview.locator('#runtime-state').textContent(), '1');
+  await page.getByRole('button', { name: 'Edit styles.css' }).click();
+  await page.getByRole('button', { name: 'Edit alt.html' }).click();
+  await page.getByRole('button', { name: 'Edit main.js' }).click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#previewName').textContent(), 'index.html',
+    'Changing the active editor file must not change the running preview page.');
+  assert.equal(await runningPreview.locator('body').evaluate(body => body.ownerDocument.defaultView.__studioBootToken), previewBootToken,
+    'Changing the active editor file must not reload the running program.');
+  assert.equal(await runningPreview.locator('#runtime-state').textContent(), '1',
+    'Runtime state must survive switching between HTML, CSS, and JavaScript editor files.');
   await projectButton.click();
   await page.locator('#projectStartFile').selectOption('alt.html');
   await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'alt.html');
@@ -427,39 +526,21 @@ try {
   await restoredPrice.waitFor();
   assert.equal(await restoredPrice.textContent(), 'Cost: 42', 'Clicker upgrade prices should survive a page reload.');
 
-  await page.evaluate(async () => {
-    const core = window.MoonlightStudio;
-    await core.clearFiles();
-    const start = core.addFile('index.html', '<!doctype html><html><head><title>PWA conflict test</title></head><body><h1>Keep this page unchanged</h1></body></html>', {
-      path: 'index.html', quiet: true
-    });
-    core.addFile('offline.html', '', {
-      path: 'offline.html', binary: true,
-      imageData: 'data:image/png;base64,iVBORw0KGgo=', mimeType: 'image/png', byteSize: 8, quiet: true
-    });
-    core.setPreview(start.id);
-    core.refreshPreview();
-  });
   await page.locator('[data-open-tool="build"]').click();
-  await page.locator('#buildPwaBtn').click();
-  await page.waitForFunction(() => document.querySelector('#toast')?.textContent?.includes('binary asset'));
-  const pwaConflictState = await page.evaluate(() => ({
-    manifest: window.MoonlightStudio.getFileByPath('manifest.webmanifest'),
-    icon: window.MoonlightStudio.getFileByPath('pwa-icon.svg'),
-    serviceWorker: window.MoonlightStudio.getFileByPath('service-worker.js'),
-    offline: window.MoonlightStudio.getFileByPath('offline.html'),
-    startPage: window.MoonlightStudio.getFileByPath('index.html')?.content || ''
-  }));
-  assert.equal(pwaConflictState.manifest, null, 'A blocked PWA export must not leave a partial manifest.');
-  assert.equal(pwaConflictState.icon, null, 'A blocked PWA export must not leave a partial icon.');
-  assert.equal(pwaConflictState.serviceWorker, null, 'A blocked PWA export must not leave a partial service worker.');
-  assert.equal(pwaConflictState.offline.binary, true, 'The conflicting binary asset must remain untouched.');
-  assert.ok(pwaConflictState.startPage.includes('Keep this page unchanged') &&
-    !pwaConflictState.startPage.includes('navigator.serviceWorker.register'),
-    'A blocked PWA export must not modify the starting page.');
+  await page.locator('#buildModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#buildExportZip').count(), 1, 'Build & export should provide the deployable web ZIP action.');
+  assert.equal(await page.locator('#buildSaveProject').count(), 0, 'Build & export should not duplicate editable project saving.');
+  assert.equal(await page.locator('#buildPwaBtn').count(), 0, 'PWA file generation should no longer be available.');
+  assert.equal(await page.locator('#buildRunChecks').count(), 0, 'Project checks should remain in their dedicated tool.');
+  const webZipDownloadPromise = page.waitForEvent('download');
+  await page.locator('#buildExportZip').click();
+  const webZipDownload = await webZipDownloadPromise;
+  assert.match(webZipDownload.suggestedFilename(), /-web\.zip$/,
+    'Build & export should download a deployable static website ZIP.');
+  await page.getByRole('button', { name: 'Close build tools' }).click();
 
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
-  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, sprite pixel hover alignment and dismissal, shared modal focus/inert behavior, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, and atomic PWA path-conflict handling.');
+  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, sprite pixel hover alignment and dismissal, shared modal focus/inert behavior, persistent preview across editor-file switches, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, distinct project/build actions, and static web ZIP export.');
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
