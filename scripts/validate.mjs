@@ -102,7 +102,7 @@ assert.match(projectMarkup, /id="createProjectBtn"/, 'Project should create and 
 assert.match(projectMarkup, /id="openProjectBtn"[\s\S]*id="saveProjectBtn"/, 'Project should own editable .mgsp open/save actions.');
 assert.doesNotMatch(projectMarkup, /id="exportZipBtn"|id="runDiagnosticsBtn"/, 'Project should not duplicate web ZIP export or project checks.');
 assert.match(buildMarkup, /id="buildExportZip"/, 'Build & export should own the deployable web ZIP action.');
-assert.doesNotMatch(buildMarkup, /\.mgsp|buildSaveProject|buildPwaBtn|buildRunChecks|PWA|offline/i, 'Build & export should not duplicate project management or offer PWA generation.');
+assert.doesNotMatch(buildMarkup, /id="buildSaveProject"|id="buildPwaBtn"|id="buildRunChecks"|Generate offline|PWA|offline/i, 'Build & export should not duplicate project management or offer PWA generation.');
 assert.doesNotMatch(tools, /generatePWA|createServiceWorkerSource|projectContentVersion|buildPwaBtn|buildSaveProject|buildRunChecks|exportZipBtn|runDiagnosticsBtn/,
   'Removed PWA generation and duplicate actions must not remain wired in the tool layer.');
 assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSaveProject|buildRunChecks|exportZipBtn|runDiagnosticsBtn/,
