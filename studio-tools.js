@@ -462,7 +462,7 @@
       };
       const documentNode = new DOMParser().parseFromString(htmlFile.content, 'text/html');
       const hasModuleSyntax = source =>
-        /\bimport\s*(?:\(|[\w{*])|\bexport\s+(?:default|const|let|var|function|class|\{|\*)/m.test(source || '');
+        /\bimport\s*(?:\.meta|\(|[\w{*])|\bexport\s+(?:default|async|const|let|var|function|class|\{|\*)/m.test(source || '');
       if (documentNode.querySelector('script[type="module" i]')) {
         throw new Error('Standalone HTML export does not support JavaScript module scripts. Convert them to regular scripts first.');
       }
