@@ -608,14 +608,15 @@ try {
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A');
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
     'Project A must retain its own binary asset even when another project uses the same path.');
-  await page.frameLocator('#preview').locator('body').waitFor();
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
   assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-a',
     'Preview page storage must be isolated between projects.');
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB);
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-b'));
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QkJCQg==',
     'Project B must retain its own binary asset at the same path.');
-  await page.frameLocator('#preview').locator('body').waitFor();
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-b'));
   assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-b',
     'Switching projects must restore the matching preview data.');
   await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
@@ -624,6 +625,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2 &&
     window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA);
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A',
     null, { timeout: 10000 });
   await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
