@@ -333,6 +333,7 @@
   }
   async function switchWorkspace(nextId){
     if(!nextId||nextId===workspaceId)return;
+    await core.flushPreviewStorage();
     await persistActiveWorkspace();
     const record=await readWorkspace(nextId);
     if(!record?.snapshot)throw new Error('This project has no recoverable workspace data.');
@@ -345,6 +346,7 @@
     saveWorkspaceManifest();updateProjectUI();core.showToast('Switched to '+project.name);
   }
   async function createWorkspaceFromData(nextProject,entries,message){
+    await core.flushPreviewStorage();
     await persistActiveWorkspace();
     workspaceId='project-'+(crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
     Object.assign(project,{name:nextProject.name||'Untitled Game',width:nextProject.width||1280,height:nextProject.height||720,template:nextProject.template||'blank',startFile:nextProject.startFile||'index.html'});
