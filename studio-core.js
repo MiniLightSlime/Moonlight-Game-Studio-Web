@@ -247,6 +247,7 @@
     draftTimer=setTimeout(persistDraft,delay);
   }
   function persistDraft(){
+    window.MoonlightProjectManager?.persistActiveWorkspace?.();
     try{
       const textFiles=files.filter(f=>!f.binary);
       let draftBytes=0;
@@ -258,7 +259,7 @@
       }
       draftWarningShown=false;
       const payload={workspaceId,updatedAt:Date.now(),files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
-      localStorage.setItem(KEY+':'+workspaceId,JSON.stringify(payload));if(workspaceId==='legacy')localStorage.setItem(KEY,JSON.stringify(payload));window.MoonlightProjectManager?.persistActiveWorkspace?.();els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
+      localStorage.setItem(KEY+':'+workspaceId,JSON.stringify(payload));if(workspaceId==='legacy')localStorage.setItem(KEY,JSON.stringify(payload));els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
     }catch(e){els.savedStatus.textContent='Draft backup unavailable';}
   }
   async function loadDraft(){
