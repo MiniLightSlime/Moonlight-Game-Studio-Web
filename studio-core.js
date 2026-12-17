@@ -1061,7 +1061,7 @@
       const preserve=options.preserveAssetPaths instanceof Set?options.preserveAssetPaths:new Set();
       for(const f of files)if(f.binary&&!preserve.has(f.path))await deleteAsset(f.path);
       pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;
-      files=[];activeId=null;previewId=null;els.code.value='';
+      files=[];selectedFileIds.clear();activeId=null;previewId=null;els.code.value='';
       renderFiles();renderStats();scheduleDraft();schedulePreview();
     },
     async removeFile(id){
