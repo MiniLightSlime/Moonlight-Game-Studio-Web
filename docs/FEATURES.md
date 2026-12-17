@@ -32,7 +32,7 @@ Templates are starting points, not locked engine formats. Their generated files 
 
 ## Asset browser
 
-Open **Assets** in the sidebar to browse imported assets in their project folders. Use the folder rows and breadcrumbs to navigate, or search across folders. **Files** imports individual assets; **Folder** imports a complete directory while preserving its internal folder structure. For example, an image imported into `sprites/player.png` can be referenced from a root `index.html` with `<img src="sprites/player.png" alt="Player">`. Image, audio, video, and font files can be previewed. Assets remain part of the project and are included in `.mgsp` and ZIP exports.
+Open **Assets** in the sidebar to browse imported assets in their project folders. Use the folder rows and breadcrumbs to navigate, or search across folders. **Files** imports individual assets; individual images are automatically placed in `sprites/`, while other asset types stay at the project root. **Folder** imports a complete directory while preserving its internal folder structure. For example, an image imported into `sprites/player.png` can be referenced from a root `index.html` with `<img src="sprites/player.png" alt="Player">`. Image, audio, video, and font files can be previewed. Assets remain part of the project and are included in `.mgsp` and ZIP exports.
 
 ### Sprite-sheet slicer
 
