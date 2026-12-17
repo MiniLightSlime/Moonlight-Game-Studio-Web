@@ -1,6 +1,6 @@
 # UI/UX and maintainability review
 
-This review documents the UI/UX, accessibility, responsive-design, and code-organization pass on `ui-ux/accessibility-polish-2026-12`. The changes preserve the existing editor, project, asset, sprite, diagnostics, snippets, and export workflows while making the application shell easier to maintain and more usable across input methods and screen sizes.
+This document records the UI/UX, accessibility, responsive-design, and maintainability review of the current Moonlight Game Studio workspace. The changes preserve the existing editor, project, asset, sprite, diagnostics, snippets, and export workflows while making the application shell easier to maintain and more usable across input methods and screen sizes.
 
 ## Findings
 
@@ -46,6 +46,6 @@ This review documents the UI/UX, accessibility, responsive-design, and code-orga
 ## Follow-up opportunities
 
 These remain separate follow-ups because they need focused implementation and verification:
-- Split the core editor into smaller modules (file model, editor view, preview bridge, persistence, and keyboard commands) behind the current public API.
+- Introduce isolated, persistent project workspaces before adding simultaneous project tabs; files, binary assets, preview data, editor selection, and unsaved drafts must be scoped to each project.
 - Consolidate historical CSS sections after capturing reference screenshots and verifying every tool modal and sprite-editor state.
 - Add a lightweight performance budget for initial script parse/execute time and large project previews, then benchmark representative project sizes.
