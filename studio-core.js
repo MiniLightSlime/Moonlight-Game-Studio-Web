@@ -96,7 +96,10 @@
     try{
       if(file.binary){const stored=file.imageData?{imageData:file.imageData}:await readAsset(oldPath);if(!stored?.imageData)throw new Error('The asset could not be read before renaming.');await saveAsset({...stored,path:nextPath,name:clean});await deleteAsset(oldPath);file.imageData=stored.imageData;}
       else{
-        for(const other of files){if(other.binary)continue;const escaped=oldPath.replace(/[.*+?^${}()|[\\]\\]/g,'\\function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}');other.content=other.content.replace(new RegExp('([\\\"\\\'\\(])'+escaped+'(?=[\\\"\\\'\\)?#]|$)','g'),(match,prefix)=>prefix+nextPath);}
+        for(const other of files){
+          if(other.binary)continue;
+          other.content=other.content.split(oldPath).join(nextPath);
+        }
       }
       file.name=clean;file.path=nextPath;renderFiles();if(activeId===id)activate(id);scheduleDraft();schedulePreview();showToast('Renamed to '+nextPath);return true;
     }catch(error){showToast(error?.message||'Could not rename this file.',true);return false;}
