@@ -704,6 +704,15 @@ try {
   await page.waitForFunction(id => ![...document.querySelectorAll('#workspaceTabs .workspace-tab-shell')].some(tab => tab.querySelector('.workspace-tab-close')?.getAttribute('aria-label') === 'Close project Isolation Project A'), workspaceA.id);
   await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
   await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id && [...document.querySelectorAll('#workspaceTabs .workspace-tab-shell')].some(tab => tab.querySelector('.workspace-tab-close')?.getAttribute('aria-label') === 'Close project Isolation Project A'), workspaceA.id);
+  await page.evaluate(async key => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open('offline-html-studio-assets-v1', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    await new Promise((resolve, reject) => { const tx = db.transaction('assets', 'readwrite'); tx.objectStore('assets').delete(key); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+  }, workspaceA.key);
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('file entries were kept'));
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/sprite.png')?.binary), true, 'A missing binary asset must retain its project file entry after restoration.');
+  await page.evaluate(async () => window.MoonlightStudio.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: 'data:image/png;base64,QUFBQQ==', mimeType: 'image/png', byteSize: 4 }));
 
   await page.locator('[data-open-tool="build"]').click();
   await page.locator('#buildModal').waitFor({ state: 'visible' });
