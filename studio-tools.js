@@ -1118,13 +1118,9 @@
   }
   function bind() {
     $('projectBtn').addEventListener('click', () => { updateProjectUI(); show('projectModal'); });
-    $('openBtn').addEventListener('click', () => show('openChoiceModal'));
-    $('saveBtn').addEventListener('click', () => show('saveChoiceModal'));
-    $('openFilesChoice').addEventListener('click', () => hide('openChoiceModal'));
-    $('openFolderChoice').addEventListener('click', () => hide('openChoiceModal'));
-    $('saveFileChoice').addEventListener('click', () => hide('saveChoiceModal'));
-    $('saveProjectChoice').addEventListener('click', () => hide('saveChoiceModal'));
-    $('saveStandaloneChoice').addEventListener('click', () => { hide('saveChoiceModal'); exportStandaloneHtml(); });
+    $('openFolderChoice').addEventListener('click', () => { $('openMenu').open = false; $('folderInput').click(); });
+    $('saveProjectChoice').addEventListener('click', () => { $('saveMenu').open = false; document.dispatchEvent(new CustomEvent('studio:save-project')); });
+    $('saveStandaloneChoice').addEventListener('click', () => { $('saveMenu').open = false; exportStandaloneHtml(); });
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
