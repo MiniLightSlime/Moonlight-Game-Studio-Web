@@ -252,8 +252,8 @@
       let draftBytes=0;
       for(const file of textFiles){draftBytes+=utf8ByteLength(file.content||'');if(draftBytes>MAX_DRAFT_BACKUP_BYTES)break;}
       if(draftBytes>MAX_DRAFT_BACKUP_BYTES){
-        els.savedStatus.textContent='Draft backup paused — previous recovery copy preserved';
-        if(!draftWarningShown){showToast('This project exceeds the 2 MB automatic draft limit. The last valid recovery copy was preserved; save the project file for a complete backup.',true);draftWarningShown=true;}
+        els.savedStatus.textContent='Large draft stored in workspace recovery';
+        if(!draftWarningShown){showToast('This project exceeds the 2 MB quick-draft limit. Its full workspace recovery is stored separately in browser storage; save the .mgsp file for a portable backup.',false);draftWarningShown=true;}
         return;
       }
       draftWarningShown=false;
