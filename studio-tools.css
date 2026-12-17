@@ -1973,3 +1973,5 @@ button, input, select, textarea:not(#code) {
 .choice-dialog { width: min(420px, 100%); }
 .choice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .choice-actions .btn { min-height: 42px; white-space: normal; }
+
+.asset-breadcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:28px;color:#91a8bd;font-size:.72rem}.asset-crumb{border:0;background:transparent;color:#9fcdf0;cursor:pointer;padding:4px 6px;border-radius:5px}.asset-crumb:hover{background:#18324a}.asset-folder-row{display:flex;align-items:center;border:1px solid #2d455c;border-radius:8px;background:#102238}.asset-folder-open{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border:0;background:transparent;color:#dbe9f6;text-align:left;cursor:pointer}.asset-folder-open:hover{background:#18324a}.asset-folder-open small{color:#91a8bd;font-size:.68rem}.asset-filters{grid-template-columns:minmax(90px,1fr) 105px auto auto}@media(max-width:620px){.asset-filters{grid-template-columns:1fr 1fr}.asset-filters input{grid-column:1/-1}}
