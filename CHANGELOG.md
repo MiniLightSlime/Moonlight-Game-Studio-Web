@@ -4,6 +4,18 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.4.1] - 2026-12-17
+
+### Fixed
+- Keep the full preview accessible when responsive content extends beyond the visible frame, including when the console is open.
+
+### Improved
+- Organize imported assets into navigable project folders with breadcrumbs, compact folder rows, and a dedicated folder-import action.
+- Preserve nested asset paths such as `sprites/player.png` so image references are clear and remain intact in project and web exports.
+
+### Verification
+- Add browser smoke coverage for preview/status-bar separation with the console open, asset folder navigation, and bulk asset removal within a folder.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
