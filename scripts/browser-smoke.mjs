@@ -609,6 +609,22 @@ try {
   assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
   assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
   assert.notEqual(workspaceA.key, workspaceB.key, 'Same-path assets must have different storage keys in different projects.');
+  const assetRecords = await page.evaluate(async keys => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('offline-html-studio-assets-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('assets', 'readonly'), store = tx.objectStore('assets');
+      const a = store.get(keys.a), b = store.get(keys.b);
+      tx.oncomplete = () => resolve({ a: a.result?.imageData || null, b: b.result?.imageData || null });
+      tx.onerror = () => reject(tx.error);
+    });
+  }, { a: workspaceA.key, b: workspaceB.key });
+  assert.deepEqual(assetRecords, { a: 'data:image/png;base64,QUFBQQ==', b: 'data:image/png;base64,QkJCQg==' },
+    'IndexedDB must retain both project-scoped asset records independently.');
+
   assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceB.id, 'The project manager and editor must agree on the active workspace.');
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
   assert.equal(await page.evaluate(() => window.MoonlightStudio.getWorkspaceId()), workspaceA.id, 'The editor must switch its asset namespace with the project tab.');
