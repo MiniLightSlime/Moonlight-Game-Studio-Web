@@ -107,16 +107,16 @@
     $('fileRemoveCheck').hidden=false;
     $('fileRemoveConfirm').focus();
   }
-  function removePendingFile(){
+  async function removePendingFile(){
     const id=pendingCloseFileId;
     if(id===null)return;
     const i=files.findIndex(f=>f.id===id);
+    if(i<0){pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;selectedFileIds.delete(id);return;}
+    const f=files[i];
+    if(f.binary){try{await deleteAsset(f.path);}catch(error){showToast('Could not remove '+f.path+': '+(error?.message||'asset storage cleanup failed'),true);return;}}
     pendingCloseFileId=null;
     $('fileRemoveCheck').hidden=true;
-    if(i<0)return;
-    const f=files[i];
-    files.splice(i,1);
-    if(f.binary)deleteAsset(f.path);
+    files.splice(i,1);selectedFileIds.delete(id);
     if(activeId===id)activeId=(files[i]||files[i-1]||files.find(x=>!x.binary)||{}).id||null;
     const removedPreview=previewId===id;
     if(removedPreview)previewId=null;
@@ -277,8 +277,12 @@
   }
   async function deleteAsset(path){
     const owner=workspaceId,storageKey=assetStorageKey(path,owner);
-    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite'),store=tx.objectStore(ASSET_STORE);store.delete(storageKey);if(owner==='legacy')store.delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
-    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(storageKey));if(owner==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
+    let databaseError=null,fallbackError=null;
+    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite'),store=tx.objectStore(ASSET_STORE);store.delete(storageKey);if(owner==='legacy')store.delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('IndexedDB asset deletion failed'));tx.onabort=()=>reject(tx.error||new Error('IndexedDB asset deletion was aborted'));});}catch(error){databaseError=error;}
+    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(storageKey));if(owner==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch(error){fallbackError=error;}
+    if(databaseError)throw new Error('Asset cleanup failed in IndexedDB; stored data may remain. '+(databaseError.message||''));
+    if(fallbackError)throw new Error('Asset cleanup failed in browser fallback storage. '+(fallbackError.message||''));
+    return true;
   }
   function scheduleDraft(){
     if(isRestoringDraft)return;
@@ -1085,7 +1089,7 @@
     },
     async removeFile(id){
       const index=files.findIndex(f=>f.id===id);if(index<0)return false;
-      const f=files[index];if(f.binary)await deleteAsset(f.path);files.splice(index,1);
+      const f=files[index];if(f.binary)await deleteAsset(f.path);files.splice(index,1);selectedFileIds.delete(id);
       if(pendingCloseFileId===id){pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;}
       if(activeId===id){const next=files.find(x=>!x.binary);if(next)activate(next.id);else{activeId=null;els.code.value='';renderFiles();renderStats();schedulePreview();}}
       else renderFiles();
@@ -1096,7 +1100,7 @@
       const removed=[];
       for(const file of files){
         if(!requested.has(file.id))continue;
-        try{if(file.binary)await deleteAsset(file.path);removed.push(file);}catch{}
+        try{if(file.binary)await deleteAsset(file.path);removed.push(file);}catch(error){showToast('Could not remove '+file.path+': '+(error?.message||'asset storage cleanup failed'),true);}
       }
       if(!removed.length)return [];
       const removedIds=new Set(removed.map(file=>file.id));
