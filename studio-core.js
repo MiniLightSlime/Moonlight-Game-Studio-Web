@@ -232,8 +232,8 @@
     try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)))|| (workspaceId==='legacy'?localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path)):null) || 'null');}catch{return null;}
   }
   async function deleteAsset(path){
-    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).delete(assetStorageKey(path));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
-    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)));}catch{}
+    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite'),store=tx.objectStore(ASSET_STORE);store.delete(assetStorageKey(path));if(workspaceId==='legacy')store.delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
+    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)));if(workspaceId==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
   }
   function scheduleDraft(){
     if(isRestoringDraft)return;
@@ -253,7 +253,7 @@
         return;
       }
       draftWarningShown=false;
-      const payload={workspaceId,files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
+      const payload={workspaceId,updatedAt:Date.now(),files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
       localStorage.setItem(KEY+':'+workspaceId,JSON.stringify(payload));if(workspaceId==='legacy')localStorage.setItem(KEY,JSON.stringify(payload));window.MoonlightProjectManager?.persistActiveWorkspace?.();els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
     }catch(e){els.savedStatus.textContent='Draft backup unavailable';}
   }
