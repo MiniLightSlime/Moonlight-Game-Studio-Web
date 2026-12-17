@@ -4,6 +4,24 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.4.2] - 2026-12-17
+
+### Added
+- Keep multiple projects open as independent workspaces, each with its own files, assets, preview-page data, editor state, and recovery snapshot.
+- Restore open projects and their unsaved workspace edits after restarting the browser.
+- Rename project files while preserving their folder paths and updating project references.
+- Edit existing PNG sprites in place from the sprite editor.
+
+### Fixed
+- Prevent identically named files and assets in separate projects from colliding in browser storage.
+- Preserve existing recovery backups when a new oversized draft cannot be stored.
+- Fall back to localStorage when IndexedDB asset persistence is unavailable, with error handling.
+
+### Improved
+- Open or import a project as an additional workspace instead of replacing projects already open.
+- Keep preview state synchronized when switching between project workspaces.
+- Improve asset saving, project switching, and workspace recovery coverage.
+
 ## [0.4.1] - 2026-12-17
 
 ### Fixed
