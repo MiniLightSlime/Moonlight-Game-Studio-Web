@@ -100,7 +100,7 @@ try {
   assert.equal(await page.evaluate(() => window.MoonlightStudio.getFiles().some(file => file.path === 'sprites/imported-image.png')), true,
     'Images imported through + Files should be stored under sprites/.');
   await page.getByRole('button', { name: 'Open folder sprites' }).click();
-  assert.equal(await page.locator('#assetList .asset-row-open').count(), 1, 'Opening a folder should show only its direct assets.');
+  assert.equal(await page.locator('#assetList .asset-row-open').count(), 2, 'Opening a folder should show only its direct assets.');
   assert.match(await page.locator('#assetList').textContent(), /player\.png/, 'Folder navigation should preserve the asset filename.');
   await page.locator('#assetBreadcrumbs').getByRole('button', { name: 'Project assets' }).click();
   await page.locator('[data-close-modal="assetModal"]').click();
