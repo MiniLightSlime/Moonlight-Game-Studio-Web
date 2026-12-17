@@ -682,7 +682,7 @@ try {
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A',
     null, { timeout: 10000 });
   await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
-  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB);
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
 
   await page.locator('[data-open-tool="build"]').click();
