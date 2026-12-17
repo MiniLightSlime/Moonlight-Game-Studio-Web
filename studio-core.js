@@ -237,7 +237,7 @@
   async function deleteAsset(path){
     const owner=workspaceId,storageKey=assetStorageKey(path,owner);
     try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite'),store=tx.objectStore(ASSET_STORE);store.delete(storageKey);if(owner==='legacy')store.delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
-    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)));if(owner==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
+    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(storageKey));if(owner==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
   }
   function scheduleDraft(){
     if(isRestoringDraft)return;
