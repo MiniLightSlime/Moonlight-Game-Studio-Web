@@ -216,7 +216,7 @@
       try{
         for(const asset of assets){
           if(typeof asset.imageData!=='string'||asset.imageData.length>ASSET_FALLBACK_LIMIT)throw error;
-          staged.push([ASSET_FALLBACK_PREFIX+encodeURIComponent(asset.path),JSON.stringify(asset)]);
+          staged.push([ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(asset.path)),JSON.stringify(asset)]);
         }
         for(const [key,value] of staged)localStorage.setItem(key,value);
       }catch(fallbackError){throw new Error('Could not save imported assets in browser storage: '+(fallbackError?.message||'storage unavailable'));}
@@ -227,8 +227,9 @@
       const db=await openAssetDB();
       const stored=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(assetStorageKey(path));request.onsuccess=()=>resolve(request.result?{...request.result,path}:null);request.onerror=()=>reject(request.error||new Error('Could not read asset'));});
       if(stored)return stored;
+      if(workspaceId==='legacy'){const legacy=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(path);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});if(legacy)return legacy;}
     }catch{}
-    try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)))||'null');}catch{return null;}
+    try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)))|| (workspaceId==='legacy'?localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path)):null) || 'null');}catch{return null;}
   }
   async function deleteAsset(path){
     try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).delete(assetStorageKey(path));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
