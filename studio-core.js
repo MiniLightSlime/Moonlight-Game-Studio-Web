@@ -79,6 +79,20 @@
     const count=selectedFileIds.size, label=$('fileSelectionCount');
     if(label)label.textContent=count?count+' selected':'Select files';
     if(label)label.setAttribute('aria-label',count+' files selected');
+    const actions=$('fileSelectionActions');if(actions)actions.hidden=count===0;
+  }
+  function selectAllFiles(){for(const file of files)selectedFileIds.add(file.id);renderFiles();}
+  function clearFileSelection(){selectedFileIds.clear();renderFiles();}
+  async function removeSelectedFiles(){
+    const selected=files.filter(file=>selectedFileIds.has(file.id));if(!selected.length)return;
+    const dirty=selected.filter(file=>!file.binary&&file.content!==file.savedContent).length;
+    $('fileBulkRemoveText').textContent='Remove '+selected.length+' selected file'+(selected.length===1?'':'s')+'?'+(dirty?' '+dirty+' have unsaved changes that will be discarded.':'')+' This cannot be undone.';
+    $('fileBulkRemoveCheck').hidden=false;$('fileBulkRemoveConfirm').focus();
+  }
+  async function confirmRemoveSelectedFiles(){
+    const ids=[...selectedFileIds];$('fileBulkRemoveCheck').hidden=true;
+    const removed=await window.MoonlightStudio.removeFiles(ids);
+    showToast('Removed '+removed.length+' file'+(removed.length===1?'':'s'));
   }
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
   function renderFileDirty(){const rows=els.fileList.querySelectorAll('.file-entry');rows.forEach((node,index)=>{const f=files[index];if(!f)return;const dirty=!f.binary&&f.content!==f.savedContent,item=node.querySelector('.file'),exists=item?.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';item?.append(d);}else if(!dirty&&exists)exists.remove();});for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
@@ -885,12 +899,7 @@
     return parts.join('/');
   }
   async function readInputs(inputFiles){
-    const selectedBytes=inputFiles.reduce((sum,file)=>sum+(Number(file.size)||0),0);
-    const existingBytes=files.reduce((sum,file)=>sum+(file.binary?(Number(file.byteSize)||0):utf8ByteLength(file.content||'')),0);
-    if(selectedBytes+existingBytes>MAX_WORKSPACE_IMPORT_BYTES){
-      showToast('This workspace would exceed the 48 MB import limit. Open fewer or smaller files.',true);
-      return;
-    }
+    let projectedBytes=files.reduce((sum,file)=>sum+(file.binary?(Number(file.byteSize)||0):utf8ByteLength(file.content||'')),0);
     let count=0,skipped=0;
     for(const file of inputFiles){
       if(file.size>MAX_IMPORT_FILE_BYTES){skipped++;showToast('Skipped '+file.name+': larger than 15 MB',true);continue;}
@@ -905,8 +914,12 @@
           const rawData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('File read failed'));reader.onabort=()=>reject(new Error('File read was cancelled'));reader.readAsDataURL(file);});
           const mimeType=file.type&&file.type!=='application/octet-stream'?file.type:mime(file.name),imageData=String(rawData).replace(/^data:[^;,]*/i,'data:'+mimeType);
           staged={binary:true,imageData,mimeType,byteSize:file.size};
-          await saveAsset({path,name:file.name,imageData,mimeType,byteSize:file.size});
         }else staged={binary:false,content:await file.text()};
+        const oldBytes=old?(old.binary?(Number(old.byteSize)||0):utf8ByteLength(old.content||'')):0;
+        const newBytes=staged.binary?staged.byteSize:utf8ByteLength(staged.content||'');
+        if(projectedBytes-oldBytes+newBytes>MAX_WORKSPACE_IMPORT_BYTES){skipped++;showToast('Skipped '+file.name+': importing it would exceed the 48 MB workspace limit.',true);continue;}
+        if(staged.binary)await saveAsset({path,name:file.name,imageData:staged.imageData,mimeType:staged.mimeType,byteSize:staged.byteSize});
+        projectedBytes=projectedBytes-oldBytes+newBytes;
         if(old){
           files.splice(files.indexOf(old),1);
           if(old.binary&&!staged.binary)await deleteAsset(old.path);
@@ -1013,6 +1026,11 @@
     $('wrapToggle').classList.toggle('selected',wordWrap);renderFileDirty();renderHighlight();refreshPreview();
   }
   const studioReady=setup();
+  $('fileSelectAll')?.addEventListener('click',selectAllFiles);
+  $('fileClearSelection')?.addEventListener('click',clearFileSelection);
+  $('fileRemoveSelected')?.addEventListener('click',removeSelectedFiles);
+  $('fileBulkRemoveCancel')?.addEventListener('click',()=>{$('fileBulkRemoveCheck').hidden=true;});
+  $('fileBulkRemoveConfirm')?.addEventListener('click',confirmRemoveSelectedFiles);
   window.MoonlightStudio={
     ready:studioReady,
     getFiles:()=>files,
@@ -1025,13 +1043,13 @@
       clearTimeout(draftTimer);clearTimeout(liveTimer);files=[];selectedFileIds.clear();activeId=null;previewId=null;els.code.value='';
       const entries=Array.isArray(snapshot?.files)?snapshot.files:[];
       for(const item of entries){if(!item||typeof item.name!=='string'||typeof item.path!=='string')continue;
-        if(item.binary){const stored=await readAsset(item.path);const imageData=stored?.imageData||item.imageData||null;if(!imageData)continue;addFile(item.name,'',{path:item.path,binary:true,imageData,mimeType:stored?.mimeType||item.mimeType,byteSize:stored?.byteSize||item.byteSize,quiet:true});}
+        if(item.binary){const stored=await readAsset(item.path);const imageData=stored?.imageData||item.imageData||null;if(!imageData){addFile(item.name,'',{path:item.path,binary:true,mimeType:stored?.mimeType||item.mimeType,byteSize:stored?.byteSize||item.byteSize,quiet:true});restoreWarning=true;continue;}addFile(item.name,'',{path:item.path,binary:true,imageData,mimeType:stored?.mimeType||item.mimeType,byteSize:stored?.byteSize||item.byteSize,quiet:true});}
         else if(typeof item.content==='string'){const file=addFile(item.name,item.content,{path:item.path,quiet:true});file.id=typeof item.id==='string'?item.id:file.id;file.savedContent=item.savedContent===null?null:(typeof item.savedContent==='string'?item.savedContent:item.content);}
       }
       const activeFile=files.find(file=>file.path===snapshot?.activePath)||files.find(file=>!file.binary);
       previewId=files.find(file=>file.path===snapshot?.previewPath)?.id||files.find(file=>/\.html?$/i.test(file.name))?.id||null;
       const ratio=Math.max(25,Math.min(75,parseFloat(snapshot?.ratio)||52));document.documentElement.style.setProperty('--ratio',ratio+'%');$('resize').setAttribute('aria-valuenow',String(Math.round(ratio)));wordWrap=!!snapshot?.wordWrap;els.code.classList.toggle('wrap',wordWrap);els.autoPreview.checked=snapshot?.autoPreview!==false;els.console.classList.toggle('visible',!!snapshot?.consoleVisible);currentView=snapshot?.currentView||'editor';if($('viewportPreset'))$('viewportPreset').value=snapshot?.viewportPreset||'responsive';syncMobileLayout();
-      if(activeFile){activate(activeFile.id);els.code.setSelectionRange(Math.min(snapshot?.cursorStart||0,els.code.value.length),Math.min(snapshot?.cursorEnd||snapshot?.cursorStart||0,els.code.value.length));els.codeViewport.scrollTop=snapshot?.editorScrollTop||0;els.codeViewport.scrollLeft=snapshot?.editorScrollLeft||0;}else{renderFiles();renderStats();}schedulePreview();scheduleDraft();return true;
+      if(restoreWarning)showToast('Some project assets are missing or unreadable. Their file entries were kept; re-import the affected assets.',true);if(activeFile){activate(activeFile.id);els.code.setSelectionRange(Math.min(snapshot?.cursorStart||0,els.code.value.length),Math.min(snapshot?.cursorEnd||snapshot?.cursorStart||0,els.code.value.length));els.codeViewport.scrollTop=snapshot?.editorScrollTop||0;els.codeViewport.scrollLeft=snapshot?.editorScrollLeft||0;}else{renderFiles();renderStats();}schedulePreview();scheduleDraft();return true;
     },
     getActive:()=>active(),
     getPreview:()=>pickPreview(),
@@ -1042,6 +1060,7 @@
     activate,
     createNew,
     renderFiles,
+    selectAllFiles,clearFileSelection,
     scheduleDraft,
     schedulePreview,
     refreshPreview,
