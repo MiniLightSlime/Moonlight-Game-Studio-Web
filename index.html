@@ -117,7 +117,7 @@
           <select id="assetFilter" aria-label="Filter assets">
             <option value="all">All assets</option><option value="image">Images</option><option value="audio">Audio</option><option value="video">Video</option><option value="font">Fonts</option><option value="other">Other</option>
           </select>
-          <button class="btn small" id="assetImportBtn" type="button">＋ Import</button>
+          <button class="btn small" id="assetImportBtn" type="button">＋ Files</button><button class="btn small" id="assetImportFolderBtn" type="button">＋ Folder</button>
         </div>
         <div class="asset-selection-toolbar" id="assetSelectionToolbar">
           <label class="asset-select-all"><input id="assetSelectAll" type="checkbox"><span>Select visible</span></label>
@@ -135,7 +135,7 @@
             <button class="btn small danger" id="assetConfirmRemoveBtn" type="button" disabled>Remove assets</button>
           </div>
         </div>
-        <div class="asset-list" id="assetList"></div>
+        <nav class="asset-breadcrumbs" id="assetBreadcrumbs" aria-label="Asset folder path"></nav><div class="asset-list" id="assetList"></div>
       </section>
       <section class="asset-preview-panel"><div class="asset-preview" id="assetPreview"><strong>Select an asset</strong><span>Images, audio, and video can be previewed here.</span></div><div class="asset-details" id="assetDetails"></div><section class="sprite-slicer" id="spriteSlicer" hidden><h3>Sprite sheet slicer</h3><p>Split a sprite sheet into individual PNG frames.</p><div class="sprite-grid-controls"><label>Columns<input id="spriteColumns" type="number" min="1" max="32" value="4"></label><label>Rows<input id="spriteRows" type="number" min="1" max="32" value="4"></label><label>Margin<input id="spriteMargin" type="number" min="0" max="512" value="0"></label><label>Spacing<input id="spriteSpacing" type="number" min="0" max="256" value="0"></label></div><button class="btn small primary" id="sliceSpritesBtn">Slice into frames</button><small id="spriteSliceInfo">Choose a sprite sheet image to begin.</small></section></section>
     </div>
@@ -256,6 +256,7 @@
 </div>
 
 <input id="projectInput" type="file" accept=".mgsp,.json,application/json" hidden>
+<input id="assetFolderInput" type="file" webkitdirectory directory multiple hidden>
 <input id="assetInput" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.avif,.mp3,.wav,.ogg,.m4a,.aac,.flac,.mp4,.webm,.mov,.woff,.woff2,.ttf,.otf,.eot,.pdf,.json,.txt">
 <input id="fileInput" type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.md,.txt,.svg,.xml,.py,.yaml,.yml,.ts,.tsx,.jsx,.png,.jpg,.jpeg,.gif,.webp,.ico,.bmp,.avif,.woff,.woff2,.ttf,.otf,.eot,.mp3,.wav,.ogg,.m4a,.aac,.flac,.mp4,.webm,.mov,.pdf,.wasm">
 <input id="folderInput" type="file" webkitdirectory directory multiple hidden>

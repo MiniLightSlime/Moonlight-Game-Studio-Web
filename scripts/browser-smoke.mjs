@@ -83,8 +83,17 @@ try {
     core.addFile('game.css', 'body { background: rgb(1, 2, 3); }', { path: 'css/game.css', quiet: true });
     core.addFile('game.js', 'window.standaloneBundleLoaded = true;', { path: 'js/game.js', quiet: true });
     core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
+    core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
   });
+  await page.locator('[data-open-tool="assets"]').click();
+  await page.locator('#assetModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#assetFolderInput').count(), 1, 'The asset browser should support importing complete folders.');
+  await page.getByRole('button', { name: 'Open folder sprites' }).click();
+  assert.equal(await page.locator('#assetList .asset-row-open').count(), 1, 'Opening a folder should show only its direct assets.');
+  assert.match(await page.locator('#assetList').textContent(), /player\.png/, 'Folder navigation should preserve the asset filename.');
+  await page.locator('#assetBreadcrumbs').getByRole('button', { name: 'Project assets' }).click();
+  await page.locator('[data-close-modal="assetModal"]').click();
   await page.locator('#saveBtn').click();
   const standaloneDownloadPromise = page.waitForEvent('download', { timeout: 10000 });
   await page.locator('#saveStandaloneChoice').click();
@@ -345,7 +354,8 @@ try {
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '3 assets in this project');
-  assert.equal(await page.locator('#assetList .asset-row').count(), 3, 'The asset browser should list all imported assets.');
+  await page.getByRole('button', { name: 'Open folder assets' }).click();
+  assert.equal(await page.locator('#assetList .asset-row').count(), 3, 'The asset browser should list the selected folder contents.');
   await assertAccessibleNames('#assetModal');
   const assetCheckboxes = page.locator('#assetList .asset-select input');
   await assetCheckboxes.nth(0).check();

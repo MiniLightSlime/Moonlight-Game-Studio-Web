@@ -13,6 +13,7 @@
   const MAX_SOURCE_IMAGE_DIMENSION = 8192;
   const project = { name: 'Untitled Game', width: 1280, height: 720, startFile: 'index.html', template: 'blank' };
   let selectedAssetId = null;
+  let assetFolder = '';
   const selectedAssetIds = new Set();
   let selectedSnippetId = null;
   let diagnostics = [];
@@ -600,8 +601,11 @@
     const filter = $('assetFilter').value;
     return assets().filter(file => {
       const type = classifyAsset(file);
-      return (filter === 'all' || type === filter) &&
-        (!query || file.name.toLowerCase().includes(query) || file.path.toLowerCase().includes(query));
+      const path = String(file.path || file.name).replace(/\\/g, '/');
+      const directory = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+      const matchesQuery = !query || file.name.toLowerCase().includes(query) || path.toLowerCase().includes(query);
+      const inFolder = query || directory === assetFolder;
+      return (filter === 'all' || type === filter) && matchesQuery && inFolder;
     });
   }
   function resetAssetRemovalCheck() {
@@ -634,6 +638,40 @@
     list.replaceChildren();
     const assetCount = assets().length;
     $('assetSummary').textContent = assetCount + ' asset' + (assetCount === 1 ? '' : 's') + ' in this project';
+    const breadcrumbs = $('assetBreadcrumbs');
+    breadcrumbs.replaceChildren();
+    const addCrumb = (label, path) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'asset-crumb'; button.textContent = label;
+      button.addEventListener('click', () => { assetFolder = path; $('assetSearch').value = ''; renderAssetBrowser(); });
+      breadcrumbs.append(button);
+    };
+    addCrumb('Project assets', '');
+    let accumulated = '';
+    for (const part of assetFolder.split('/').filter(Boolean)) {
+      accumulated = accumulated ? accumulated + '/' + part : part;
+      addCrumb(part, accumulated);
+    }
+    const query = $('assetSearch').value.trim();
+    if (!query) {
+      const folders = new Map();
+      for (const file of assets()) {
+        const path = String(file.path || file.name).replace(/\\/g, '/');
+        if (assetFolder && !path.startsWith(assetFolder + '/')) continue;
+        const relative = assetFolder ? path.slice(assetFolder.length + 1) : path;
+        const folderName = relative.includes('/') ? relative.slice(0, relative.indexOf('/')) : '';
+        if (folderName) folders.set(folderName, (folders.get(folderName) || 0) + 1);
+      }
+      for (const [folderName, count] of [...folders].sort((a,b) => a[0].localeCompare(b[0]))) {
+        const row = document.createElement('div'); row.className = 'asset-folder-row';
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'asset-folder-open';
+        button.textContent = '📁  ' + folderName; button.setAttribute('aria-label', 'Open folder ' + folderName);
+        const detail = document.createElement('small'); detail.textContent = count + ' item' + (count === 1 ? '' : 's');
+        button.append(detail);
+        button.addEventListener('click', () => { assetFolder = assetFolder ? assetFolder + '/' + folderName : folderName; renderAssetBrowser(); });
+        row.append(button); list.append(row);
+      }
+    }
     visible.forEach(file => {
       const row = document.createElement('div');
       row.className = 'asset-row' +
@@ -680,7 +718,7 @@
       const name = document.createElement('strong');
       name.textContent = file.name;
       const detail = document.createElement('small');
-      detail.textContent = file.path + ' · ' + (file.byteSize ? formatSize(file.byteSize) : classifyAsset(file));
+      detail.textContent = (query ? file.path : file.name) + ' · ' + (file.byteSize ? formatSize(file.byteSize) : classifyAsset(file));
       meta.append(name, detail);
       choose.append(thumb, meta);
       choose.addEventListener('click', () => {
@@ -1105,6 +1143,23 @@
     });
     $('projectTemplate').addEventListener('change', () => { project.template = $('projectTemplate').value; saveProjectMeta(); });
     $('assetImportBtn').addEventListener('click', () => $('assetInput').click());
+    $('assetImportFolderBtn').addEventListener('click', () => $('assetFolderInput').click());
+    $('assetFolderInput').addEventListener('change', async event => {
+      const selected = [...event.target.files];
+      if (selected.length) {
+        const root = selected[0].webkitRelativePath?.split('/')[0] || '';
+        const normalized = selected.map(file => {
+          const relative = (file.webkitRelativePath || file.name).split('/').slice(root ? 1 : 0).join('/');
+          const copy = new File([file], file.name, { type: file.type, lastModified: file.lastModified });
+          Object.defineProperty(copy, 'webkitRelativePath', { value: relative });
+          return copy;
+        });
+        await core.readInputs(normalized);
+      }
+      event.target.value = '';
+      selectedAssetId = null; selectedAssetIds.clear(); assetFolder = '';
+      resetAssetRemovalCheck(); renderAssetBrowser(); updateProjectUI();
+    });
     $('sliceSpritesBtn').addEventListener('click', sliceSpriteSheet);
     $('assetInput').addEventListener('change', async event => {
       await core.readInputs([...event.target.files]);
