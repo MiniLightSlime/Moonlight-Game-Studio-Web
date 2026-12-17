@@ -657,13 +657,7 @@
       const folders = new Map();
       for (const file of assets()) {
         const path = String(file.path || file.name).replace(/\\/g, '/');
-        const directory = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-        if (directory !== assetFolder) continue;
-        const base = path.split('/').pop();
-        if (!base) continue;
-      }
-      for (const file of assets()) {
-        const path = String(file.path || file.name).replace(/\\/g, '/');
+        if (assetFolder && !path.startsWith(assetFolder + '/')) continue;
         const relative = assetFolder ? path.slice(assetFolder.length + 1) : path;
         const folderName = relative.includes('/') ? relative.slice(0, relative.indexOf('/')) : '';
         if (folderName) folders.set(folderName, (folders.get(folderName) || 0) + 1);
