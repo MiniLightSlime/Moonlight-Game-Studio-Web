@@ -593,7 +593,8 @@ try {
   await projectButton.click();
   await page.locator('#projectName').fill('Isolation Project B');
   await page.getByRole('button', { name: 'Create project from template' }).click();
-  await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2);
+  await page.waitForFunction(previousId => window.MoonlightProjectManager.getWorkspaceId() !== previousId, workspaceA.id);
+  await page.waitForFunction(() => document.querySelector('#projectName')?.value === 'Isolation Project B');
   await page.frameLocator('#preview').locator('body').waitFor();
   await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.setItem('workspace-marker', 'project-b'));
   assert.equal(workspaceA.asset, 'data:image/png;base64,QUFBQQ==', 'Project A must be able to read its asset immediately after saving it.');
