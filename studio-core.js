@@ -1090,6 +1090,7 @@
     async removeFile(id){
       const index=files.findIndex(f=>f.id===id);if(index<0)return false;
       const f=files[index];if(f.binary)await deleteAsset(f.path);files.splice(index,1);selectedFileIds.delete(id);
+      selectedFileIds.delete(id);
       if(pendingCloseFileId===id){pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;}
       if(activeId===id){const next=files.find(x=>!x.binary);if(next)activate(next.id);else{activeId=null;els.code.value='';renderFiles();renderStats();schedulePreview();}}
       else renderFiles();
