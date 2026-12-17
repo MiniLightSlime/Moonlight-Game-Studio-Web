@@ -46,7 +46,7 @@ The slicer creates individual PNG files and a JSON metadata file with each frame
 
 ### Pixel sprite editor
 
-Open **Sprite** in the top bar to draw sprites on a transparent pixel canvas.
+Open **Sprite** in the sidebar to draw sprites on a transparent pixel canvas.
 
 - Draw with pencil, eraser, flood fill, eyedropper, line, and rectangle tools.
 - Choose from a built-in palette or set a custom color.
