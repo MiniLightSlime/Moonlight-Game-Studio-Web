@@ -123,6 +123,7 @@
   function saveProjectMeta() {
     try { localStorage.setItem(PROJECT_KEY, JSON.stringify(project)); } catch {}
     updateProjectUI();
+    if(workspaceId)queueWorkspacePersist();
   }
   function loadProjectMeta() {
     try {
