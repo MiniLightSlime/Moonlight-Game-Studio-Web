@@ -278,6 +278,7 @@
   let workspaceDbPromise=null;
   let workspacePersistTimer=0;
   let workspaceRestoring=false;
+  let projectModalMode='create';
   let workspaceManifest={ids:['legacy'],activeId:'legacy'};
   let workspaceTabs=null;
   function openWorkspaceDB(){
@@ -296,7 +297,21 @@
   }
   async function readWorkspace(id){
     const db=await openWorkspaceDB();
-    return new Promise((resolve,reject)=>{const tx=db.transaction(WORKSPACE_STORE,'readonly'),request=tx.objectStore(WORKSPACE_STORE).get(id);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not restore workspace'));});
+    return new Promise((resolve,reject)=>{const tx=db.transaction(WORKSPACE_STORE,'readonly'),request=tx.objectStore(WORKSPACE_STORE).get(id);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not restore workspace'));tx.onabort=()=>reject(tx.error||new Error('Workspace read was aborted'));});
+  }
+  async function deleteWorkspaceRecord(id){
+    const db=await openWorkspaceDB();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(WORKSPACE_STORE,'readwrite');tx.objectStore(WORKSPACE_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not remove incomplete workspace'));tx.onabort=()=>reject(tx.error||new Error('Workspace cleanup was aborted'));});
+  }
+  function showNewProjectDialog(){
+    projectModalMode='create';$('projectTitle').textContent='New project';$('createProjectBtn').hidden=false;
+    $('projectName').value='Untitled Game';$('projectWidth').value=1280;$('projectHeight').value=720;$('projectTemplate').value='blank';
+    show('projectModal');$('projectName').focus();
+  }
+  function showProjectSettingsDialog(){
+    projectModalMode='settings';$('projectTitle').textContent='Project settings';$('createProjectBtn').hidden=true;
+    $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
+    updateProjectUI();show('projectModal');$('projectName').focus();
   }
   function saveWorkspaceManifest(){
     workspaceManifest.activeId=workspaceId;
@@ -316,16 +331,13 @@
       const close=document.createElement('button');close.type='button';close.className='workspace-tab-close';close.textContent='×';close.title='Close '+recordName;close.setAttribute('aria-label','Close project '+recordName);
       close.addEventListener('click',event=>{event.stopPropagation();closeWorkspace(id).catch(error=>core.showToast(error.message||'Could not close project.',true));});
       const settings=document.createElement('button');settings.type='button';settings.className='workspace-tab-settings';settings.textContent='⚙';settings.title='Project settings';settings.setAttribute('aria-label','Project settings '+recordName);
-      settings.addEventListener('click',event=>{event.stopPropagation();switchWorkspace(id).then(()=>{updateProjectUI();$('projectTitle').textContent='Project settings';show('projectModal');$('projectName').focus();}).catch(error=>core.showToast(error.message||'Could not open project settings.',true));});
+      settings.addEventListener('click',event=>{event.stopPropagation();switchWorkspace(id).then(showProjectSettingsDialog).catch(error=>core.showToast(error.message||'Could not open project settings.',true));});
       shell.append(tab,settings,close);workspaceTabs.append(shell);
     }
     const createButton=document.createElement('button');
     createButton.type='button';createButton.className='workspace-tab workspace-tab-new';
     createButton.textContent='+ New project';createButton.title='Create another independent project';
-    createButton.addEventListener('click',()=>{
-      $('projectTitle').textContent='New project';$('projectName').value='Untitled Game';$('projectTemplate').value='blank';
-      show('projectModal');$('projectName').focus();
-    });
+    createButton.addEventListener('click',showNewProjectDialog);
     workspaceTabs.append(createButton);
     const closedIds=Array.isArray(workspaceManifest.closedIds)?workspaceManifest.closedIds:[];
     if(closedIds.length){
@@ -372,27 +384,51 @@
   async function createWorkspaceFromData(nextProject,entries,message){
     await core.flushPreviewStorage();
     if(!(await persistActiveWorkspace()))throw new Error('The current project could not be saved. Creating another project was cancelled so your edits remain open.');
-    workspaceId='project-'+(crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-    Object.assign(project,{name:nextProject.name||'Untitled Game',width:nextProject.width||1280,height:nextProject.height||720,template:nextProject.template||'blank',startFile:nextProject.startFile||'index.html'});
-    core.setWorkspaceId(workspaceId);
-    workspaceRestoring=true;
-    try{await core.restoreWorkspace({files:[]},workspaceId);
-    for(const item of entries){
-      if(item.binary){
-        await core.saveAsset({path:item.path,name:item.name,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0});
-        core.addFile(item.name,'',{path:item.path,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0,quiet:true});
-      }else core.addFile(item.name,item.content,{path:item.path,quiet:true});
+    const previousId=workspaceId,previousProject={...project},previousSnapshot=core.captureWorkspace();
+    const previousManifest=JSON.parse(JSON.stringify(workspaceManifest));
+    const nextId='project-'+(crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+    const createdAssetPaths=[];
+    try{
+      workspaceId=nextId;
+      Object.assign(project,{name:nextProject.name||'Untitled Game',width:nextProject.width||1280,height:nextProject.height||720,template:nextProject.template||'blank',startFile:nextProject.startFile||'index.html'});
+      core.setWorkspaceId(nextId);
+      workspaceRestoring=true;
+      try{
+        await core.restoreWorkspace({files:[]},nextId);
+        for(const item of entries){
+          if(item.binary){
+            await core.saveAsset({path:item.path,name:item.name,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0});
+            createdAssetPaths.push(item.path);
+            core.addFile(item.name,'',{path:item.path,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0,quiet:true});
+          }else core.addFile(item.name,item.content,{path:item.path,quiet:true});
+        }
+        const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\\.html?$/i.test(file.name));
+        if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
+      }finally{workspaceRestoring=false;}
+      await core.refreshPreview();
+      markProjectSaved();
+      const snapshot=core.captureWorkspace();
+      await writeWorkspace({id:nextId,project:{...project},snapshot,updatedAt:Date.now()});
+      workspaceManifest={...previousManifest,ids:[...previousManifest.ids,nextId],closedIds:(previousManifest.closedIds||[]).filter(id=>id!==nextId),names:{...(previousManifest.names||{}),[nextId]:project.name},activeId:nextId};
+      if(!saveWorkspaceManifest())throw new Error('The new project could not be added to the saved project-tab list.');
+      selectedAssetId=null;selectedAssetIds.clear();assetFolder='';resetAssetRemovalCheck();
+      updateProjectUI();hide('projectModal');core.showToast(message||('Opened '+project.name));
+      return true;
+    }catch(error){
+      workspaceRestoring=true;
+      try{
+        workspaceId=nextId;core.setWorkspaceId(nextId);
+        for(const path of createdAssetPaths)await core.deleteAsset(path);
+        await deleteWorkspaceRecord(nextId).catch(()=>{});
+        workspaceId=previousId;core.setWorkspaceId(previousId);Object.assign(project,previousProject);
+        await core.restoreWorkspace(previousSnapshot,previousId);
+      }catch(restoreError){
+        core.showToast('Project creation failed and the previous workspace could not be fully restored: '+(restoreError?.message||'recovery error')+'. Keep this tab open and do not close it.',true);
+      }finally{workspaceRestoring=false;}
+      workspaceManifest=previousManifest;saveWorkspaceManifest();
+      $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
+      throw new Error('Project creation/import was cancelled safely: '+(error?.message||'storage failure'));
     }
-    const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\.html?$/i.test(file.name));
-    if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
-    }finally{workspaceRestoring=false;}
-    await core.refreshPreview();
-    selectedAssetId=null;selectedAssetIds.clear();resetAssetRemovalCheck();
-    if(!workspaceManifest.ids.includes(workspaceId))workspaceManifest.ids.push(workspaceId);
-    workspaceManifest.closedIds=(workspaceManifest.closedIds||[]).filter(id=>id!==workspaceId);
-    workspaceManifest.names=workspaceManifest.names||{};workspaceManifest.names[workspaceId]=project.name;
-    saveProjectMeta();markProjectSaved();await persistActiveWorkspace();saveWorkspaceManifest();updateProjectUI();
-    hide('projectModal');core.showToast(message||('Opened '+project.name));
   }
   async function closeWorkspace(id){
     if(!workspaceManifest.ids.includes(id))return false;
@@ -415,12 +451,14 @@
     workspaceTabs.id='workspaceTabs';workspaceTabs.className='workspace-tabs';workspaceTabs.setAttribute('aria-label','Open projects');
     document.querySelector('.topbar')?.insertBefore(workspaceTabs,document.querySelector('.top-spacer'));
     try{const saved=JSON.parse(localStorage.getItem(WORKSPACE_MANIFEST)||'null');if(saved&&Array.isArray(saved.ids)&&saved.ids.length)workspaceManifest={ids:[...new Set(saved.ids.filter(id=>typeof id==='string'))],activeId:typeof saved.activeId==='string'?saved.activeId:'legacy',names:saved.names||{},closedIds:Array.isArray(saved.closedIds)?saved.closedIds.filter(id=>typeof id==='string'):[]};}catch{}
-    const validIds=[];
-    for(const id of workspaceManifest.ids){const record=await readWorkspace(id).catch(()=>null);if(record?.snapshot)validIds.push(id);}
+    const records=new Map();
+    try{for(const id of workspaceManifest.ids)records.set(id,await readWorkspace(id));}
+    catch(error){throw new Error('Project recovery storage could not be read. Your saved project list was left untouched. Check browser storage permissions or available space, then reload. Details: '+(error?.message||'IndexedDB read failed'));}
+    const validIds=workspaceManifest.ids.filter(id=>records.get(id)?.snapshot);
     workspaceManifest.ids=validIds;
     let activeId=workspaceManifest.activeId;
     if(!workspaceManifest.ids.includes(activeId))activeId=workspaceManifest.ids[workspaceManifest.ids.length-1]||'legacy';
-    const stored=await readWorkspace(activeId).catch(()=>null);
+    const stored=records.has(activeId)?records.get(activeId):await readWorkspace(activeId);
     if(stored?.snapshot){
       workspaceId=activeId;Object.assign(project,stored.project||{});
       core.setWorkspaceId(workspaceId);workspaceRestoring=true;try{await core.restoreWorkspace(stored.snapshot,workspaceId);}finally{workspaceRestoring=false;}
@@ -1235,7 +1273,7 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') $('saveMenu').open = false;
     });
-    $('createProjectBtn').addEventListener('click', createProject);
+    $('createProjectBtn').addEventListener('click',()=>{if(projectModalMode!=='create')return;createProject().catch(error=>core.showToast(error?.message||'Could not create project.',true));});
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
     document.addEventListener('studio:save-project', saveProject);
@@ -1378,5 +1416,5 @@
     updateProjectUI();
     const start=allFiles().find(file=>!file.binary&&file.path===project.startFile);
     if(start)core.setPreview(start.id);
-  }).catch(error=>console.error('Moonlight Game Studio tools failed to initialize:',error));
+  }).catch(error=>{console.error('Moonlight Game Studio tools failed to initialize:',error);core.showToast(error?.message||'Project recovery could not initialize. Keep this tab open and reload after checking browser storage.',true);});
 })();
