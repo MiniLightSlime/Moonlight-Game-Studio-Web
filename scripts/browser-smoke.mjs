@@ -451,6 +451,15 @@ try {
   assert.equal(browserDialogs.length, dialogsBeforeFileRemoval,
     'Project-file removal should use the in-app check instead of a browser dialog.');
   assert.equal(await page.locator('#fileRemoveCheck').isVisible(), false);
+  await page.evaluate(() => window.MoonlightStudio.addFile('bulk-remove.txt', 'temporary', { path: 'bulk-remove.txt', isNew: true, quiet: true }));
+  await page.locator('#fileList .file-select[aria-label="Select bulk-remove.txt"]').check();
+  await page.locator('#fileRemoveSelected').click();
+  await page.locator('#fileBulkRemoveCheck').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#fileBulkRemoveText').textContent(), /unsaved changes that will be discarded/,
+    'Bulk removal must warn when selected files contain unsaved edits.');
+  await page.locator('#fileBulkRemoveConfirm').click();
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('bulk-remove.txt') === null);
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
 
   await page.setViewportSize({ width: 390, height: 900 });
   await page.evaluate(async () => {
