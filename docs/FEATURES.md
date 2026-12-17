@@ -98,7 +98,7 @@ The fullscreen button expands the preview area.
 
 ## Game code snippets
 
-Open **Snippets** in the top bar to insert reusable examples for:
+Open **Snippets** in the sidebar to insert reusable examples for:
 
 - Game loop with delta time.
 - Keyboard and pointer/touch input.
