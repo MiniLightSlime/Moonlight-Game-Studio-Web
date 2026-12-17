@@ -71,6 +71,7 @@ try {
   assert.equal(await page.locator('#openChoiceModal').count(), 0, 'Open should no longer show a centered choice modal.');
   assert.equal(await page.locator('#fileInput').getAttribute('multiple'), '', 'The direct file picker should allow multiple files.');
   await page.evaluate(() => { window.showOpenFilePicker = undefined; });
+  const initialProjectFileCount = await page.locator('#fileList .file-entry').count();
   const openChooserPromise = page.waitForEvent('filechooser');
   await page.locator('#openBtn').click();
   const openChooser = await openChooserPromise;
@@ -79,7 +80,7 @@ try {
     { name: 'opened-style.css', mimeType: 'text/css', buffer: Buffer.from('body { color: navy; }') }
   ]);
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html') && window.MoonlightStudio.getFileByPath('opened-style.css'));
-  assert.equal(await page.locator('#fileList .file-entry').count(), 2, 'Opening multiple files should add each selected file to the project.');
+  assert.equal(await page.locator('#fileList .file-entry').count(), initialProjectFileCount + 2, 'Opening multiple files should add each selected file without removing the starter file.');
   await page.locator('#fileList .file-select').nth(0).check();
   await page.locator('#fileList .file-select').nth(1).check();
   assert.equal(await page.locator('#fileSelectionCount').textContent(), '2 selected', 'Project files should support selecting multiple files at once.');
