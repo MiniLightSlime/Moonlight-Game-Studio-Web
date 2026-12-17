@@ -39,12 +39,14 @@
         <div class="side-divider"></div>
         <div class="side-head"><span class="eyebrow">Project files</span><span id="fileTotal">0 files</span></div>
         <div class="file-selection-status" id="fileSelectionCount" role="status" aria-live="polite">Select files</div>
+        <div class="file-selection-actions" id="fileSelectionActions" hidden><button class="btn small" id="fileSelectAll" type="button">Select all</button><button class="btn small" id="fileClearSelection" type="button">Clear</button><button class="btn small danger" id="fileRemoveSelected" type="button">Remove selected</button></div>
         <div class="side-actions"><button class="btn small" id="newHtmlBtn">＋ New HTML</button><button class="btn small" id="newFileBtn">＋ New file</button></div>
         <div class="files" id="fileList" aria-label="Open files"></div>
         <div class="side-bottom"><details class="shortcut-details"><summary>Keyboard shortcuts</summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> save current file<br><kbd>Ctrl+O</kbd> open files<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor</div></details></div>
       </div>
     </aside>
     <main class="workspace">
+        <div class="file-remove-check" id="fileBulkRemoveCheck" hidden role="group" aria-labelledby="fileBulkRemoveText"><p id="fileBulkRemoveText">Remove selected files?</p><div class="file-remove-actions"><button class="btn small" id="fileBulkRemoveCancel" type="button">Cancel</button><button class="btn small danger" id="fileBulkRemoveConfirm" type="button">Remove selected</button></div></div>
         <div class="file-remove-check" id="fileRemoveCheck" hidden role="group" aria-labelledby="fileRemoveCheckText">
           <p id="fileRemoveCheckText">Remove this file from the project?</p>
           <div class="file-remove-actions">
