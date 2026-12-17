@@ -391,7 +391,7 @@
     $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
     saveWorkspaceManifest();updateProjectUI();
   }
-  window.MoonlightProjectManager={queuePersist:queueWorkspacePersist,persistActiveWorkspace,switchWorkspace};
+  window.MoonlightProjectManager={queuePersist:queueWorkspacePersist,persistActiveWorkspace,switchWorkspace,getWorkspaceId:()=>workspaceId};
   async function importProjectObject(data) {
     if (!data || data.format !== 'moonlight-game-studio-project' || data.formatVersion !== 1 || !Array.isArray(data.files)) throw new Error('This is not a supported Moonlight Game Studio project file.');
     if (data.files.length > MAX_PROJECT_FILES) throw new Error('The project contains more than 512 files and is too large to open safely.');
