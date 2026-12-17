@@ -74,8 +74,20 @@ try {
   const openChooserPromise = page.waitForEvent('filechooser');
   await page.locator('#openBtn').click();
   const openChooser = await openChooserPromise;
-  await openChooser.setFiles({ name: 'opened-through-open.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><title>Opened</title>') });
-  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html'));
+  await openChooser.setFiles([
+    { name: 'opened-through-open.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><title>Opened</title>') },
+    { name: 'opened-style.css', mimeType: 'text/css', buffer: Buffer.from('body { color: navy; }') }
+  ]);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html') && window.MoonlightStudio.getFileByPath('opened-style.css'));
+  assert.equal(await page.locator('#fileList .file-entry').count(), 2, 'Opening multiple files should add each selected file to the project.');
+  await page.locator('#fileList .file-select').nth(0).check();
+  await page.locator('#fileList .file-select').nth(1).check();
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), '2 selected', 'Project files should support selecting multiple files at once.');
+  assert.equal(await page.locator('#activeFileName').textContent(), 'opened-through-open.html', 'Selecting files should not switch the active editor file.');
+  await page.locator('#fileList .file-select').nth(0).uncheck();
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), '1 selected');
+  await page.locator('#fileList .file-select').nth(1).uncheck();
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
   assert.equal(await page.locator('#openFolderBtn').isVisible(), true, 'Folder import should be a direct action beside Open.');
   assert.equal(await page.locator('#openMenu').count(), 0, 'The Open dropdown should be removed.');
   assert.equal(await page.locator('#folderInput').evaluate(input => input.hasAttribute('webkitdirectory')), true,
