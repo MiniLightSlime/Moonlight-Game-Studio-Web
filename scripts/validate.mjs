@@ -47,8 +47,8 @@ for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</div>')[0] || '';
 assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
 for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 3, 'The top bar should contain only the three project/file actions.');
-assert.match(topbarActions, /class="btn primary topbar-action" id="saveBtn"/, 'Save should keep its primary color treatment.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain the project/file actions and the Open folder dropdown.');
+assert.match(topbarActions, /class="btn primary topbar-action menu-caret" id="saveBtn"/, 'Save should keep its primary color treatment inside the dropdown.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
 assert.ok(sideToolsMarkup, 'The workspace sidebar must contain a dedicated studio-tools section.');
