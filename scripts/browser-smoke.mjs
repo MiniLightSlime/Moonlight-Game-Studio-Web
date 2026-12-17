@@ -37,7 +37,8 @@ const address = server.address();
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const pageErrors = [], consoleErrors = [], browserDialogs = [];
-page.on('dialog', async dialog => { browserDialogs.push(dialog.type()); await dialog.dismiss(); });
+let acceptNextBeforeUnload = false;
+page.on('dialog', async dialog => { browserDialogs.push(dialog.type()); if(dialog.type()==='beforeunload'&&acceptNextBeforeUnload){acceptNextBeforeUnload=false;await dialog.accept();}else await dialog.dismiss(); });
 page.on('pageerror', error => pageErrors.push(error.stack || error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 async function waitForStudio() {
@@ -671,11 +672,12 @@ try {
   assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-b',
     'Switching projects must restore the matching preview data.');
   await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
+  acceptNextBeforeUnload = true;
   await page.reload();
   await waitForStudio();
   await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2 &&
     window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
-  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA);
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
   await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A',
     null, { timeout: 10000 });
