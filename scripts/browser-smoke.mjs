@@ -638,6 +638,15 @@ try {
   });
   assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
   assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
+  const failedSaveSwitch = await page.evaluate(async targetId => {
+    const originalPut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () { throw new DOMException('Simulated storage quota failure', 'QuotaExceededError'); };
+    try { await window.MoonlightProjectManager.switchWorkspace(targetId); return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: null }; }
+    catch (error) { return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: error.message }; }
+    finally { IDBObjectStore.prototype.put = originalPut; }
+  }, workspaceA.id);
+  assert.equal(failedSaveSwitch.activeId, workspaceB.id, 'A failed workspace save must prevent switching away from the active project.');
+  assert.match(failedSaveSwitch.error, /could not be saved/i, 'A failed workspace save must explain why switching was cancelled.');
   const savedPreviewA = await page.evaluate(id => localStorage.getItem('offline-html-studio-page-data-v1:' + id + ':index.html'), workspaceA.id);
   assert.ok(savedPreviewA && JSON.parse(savedPreviewA)['workspace-marker'] === 'project-a',
     'The outgoing preview must flush its page storage before another project is opened: ' + String(savedPreviewA));
