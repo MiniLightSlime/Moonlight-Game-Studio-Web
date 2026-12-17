@@ -502,7 +502,7 @@
   }
   function resetSprite(width, height) {
     state.autoFit = true;
-    state.savedPath = null;
+    state.savedPath = sourcePath && /\.png$/i.test(sourcePath) ? sourcePath : null;
     setCanvasDimensions(width, height);
     ctx.clearRect(0, 0, width, height);
     resetHistory();
@@ -534,7 +534,7 @@
     if (images.some(file => file.path === selected)) select.value = selected;
     $('pixelOpenAssetBtn').disabled = images.length === 0;
     $('pixelAssetHint').textContent = images.length
-      ? images.length + ' project image' + (images.length === 1 ? '' : 's') + ' available. The source asset will not be changed.'
+      ? images.length + ' project image' + (images.length === 1 ? '' : 's') + ' available. Opening a PNG lets you edit and overwrite that same file; other formats are imported as a new PNG.'
       : 'Import an image into the project first, or use Import image above.';
   }
   async function sourceForAsset(file) {
@@ -626,7 +626,7 @@
     state.dirty = false;
     state.sourcePath = sourcePath || null;
     const base = String(filename || 'sprite').replace(/\.[^.]+$/, '');
-    $('pixelSpriteName').value = safeSpriteName(base + (sourcePath ? '-edited' : ''));
+    $('pixelSpriteName').value = safeSpriteName(base);
     setStatus(scale < 1
       ? 'Imported and scaled to ' + width + ' × ' + height + ' px (maximum 256 px per side)'
       : 'Imported ' + width + ' × ' + height + ' px');
