@@ -161,8 +161,13 @@ assert.match(tools, /core\.openModal = show/, 'The shared modal lifecycle must b
 assert.match(spriteEditor, /core\.openModal\('pixelEditorModal'\)/, 'The sprite editor must use the shared modal lifecycle.');
 assert.match(tools, /setAttribute\('aria-modal', 'false'\)/, 'Closing a dialog must clear its modal state.');
 assert.match(tools, /file\.size > MAX_PROJECT_FILE_BYTES/, 'Project import must check the file size before reading JSON.');
-assert.match(tools, /await core\.saveAssets\(importedAssets\)/, 'Project assets must be persisted before the current workspace is cleared.');
-assert.match(tools, /preserveAssetPaths: new Set\(importedAssets\.map\(asset => asset\.path\)\)/, 'Replacing a project must preserve the assets just committed to IndexedDB.');
+assert.match(tools, /WORKSPACE_DB='moonlight-studio-workspaces-v1'/, 'Each open project must have a durable IndexedDB workspace record.');
+assert.match(tools, /assetStorageKey=path=>workspaceId\+'::'\+path/, 'Binary asset keys must be namespaced by workspace to prevent same-path collisions.');
+assert.match(tools, /createWorkspaceFromData\(/, 'Creating or importing a project must open an independent workspace instead of replacing the active one.');
+assert.match(tools, /core\.restoreWorkspace\(record\.snapshot,nextId\)/, 'Switching projects must restore that project’s independent editor and preview state.');
+assert.match(tools, /queueWorkspacePersist\(\)/, 'Workspace edits must be queued for automatic durable recovery.');
+assert.match(tools, /workspaceManifest\.ids\.push\(workspaceId\)/, 'New projects must remain open alongside existing workspaces.');
+assert.match(tools, /id="workspaceTabs"|workspace-tabs/, 'The interface must expose independent open-project tabs.');
 assert.doesNotMatch(tools, /saveAsset\([^;]+\)\.catch\(\(\) => \{\}\)/, 'Project import must not silently ignore asset storage failures.');
 assert.match(tools, /document\.addEventListener\('keydown', event => \{\s*if \(event\.key !== 'Tab'\)/, 'Modal dialogs must trap keyboard focus.');
 assert.match(tools, /sibling\.inert = true/, 'The page behind an open dialog must be inert.');
