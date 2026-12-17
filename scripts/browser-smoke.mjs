@@ -63,6 +63,8 @@ try {
   await page.locator('#consoleBtn').click();
   await page.locator('#console').waitFor({ state: 'visible' });
   assert.equal((await previewGeometry()).overlap, false, 'Opening the console must not cause the preview status bar to cover the iframe.');
+  assert.ok(await page.locator('#preview').evaluate(el => el.getBoundingClientRect().height) >= 160,
+    'The preview should retain a useful visible height while the console is open.');
   await page.locator('#consoleBtn').click();
   assert.equal(await page.locator('#folderBtn').count(), 0, 'The separate Folder button should be removed.');
   await page.locator('#openBtn').click();
@@ -89,6 +91,14 @@ try {
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#assetFolderInput').count(), 1, 'The asset browser should support importing complete folders.');
+  await page.locator('#assetInput').setInputFiles([{
+    name: 'imported-image.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', 'base64')
+  }]);
+  await page.waitForFunction(() => window.MoonlightStudio.getFiles().some(file => file.path === 'sprites/imported-image.png'));
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getFiles().some(file => file.path === 'sprites/imported-image.png')), true,
+    'Images imported through + Files should be stored under sprites/.');
   await page.getByRole('button', { name: 'Open folder sprites' }).click();
   assert.equal(await page.locator('#assetList .asset-row-open').count(), 1, 'Opening a folder should show only its direct assets.');
   assert.match(await page.locator('#assetList').textContent(), /player\.png/, 'Folder navigation should preserve the asset filename.');
