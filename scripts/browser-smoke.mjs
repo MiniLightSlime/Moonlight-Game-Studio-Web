@@ -83,7 +83,17 @@ try {
   assert.equal(await page.locator('#saveFileChoice').isVisible(), true);
   assert.equal(await page.locator('#saveProjectChoice').isVisible(), true, 'Save should offer the complete editable project.');
   assert.equal(await page.locator('#saveStandaloneChoice').isVisible(), true, 'Save should offer standalone HTML export.');
-  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    window.__savedFilePickerOptions = null;
+    window.showSaveFilePicker = async options => {
+      window.__savedFilePickerOptions = options;
+      return { name: options.suggestedName, createWritable: async () => ({ write: async () => {}, close: async () => {} }) };
+    };
+  });
+  await page.locator('#saveFileChoice').click();
+  await page.waitForFunction(() => Boolean(window.__savedFilePickerOptions));
+  assert.equal(await page.evaluate(() => window.__savedFilePickerOptions.suggestedName), 'opened-through-open.html',
+    'Saving a source file should preserve its normal filename instead of adding an automatic version suffix.');
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
     await core.clearFiles();
