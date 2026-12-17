@@ -112,7 +112,7 @@ assert.doesNotMatch(activateBlock, /schedulePreview|previewId/,
   'Changing the active editor file must not change or restart the live preview.');
 assert.match(html, /id="fileInput"[^>]*multiple/, 'The native file picker should allow selecting multiple files.');
 assert.match(html, /id="fileSelectionCount"/, 'Project files should show the current multi-selection count.');
-assert.match(core, /const selectedFileIds = new Set\(\)/, 'Project files should maintain a multi-selection set.');
+assert.match(core, /const selectedFileIds=new Set\(\)/, 'Project files should maintain a multi-selection set.');
 assert.match(core, /className='file-entry'/, 'Project file rows should expose independent selection controls.');
 assert.match(html, /id="openBtn"[^>]*Open local files/, 'Open should launch the file picker directly.');
 assert.match(html, /id="openFolderBtn"/, 'Folder import should be directly accessible without a dropdown.');
