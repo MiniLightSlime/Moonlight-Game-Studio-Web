@@ -119,7 +119,7 @@ assert.doesNotMatch(html, /versionInput|versionStep|version-field|versioned save
 assert.doesNotMatch(core, /versionedName|nextVersion|versionInput|versionStep|Versioned file/, 'Per-file versioned export logic should be removed from the editor core.');
 assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button should be removed.');
 assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
-assert.match(core, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
+assert.match(tools, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
 assert.match(studioCss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*"›"/s, 'The keyboard shortcuts disclosure should show a clickable arrow.');
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
