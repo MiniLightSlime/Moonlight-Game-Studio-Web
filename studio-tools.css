@@ -2060,3 +2060,6 @@ button, input, select, textarea:not(#code) {
 .workspace-tab-close:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .workspace-reopen{flex:0 0 auto;max-width:150px;min-width:110px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
 @media(max-width:740px){.workspace-tabs{max-width:100%;}.workspace-tab-shell{max-width:190px}.workspace-tab-shell .workspace-tab{max-width:130px}.workspace-reopen{max-width:125px}}
+
+/* The shared project dialog has distinct creation and settings modes. */
+#createProjectBtn[hidden] { display: none !important; }
