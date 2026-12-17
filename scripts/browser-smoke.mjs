@@ -581,6 +581,7 @@ try {
   const workspaceA = await page.evaluate(async () => {
     const core = window.MoonlightStudio;
     const id = core.getWorkspaceId();
+    if (window.MoonlightProjectManager.getWorkspaceId() !== id) throw new Error('Project manager and editor workspace IDs differ before saving project A.');
     core.addFile('note.txt', 'Unsaved draft from project A', { path: 'shared/note.txt', isNew: true, quiet: true });
     const asset = 'data:image/png;base64,QUFBQQ==';
     await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
