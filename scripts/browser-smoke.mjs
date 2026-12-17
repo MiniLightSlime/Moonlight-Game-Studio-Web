@@ -699,6 +699,12 @@ try {
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
 
+  assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
+  await page.locator('#workspaceTabs .workspace-tab-close[aria-label="Close project Isolation Project A"]').click();
+  await page.waitForFunction(id => ![...document.querySelectorAll('#workspaceTabs .workspace-tab-shell')].some(tab => tab.querySelector('.workspace-tab-close')?.getAttribute('aria-label') === 'Close project Isolation Project A'), workspaceA.id);
+  await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
+  await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id && [...document.querySelectorAll('#workspaceTabs .workspace-tab-shell')].some(tab => tab.querySelector('.workspace-tab-close')?.getAttribute('aria-label') === 'Close project Isolation Project A'), workspaceA.id);
+
   await page.locator('[data-open-tool="build"]').click();
   await page.locator('#buildModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#buildExportZip').count(), 1, 'Build & export should provide the deployable web ZIP action.');
