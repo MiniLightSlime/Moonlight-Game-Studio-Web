@@ -47,7 +47,7 @@ for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</header>')[0] || '';
 assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
 for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain the project/file actions and the Open folder dropdown.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain direct project, file, folder, and save actions.');
 assert.match(topbarActions, /class="btn primary topbar-action menu-caret" id="saveBtn"/, 'Save should keep its primary color treatment inside the dropdown.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
@@ -93,7 +93,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['openMenu', 'openFolderBtn', 'saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['openFolderBtn', 'saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 assert.match(html, /Save as standalone HTML/, 'Save options should expose standalone HTML export.');
 }
