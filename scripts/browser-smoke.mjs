@@ -627,6 +627,20 @@ try {
     'IndexedDB must retain both project-scoped asset records independently.');
 
   assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceB.id, 'The project manager and editor must agree on the active workspace.');
+  const savedAContent = await page.evaluate(async id => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('moonlight-studio-workspaces-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('workspaces', 'readonly'), request = tx.objectStore('workspaces').get(id);
+      request.onsuccess = () => resolve(request.result?.snapshot?.files?.find(file => file.path === 'shared/note.txt')?.content || null);
+      request.onerror = () => reject(request.error);
+    });
+  }, workspaceA.id);
+  assert.equal(savedAContent, 'Unsaved draft from project A', 'Project A must have its own durable workspace snapshot before switching away.');
+
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
   assert.equal(await page.evaluate(() => window.MoonlightStudio.getWorkspaceId()), workspaceA.id, 'The editor must switch its asset namespace with the project tab.');
   assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceA.id, 'The project manager must switch to the selected workspace.');
