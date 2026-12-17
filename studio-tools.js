@@ -330,7 +330,7 @@
       const reopen=document.createElement('select');reopen.className='workspace-reopen';reopen.setAttribute('aria-label','Reopen a closed project');
       reopen.innerHTML='<option value="">Reopen project…</option>';
       for(const id of closedIds){const option=document.createElement('option');option.value=id;option.textContent=workspaceManifest.names?.[id]||'Closed project';reopen.append(option);}
-      reopen.addEventListener('change',()=>{const id=reopen.value;if(id)switchWorkspace(id).then(()=>{workspaceManifest.closedIds=closedIds.filter(value=>value!==id);saveWorkspaceManifest();}).catch(error=>core.showToast(error.message||'Could not reopen project.',true));});
+      reopen.addEventListener('change',()=>{const id=reopen.value;if(id)switchWorkspace(id).then(()=>{if(!workspaceManifest.ids.includes(id))workspaceManifest.ids.push(id);workspaceManifest.closedIds=(workspaceManifest.closedIds||[]).filter(value=>value!==id);saveWorkspaceManifest();}).catch(error=>core.showToast(error.message||'Could not reopen project.',true));});
       workspaceTabs.append(reopen);
     }
   }
