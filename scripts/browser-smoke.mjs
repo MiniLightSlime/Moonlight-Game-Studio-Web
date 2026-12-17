@@ -511,7 +511,7 @@ try {
     'Changing the active editor file must not reload the running program.');
   assert.equal(await runningPreview.locator('#runtime-state').textContent(), '1',
     'Runtime state must survive switching between HTML, CSS, and JavaScript editor files.');
-  await page.locator('#workspaceTabs .workspace-tab-shell').filter({ has: page.locator('#workspaceTabs .workspace-tab.active') }).locator('.workspace-tab-settings').click();
+  await page.locator('#workspaceTabs .workspace-tab-shell:has(.workspace-tab.active) .workspace-tab-settings').click();
   await page.locator('#projectStartFile').selectOption('alt.html');
   await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'alt.html');
   await page.frameLocator('#preview').locator('#alternate-page').waitFor();
