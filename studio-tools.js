@@ -340,7 +340,7 @@
     Object.assign(project,record.project||{});
     $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
     workspaceRestoring=true;
-    try{await core.restoreWorkspace(record.snapshot,nextId);}finally{workspaceRestoring=false;}
+    try{await core.restoreWorkspace(record.snapshot,nextId);core.refreshPreview();}finally{workspaceRestoring=false;}
     selectedAssetId=null;selectedAssetIds.clear();assetFolder='';resetAssetRemovalCheck();
     saveWorkspaceManifest();updateProjectUI();core.showToast('Switched to '+project.name);
   }
