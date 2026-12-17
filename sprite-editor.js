@@ -617,7 +617,7 @@
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
     const height = Math.max(1, Math.round(image.naturalHeight * scale));
     state.autoFit = true;
-    state.savedPath = null;
+    state.savedPath = sourcePath && /\.png$/i.test(sourcePath) ? sourcePath : null;
     setCanvasDimensions(width, height);
     ctx.clearRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = false;
