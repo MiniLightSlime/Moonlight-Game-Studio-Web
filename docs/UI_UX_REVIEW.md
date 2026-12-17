@@ -30,7 +30,7 @@ This document records the UI/UX, accessibility, responsive-design, and maintaina
 - Updated the HTML shell to load the modules in dependency order.
 - Increased practical touch target sizes for file and tool rows and enlarged tab-close hit areas.
 - Added multi-select checkboxes to project files with Select all, Clear, and a guarded Remove selected workflow; selection does not change the active editor file.
-- Added a separate close control to every project tab. Closed workspaces retain their IndexedDB recovery snapshot and can be reopened from the project-tab selector; at least one workspace must remain open.
+- Added per-project settings and close controls to every project tab. Closed workspaces retain their IndexedDB recovery snapshot and can be reopened from the project-tab selector; at least one workspace must remain open.
 - Improved workspace-save failure handling so a failed recovery write blocks project switching or project creation and reports the problem.
 - Kept missing or unreadable binary asset entries visible during workspace restoration and warned the user instead of silently dropping them.
 - Corrected project file indentation so hierarchy is applied once, and expanded file-selection hit areas to 24 × 24 CSS pixels.
