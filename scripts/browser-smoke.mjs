@@ -719,6 +719,10 @@ try {
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
 
   assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
+  await page.locator('#workspaceTabs .workspace-tab-settings').first().click();
+  await page.locator('#projectModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
+  await page.getByRole('button', { name: 'Close project manager' }).click();
   await page.locator('#workspaceTabs .workspace-tab-close').first().click();
   await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length === 1);
   await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
