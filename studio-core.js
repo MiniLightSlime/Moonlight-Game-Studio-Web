@@ -51,7 +51,7 @@
         folder.append(icon,label);folder.title=folderPath;els.fileList.append(folder);
       }
       const isActive=f.id===activeId,dirty=!f.binary&&f.content!==f.savedContent;
-      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');
+      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');row.style.setProperty('--file-depth',parts.length);
       const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='file-select';checkbox.checked=selectedFileIds.has(f.id);checkbox.setAttribute('aria-label','Select '+f.path);
       checkbox.addEventListener('click',event=>event.stopPropagation());
       checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedFileIds.add(f.id);else selectedFileIds.delete(f.id);row.classList.toggle('selected-for-action',checkbox.checked);updateFileSelectionCount();});
@@ -81,7 +81,7 @@
     if(label)label.setAttribute('aria-label',count+' files selected');
   }
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
-  function renderFileDirty(){for(let i=0;i<els.fileList.children.length;i++){const node=els.fileList.children[i],f=files[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const exists=node.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';node.append(d);}else if(!dirty&&exists)exists.remove();}for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
+  function renderFileDirty(){const rows=els.fileList.querySelectorAll('.file-entry');rows.forEach((node,index)=>{const f=files[index];if(!f)return;const dirty=!f.binary&&f.content!==f.savedContent,item=node.querySelector('.file'),exists=item?.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';item?.append(d);}else if(!dirty&&exists)exists.remove();});for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
   function activate(id){const f=files.find(x=>x.id===id);if(!f)return;activeId=f.id;isLoading=true;els.code.value=f.binary?'':f.content;els.codeViewport.scrollTop=0;els.codeViewport.scrollLeft=0;isLoading=false;els.language.textContent=typeName(f.name);els.fileStatus.textContent=typeName(f.name);renderFiles();renderStats();status('Editing '+f.name);if(!f.binary)els.code.focus();}
   function closeFile(id){
     const i=files.findIndex(f=>f.id===id);
