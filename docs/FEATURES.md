@@ -119,3 +119,12 @@ Snippets are inserted into the active text file at the current cursor selection.
 - `Ctrl+Shift+A`: open the asset browser.
 
 These are in addition to the original editor shortcuts.
+
+
+## Independent project workspaces
+
+- Creating a project or opening an `.mgsp` file adds a separate open workspace instead of replacing the current project.
+- The project tabs switch between independent workspaces. Each workspace keeps its own source files, unsaved editor drafts, active file, preview page, split ratio, editor selection and scroll position, preview device setting, console visibility, and project settings.
+- Workspace snapshots are stored in IndexedDB and restored when the studio is reopened. Unsaved text drafts are not restricted by the small localStorage recovery limit.
+- Binary assets and the preview page's emulated localStorage use a project-specific key, so two projects can both contain paths such as `sprites/player.png` or `index.html` without overwriting each other.
+- The portable `.mgsp` project format remains version 1 and does not include browser-only workspace identifiers.
