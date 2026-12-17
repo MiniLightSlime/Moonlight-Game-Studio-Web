@@ -8,13 +8,17 @@
   const MAX_SOURCE_IMAGE_DIMENSION = 8192;
   const HISTORY_LIMIT = 30;
   const palette = [
-    '#101820', '#263238', '#455a64', '#78909c', '#cfd8dc', '#ffffff',
-    '#7f1d1d', '#dc2626', '#f97316', '#fbbf24', '#fef3c7', '#854d0e',
-    '#14532d', '#16a34a', '#86efac', '#0f766e', '#22d3ee', '#dbeafe',
-    '#1e3a8a', '#2563eb', '#93c5fd', '#4c1d95', '#8b5cf6', '#f0abfc'
+    // Neutrals
+    '#111827', '#374151', '#6B7280', '#9CA3AF', '#D1D5DB', '#F3F4F6', '#FFFFFF', '#000000',
+    // Warm: earth, reds, oranges and golds
+    '#4C241D', '#8F3B2E', '#D45A43', '#F08A4B', '#F6B94A', '#F7D778', '#F4E7B2', '#8A633B',
+    // Nature: greens and teals
+    '#203B32', '#356B4B', '#5B9B57', '#A6C96A', '#D6E6A5', '#176B68', '#269C91', '#8BD3C7',
+    // Cool: blues, indigo and violet
+    '#203B70', '#315FA8', '#5795D1', '#A9D2F2', '#373B78', '#6257A5', '#9A83D6', '#D6B8E8'
   ];
   const state = {
-    width: 16, height: 16, zoom: 12, autoFit: true, tool: 'pencil', color: '#f8fafc',
+    width: 16, height: 16, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
     brush: 1, grid: true, mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
