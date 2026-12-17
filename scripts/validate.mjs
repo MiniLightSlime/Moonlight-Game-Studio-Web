@@ -171,6 +171,12 @@ assert.match(tools, /core\.restoreWorkspace\(record\.snapshot,nextId\)/, 'Switch
 assert.match(tools, /queueWorkspacePersist\(\)/, 'Workspace edits must be queued for automatic durable recovery.');
 assert.match(tools, /workspaceManifest\.ids\.push\(workspaceId\)/, 'New projects must remain open alongside existing workspaces.');
 assert.match(tools, /id="workspaceTabs"|workspace-tabs/, 'The interface must expose independent open-project tabs.');
+assert.match(core, /files\.sort\(\(a,b\)=>a\.path\.localeCompare/, 'Project files should be sorted by full path.');
+assert.match(core, /file-folder-row/, 'Project files should render their directory hierarchy.');
+assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose their folder path.');
+assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
+assert.match(spriteEditor, /#F3F4F6/);
+
 assert.doesNotMatch(tools, /saveAsset\([^;]+\)\.catch\(\(\) => \{\}\)/, 'Project import must not silently ignore asset storage failures.');
 assert.match(tools, /document\.addEventListener\('keydown', event => \{\s*if \(event\.key !== 'Tab'\)/, 'Modal dialogs must trap keyboard focus.');
 assert.match(tools, /sibling\.inert = true/, 'The page behind an open dialog must be inert.');
