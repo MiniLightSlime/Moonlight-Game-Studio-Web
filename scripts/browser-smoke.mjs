@@ -608,7 +608,11 @@ try {
   });
   assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
   assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
+  assert.notEqual(workspaceA.key, workspaceB.key, 'Same-path assets must have different storage keys in different projects.');
+  assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceB.id, 'The project manager and editor must agree on the active workspace.');
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getWorkspaceId()), workspaceA.id, 'The editor must switch its asset namespace with the project tab.');
+  assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceA.id, 'The project manager must switch to the selected workspace.');
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A');
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
     'Project A must retain its own binary asset even when another project uses the same path.');
