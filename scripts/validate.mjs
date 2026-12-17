@@ -111,7 +111,7 @@ assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSavePr
 const activateBlock = extract(core, 'function activate(id){', 'function closeFile(id)');
 assert.doesNotMatch(activateBlock, /schedulePreview|previewId/,
   'Changing the active editor file must not change or restart the live preview.');
-assert.match(html, /id="openBtn"[^>]*Open files/, 'Open should launch the file picker directly.');
+assert.match(html, /id="openBtn"[^>]*Open local files/, 'Open should launch the file picker directly.');
 assert.match(html, /id="openFolderChoice"/, 'Open should also provide a folder picker without a modal prompt.');
 assert.match(html, /id="openMenu"[\s\S]*id="openFolderChoice"/, 'Folder selection should live in the Open dropdown.');
 assert.match(html, /id="saveMenu"[\s\S]*id="saveFileChoice"[\s\S]*id="saveStandaloneChoice"[\s\S]*id="saveProjectChoice"/, 'Save should expose its options in an anchored dropdown.');
