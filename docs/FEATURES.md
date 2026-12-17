@@ -124,7 +124,7 @@ These are in addition to the original editor shortcuts.
 ## Independent project workspaces
 
 - Creating a project or opening an `.mgsp` file adds a separate open workspace instead of replacing the current project.
-- The project tabs switch between independent workspaces. Each workspace keeps its own source files, unsaved editor drafts, active file, preview page, split ratio, editor selection and scroll position, preview device setting, console visibility, and project settings.
+- The project tabs switch between independent workspaces. Each workspace keeps its own source files, unsaved editor drafts, active file, preview page, split ratio, editor selection and scroll position, preview device setting, console visibility, and project settings. Use the gear on a tab to edit that project's settings without creating another project.
 - Use the **×** on a project tab to close that workspace. Closing keeps its recovery data and moves it to the **Reopen project…** selector.
 - Project file checkboxes support multi-selection without changing the active editor file. Use **Select all**, **Clear**, and **Remove selected** for bulk file management; removal warns before discarding unsaved edits.
 - Workspace snapshots are stored in IndexedDB and restored when the studio is reopened. Unsaved text drafts are not restricted by the small localStorage recovery limit.
