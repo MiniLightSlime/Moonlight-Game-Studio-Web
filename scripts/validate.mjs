@@ -189,7 +189,7 @@ assert.match(core, /safeWorkspacePath\(rawPath\)/, 'Ordinary file imports must r
 assert.match(core, /lastLongestLineColumns\*codeCharWidth\(\)/, 'Editor layout must use cached line metrics rather than rescanning the full file.');
 assert.match(core, /maxLayoutWidth=12000/, 'A minified long line must not create an unbounded editor layout width.');
 assert.match(core, /MAX_DRAFT_BACKUP_BYTES=2\*1024\*1024/, 'Large projects must not repeatedly serialize huge drafts into localStorage.');
-assert.match(core, /Draft backup paused/, 'Users must be told when a project is too large for automatic draft backup.');
+assert.match(core, /Large draft stored in workspace recovery/, 'Users must be told when a project is too large for automatic draft backup.');
 assert.match(tools, /toLocaleLowerCase\('en-US'\)/, 'Generated paths must be unique on case-insensitive file systems.');
 
 function extract(source, startMarker, endMarker) {
