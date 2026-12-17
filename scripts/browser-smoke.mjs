@@ -354,7 +354,8 @@ try {
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '3 assets in this project');
-  assert.equal(await page.locator('#assetList .asset-row').count(), 3, 'The asset browser should list all imported assets.');
+  await page.getByRole('button', { name: 'Open folder assets' }).click();
+  assert.equal(await page.locator('#assetList .asset-row').count(), 3, 'The asset browser should list the selected folder contents.');
   await assertAccessibleNames('#assetModal');
   const assetCheckboxes = page.locator('#assetList .asset-select input');
   await assetCheckboxes.nth(0).check();
