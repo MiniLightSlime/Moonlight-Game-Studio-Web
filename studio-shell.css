@@ -2168,3 +2168,41 @@
 
 /* Use the single divider grip defined by the workspace shell. */
 .resize::after { content: none !important; display: none !important; }
+
+
+/* Keep the preview viewport independent from the info bar and reserve less
+   vertical space for the console so the running game remains the priority. */
+.preview-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.preview-pane > .viewbox {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.preview-pane > .viewbox > .preview-frame {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+}
+.preview-pane > .preview-info {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.preview-pane > .console {
+  flex: 0 1 clamp(56px, 18%, 120px);
+  min-height: 56px;
+  max-height: 28%;
+  min-width: 0;
+}
+@media (max-height: 620px) {
+  .preview-pane > .console {
+    flex-basis: 64px;
+    min-height: 48px;
+    max-height: 22%;
+  }
+}
