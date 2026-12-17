@@ -34,7 +34,7 @@
   }
   function uniqueName(requested){const existing=new Set(files.map(f=>f.name.toLowerCase()));if(!existing.has(requested.toLowerCase()))return requested;const i=requested.lastIndexOf('.');const base=i>=0?requested.slice(0,i):requested;const suffix=i>=0?requested.slice(i):'';let n=2;while(existing.has((base+'-'+n+suffix).toLowerCase()))n++;return base+'-'+n+suffix;}
   function renderFiles(){
-    els.fileList.replaceChildren();els.tabs.replaceChildren();els.activeFileName.textContent=active()?.name||'';showVersion();$('fileTotal').textContent=files.length+' file'+(files.length===1?'':'s');
+    els.fileList.replaceChildren();els.tabs.replaceChildren();els.activeFileName.textContent=active()?.name||'';$('fileTotal').textContent=files.length+' file'+(files.length===1?'':'s');
     for(const f of files){
       const isActive=f.id===activeId,dirty=!f.binary&&f.content!==f.savedContent;
       const item=document.createElement('button');item.className='file'+(isActive?' active':'');item.title=f.path+(dirty?' • unsaved changes':'');item.setAttribute('aria-label','Edit '+f.name);
