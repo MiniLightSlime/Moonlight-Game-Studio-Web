@@ -418,8 +418,8 @@
       workspaceRestoring=true;
       try{
         workspaceId=nextId;core.setWorkspaceId(nextId);
-        for(const path of createdAssetPaths)await core.deleteAsset(path);
-        await deleteWorkspaceRecord(nextId).catch(()=>{});
+        for(const path of createdAssetPaths){try{await core.deleteAsset(path);}catch(cleanupError){console.warn('Could not clean up incomplete project asset:',path,cleanupError);}}
+        await deleteWorkspaceRecord(nextId).catch(cleanupError=>console.warn('Could not remove incomplete workspace record:',cleanupError));
         workspaceId=previousId;core.setWorkspaceId(previousId);Object.assign(project,previousProject);
         await core.restoreWorkspace(previousSnapshot,previousId);
       }catch(restoreError){
@@ -1280,16 +1280,17 @@
     $('projectInput').addEventListener('change', async event => {
       const file = event.target.files?.[0]; if (file) await openProjectFile(file); event.target.value = '';
     });
-    $('projectName').addEventListener('input', () => { project.name = $('projectName').value.slice(0, 80) || 'Untitled Game'; saveProjectMeta(); });
-    $('projectWidth').addEventListener('change', () => { project.width = Math.max(320, Math.min(7680, Number($('projectWidth').value) || 1280)); $('projectWidth').value = project.width; saveProjectMeta(); });
-    $('projectHeight').addEventListener('change', () => { project.height = Math.max(240, Math.min(4320, Number($('projectHeight').value) || 720)); $('projectHeight').value = project.height; saveProjectMeta(); });
+    $('projectName').addEventListener('input', () => { if(projectModalMode!=='settings')return; project.name = $('projectName').value.slice(0, 80) || 'Untitled Game'; saveProjectMeta(); });
+    $('projectWidth').addEventListener('change', () => { if(projectModalMode!=='settings')return; project.width = Math.max(320, Math.min(7680, Number($('projectWidth').value) || 1280)); $('projectWidth').value = project.width; saveProjectMeta(); });
+    $('projectHeight').addEventListener('change', () => { if(projectModalMode!=='settings')return; project.height = Math.max(240, Math.min(4320, Number($('projectHeight').value) || 720)); $('projectHeight').value = project.height; saveProjectMeta(); });
     $('projectStartFile').addEventListener('change', () => {
+      if(projectModalMode!=='settings')return;
       project.startFile = $('projectStartFile').value;
       const start = allFiles().find(file => !file.binary && file.path === project.startFile);
       if (start) core.setPreview(start.id);
       saveProjectMeta();
     });
-    $('projectTemplate').addEventListener('change', () => { project.template = $('projectTemplate').value; saveProjectMeta(); });
+    $('projectTemplate').addEventListener('change', () => { if(projectModalMode!=='settings')return; project.template = $('projectTemplate').value; saveProjectMeta(); });
     $('assetImportBtn').addEventListener('click', () => $('assetInput').click());
     $('assetImportFolderBtn').addEventListener('click', () => $('assetFolderInput').click());
     $('assetFolderInput').addEventListener('change', async event => {
