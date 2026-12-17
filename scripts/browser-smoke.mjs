@@ -37,7 +37,8 @@ const address = server.address();
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const pageErrors = [], consoleErrors = [], browserDialogs = [];
-page.on('dialog', async dialog => { browserDialogs.push(dialog.type()); await dialog.dismiss(); });
+let acceptNextBeforeUnload = false;
+page.on('dialog', async dialog => { browserDialogs.push(dialog.type()); if(dialog.type()==='beforeunload'&&acceptNextBeforeUnload){acceptNextBeforeUnload=false;await dialog.accept();}else await dialog.dismiss(); });
 page.on('pageerror', error => pageErrors.push(error.stack || error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 async function waitForStudio() {
@@ -63,19 +64,37 @@ try {
   await page.locator('#consoleBtn').click();
   await page.locator('#console').waitFor({ state: 'visible' });
   assert.equal((await previewGeometry()).overlap, false, 'Opening the console must not cause the preview status bar to cover the iframe.');
+  assert.ok(await page.locator('#preview').evaluate(el => el.getBoundingClientRect().height) >= 160,
+    'The preview should retain a useful visible height while the console is open.');
   await page.locator('#consoleBtn').click();
   assert.equal(await page.locator('#folderBtn').count(), 0, 'The separate Folder button should be removed.');
+  assert.equal(await page.locator('#openChoiceModal').count(), 0, 'Open should no longer show a centered choice modal.');
+  assert.equal(await page.locator('#fileInput').getAttribute('multiple'), '', 'The direct file picker should allow multiple files.');
+  await page.evaluate(() => { window.showOpenFilePicker = undefined; });
+  const openChooserPromise = page.waitForEvent('filechooser');
   await page.locator('#openBtn').click();
-  await page.locator('#openChoiceModal').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#openFilesChoice').count(), 1);
-  assert.equal(await page.locator('#openFolderChoice').count(), 1, 'Open should offer folder selection alongside file selection.');
-  await page.locator('[data-close-modal="openChoiceModal"]').click();
+  const openChooser = await openChooserPromise;
+  await openChooser.setFiles({ name: 'opened-through-open.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><title>Opened</title>') });
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html'));
+  await page.locator('#openMenu > summary').click();
+  assert.equal(await page.locator('#openFolderChoice').isVisible(), true, 'Folder selection should remain available in the Open dropdown.');
+  await page.keyboard.press('Escape');
   await page.locator('#saveBtn').click();
-  await page.locator('#saveChoiceModal').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#saveFileChoice').count(), 1);
-  assert.equal(await page.locator('#saveProjectChoice').count(), 1, 'Save should offer saving the complete editable project.');
-  assert.equal(await page.locator('#saveStandaloneChoice').count(), 1, 'Save should offer a standalone HTML program.');
-  await page.locator('[data-close-modal="saveChoiceModal"]').click();
+  assert.equal(await page.locator('#saveMenu').getAttribute('open'), '');
+  assert.equal(await page.locator('#saveFileChoice').isVisible(), true);
+  assert.equal(await page.locator('#saveProjectChoice').isVisible(), true, 'Save should offer the complete editable project.');
+  assert.equal(await page.locator('#saveStandaloneChoice').isVisible(), true, 'Save should offer standalone HTML export.');
+  await page.evaluate(() => {
+    window.__savedFilePickerOptions = null;
+    window.showSaveFilePicker = async options => {
+      window.__savedFilePickerOptions = options;
+      return { name: options.suggestedName, createWritable: async () => ({ write: async () => {}, close: async () => {} }) };
+    };
+  });
+  await page.locator('#saveFileChoice').click();
+  await page.waitForFunction(() => Boolean(window.__savedFilePickerOptions));
+  assert.equal(await page.evaluate(() => window.__savedFilePickerOptions.suggestedName), 'opened-through-open.html',
+    'Saving a source file should preserve its normal filename instead of adding an automatic version suffix.');
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
     await core.clearFiles();
@@ -89,8 +108,16 @@ try {
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#assetFolderInput').count(), 1, 'The asset browser should support importing complete folders.');
+  await page.locator('#assetInput').setInputFiles([{
+    name: 'imported-image.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', 'base64')
+  }]);
+  await page.waitForFunction(() => window.MoonlightStudio.getFiles().some(file => file.path === 'sprites/imported-image.png'));
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getFiles().some(file => file.path === 'sprites/imported-image.png')), true,
+    'Images imported through + Files should be stored under sprites/.');
   await page.getByRole('button', { name: 'Open folder sprites' }).click();
-  assert.equal(await page.locator('#assetList .asset-row-open').count(), 1, 'Opening a folder should show only its direct assets.');
+  assert.equal(await page.locator('#assetList .asset-row-open').count(), 2, 'Opening a folder should show only its direct assets.');
   assert.match(await page.locator('#assetList').textContent(), /player\.png/, 'Folder navigation should preserve the asset filename.');
   await page.locator('#assetBreadcrumbs').getByRole('button', { name: 'Project assets' }).click();
   await page.locator('[data-close-modal="assetModal"]').click();
@@ -167,9 +194,10 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files', 'Open save options']) {
+  for (const label of ['Open project manager', 'Open local files']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
+  assert.equal(await page.locator('#saveBtn').getAttribute('aria-label'), 'Save options', 'The Save dropdown must have an explicit accessible name.');
 
   async function assertNoHorizontalOverflow(context) {
     const report = await page.evaluate(() => {
@@ -547,6 +575,115 @@ try {
   const restoredPrice = page.frameLocator('#preview').locator('#powerUpgrade span');
   await restoredPrice.waitFor();
   assert.equal(await restoredPrice.textContent(), 'Cost: 42', 'Clicker upgrade prices should survive a page reload.');
+
+  // Projects must keep identical paths, binary assets, editor drafts, and preview storage separate.
+  await page.frameLocator('#preview').locator('body').waitFor();
+  await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.setItem('workspace-marker', 'project-a'));
+  const workspaceA = await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    const id = core.getWorkspaceId();
+    if (window.MoonlightProjectManager.getWorkspaceId() !== id) throw new Error('Project manager and editor workspace IDs differ before saving project A.');
+    core.addFile('note.txt', 'Unsaved draft from project A', { path: 'shared/note.txt', isNew: true, quiet: true });
+    const asset = 'data:image/png;base64,QUFBQQ==';
+    await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
+    core.addFile('sprite.png', '', { path: 'shared/sprite.png', binary: true, imageData: asset, mimeType: 'image/png', byteSize: 4, quiet: true });
+    const storedAsset = await core.readAsset('shared/sprite.png');
+    await window.MoonlightProjectManager.persistActiveWorkspace();
+    return { id, asset: storedAsset?.imageData, key: core.getAssetStorageKey('shared/sprite.png') };
+  });
+  await projectButton.click();
+  await page.locator('#projectName').fill('Isolation Project B');
+  await page.getByRole('button', { name: 'Create project from template' }).click();
+  await page.waitForFunction(previousId => {
+    const id = window.MoonlightProjectManager.getWorkspaceId();
+    const frame = document.querySelector('#preview');
+    return id !== previousId && document.querySelector('#projectName')?.value === 'Isolation Project B' &&
+      frame?.srcdoc.includes('offline-html-studio-page-data-v1:' + id + ':index.html');
+  }, workspaceA.id);
+  await page.frameLocator('#preview').locator('body').waitFor();
+  await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.setItem('workspace-marker', 'project-b'));
+  assert.equal(workspaceA.asset, 'data:image/png;base64,QUFBQQ==', 'Project A must be able to read its asset immediately after saving it.');
+  const workspaceB = await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    core.addFile('note.txt', 'Unsaved draft from project B', { path: 'shared/note.txt', isNew: true, quiet: true });
+    const asset = 'data:image/png;base64,QkJCQg==';
+    await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
+    core.addFile('sprite.png', '', { path: 'shared/sprite.png', binary: true, imageData: asset, mimeType: 'image/png', byteSize: 4, quiet: true });
+    const storedAsset = await core.readAsset('shared/sprite.png');
+    await window.MoonlightProjectManager.persistActiveWorkspace();
+    return { id: core.getWorkspaceId(), asset: storedAsset?.imageData, key: core.getAssetStorageKey('shared/sprite.png') };
+  });
+  assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
+  assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
+  const savedPreviewA = await page.evaluate(id => localStorage.getItem('offline-html-studio-page-data-v1:' + id + ':index.html'), workspaceA.id);
+  assert.ok(savedPreviewA && JSON.parse(savedPreviewA)['workspace-marker'] === 'project-a',
+    'The outgoing preview must flush its page storage before another project is opened: ' + String(savedPreviewA));
+
+  assert.notEqual(workspaceA.key, workspaceB.key, 'Same-path assets must have different storage keys in different projects.');
+  const assetRecords = await page.evaluate(async keys => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('offline-html-studio-assets-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('assets', 'readonly'), store = tx.objectStore('assets');
+      const a = store.get(keys.a), b = store.get(keys.b);
+      tx.oncomplete = () => resolve({ a: a.result?.imageData || null, b: b.result?.imageData || null });
+      tx.onerror = () => reject(tx.error);
+    });
+  }, { a: workspaceA.key, b: workspaceB.key });
+  assert.deepEqual(assetRecords, { a: 'data:image/png;base64,QUFBQQ==', b: 'data:image/png;base64,QkJCQg==' },
+    'IndexedDB must retain both project-scoped asset records independently.');
+
+  assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceB.id, 'The project manager and editor must agree on the active workspace.');
+  const savedAContent = await page.evaluate(async id => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('moonlight-studio-workspaces-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('workspaces', 'readonly'), request = tx.objectStore('workspaces').get(id);
+      request.onsuccess = () => resolve(request.result?.snapshot?.files?.find(file => file.path === 'shared/note.txt')?.content || null);
+      request.onerror = () => reject(request.error);
+    });
+  }, workspaceA.id);
+  assert.equal(savedAContent, 'Unsaved draft from project A', 'Project A must have its own durable workspace snapshot before switching away.');
+
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getWorkspaceId()), workspaceA.id, 'The editor must switch its asset namespace with the project tab.');
+  assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceA.id, 'The project manager must switch to the selected workspace.');
+  const restoredAFile = await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/note.txt'));
+  assert.equal(restoredAFile?.content, 'Unsaved draft from project A', 'Switching back to A must restore its saved text file: ' + JSON.stringify(restoredAFile));
+  assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
+    'Project A must retain its own binary asset even when another project uses the same path.');
+  await page.waitForTimeout(700);
+  const previewAState = await page.evaluate(() => ({ name: document.querySelector('#previewName')?.textContent, path: window.MoonlightStudio.getPreview()?.path, workspaceId: window.MoonlightStudio.getWorkspaceId(), srcdoc: document.querySelector('#preview')?.srcdoc.slice(0, 1800) }));
+  assert.ok(previewAState.srcdoc?.includes('project-a'), 'Project A preview must reload its own page data: ' + JSON.stringify(previewAState));
+  assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-a',
+    'Preview page storage must be isolated between projects.');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-b'));
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
+  assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QkJCQg==',
+    'Project B must retain its own binary asset at the same path.');
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-b'));
+  assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-b',
+    'Switching projects must restore the matching preview data.');
+  await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
+  acceptNextBeforeUnload = true;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForStudio();
+  await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2 &&
+    window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
+  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A',
+    null, { timeout: 10000 });
+  await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
 
   await page.locator('[data-open-tool="build"]').click();
   await page.locator('#buildModal').waitFor({ state: 'visible' });

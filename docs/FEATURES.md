@@ -13,6 +13,12 @@ Open **Project** in the top bar to:
 
 The project file includes source text and imported binary assets. It is the recommended way to move an editable project between browsers or devices. Project settings and `.mgsp` files live in **Project**; website packaging lives in **Build & export**.
 
+## Open and save
+
+Click **Open** to choose multiple files directly. Use the small dropdown beside it to import a complete folder; both workflows are available without an intermediate choice dialog. Browser file pickers do not allow files and directories to be selected together in one native dialog, so import them in separate selections when needed.
+
+The **Save** dropdown provides three distinct actions: save the active source file with its normal filename, export a standalone playable HTML file, or save the complete editable `.mgsp` project. File rows can be renamed with a double-click or right-click; renaming also updates direct quoted local path references in source files. **Ctrl+S** saves the active source file without automatically changing its filename or adding a version suffix.
+
 ## Starter templates
 
 - **Blank web game:** a minimal HTML/CSS/JavaScript workspace.
@@ -26,7 +32,7 @@ Templates are starting points, not locked engine formats. Their generated files 
 
 ## Asset browser
 
-Open **Assets** in the sidebar to browse imported assets in their project folders. Use the folder rows and breadcrumbs to navigate, or search across folders. **Files** imports individual assets; **Folder** imports a complete directory while preserving its internal folder structure. For example, an image imported into `sprites/player.png` can be referenced from a root `index.html` with `<img src="sprites/player.png" alt="Player">`. Image, audio, video, and font files can be previewed. Assets remain part of the project and are included in `.mgsp` and ZIP exports.
+Open **Assets** in the sidebar to browse imported assets in their project folders. Use the folder rows and breadcrumbs to navigate, or search across folders. **Files** imports individual assets; individual images are automatically placed in `sprites/`, while other asset types stay at the project root. **Folder** imports a complete directory while preserving its internal folder structure. For example, an image imported into `sprites/player.png` can be referenced from a root `index.html` with `<img src="sprites/player.png" alt="Player">`. Image, audio, video, and font files can be previewed. Assets remain part of the project and are included in `.mgsp` and ZIP exports.
 
 ### Sprite-sheet slicer
 
@@ -48,7 +54,7 @@ Open **Sprite** in the top bar to draw sprites on a transparent pixel canvas.
 - Start with a 16 × 16 canvas that automatically fits the available workspace; use **Fit** to return to the full-canvas view or the zoom buttons for manual control.
 - Undo and redo up to 30 editing steps.
 - Resize, flip, rotate, and clear the canvas.
-- Import a project image or a local image. Large images are scaled down to fit the 256-pixel canvas limit; the original stays unchanged.
+- Edit an existing project PNG in place, or import another project/local image. Saving an opened PNG updates that same asset; non-PNG sources are kept intact and saved as a new PNG. Large images are scaled down to fit the 256-pixel canvas limit.
 - Save a transparent PNG into the project's `sprites/` folder or download it directly.
 
 Keyboard shortcuts while the sprite editor is open: `B` pencil, `E` eraser, `G` fill, `I` eyedropper, `L` line, `R` rectangle, `Ctrl+S` save to project, `Ctrl+Z` undo, `Ctrl+Y` redo, and `[` / `]` brush size.
@@ -113,3 +119,12 @@ Snippets are inserted into the active text file at the current cursor selection.
 - `Ctrl+Shift+A`: open the asset browser.
 
 These are in addition to the original editor shortcuts.
+
+
+## Independent project workspaces
+
+- Creating a project or opening an `.mgsp` file adds a separate open workspace instead of replacing the current project.
+- The project tabs switch between independent workspaces. Each workspace keeps its own source files, unsaved editor drafts, active file, preview page, split ratio, editor selection and scroll position, preview device setting, console visibility, and project settings.
+- Workspace snapshots are stored in IndexedDB and restored when the studio is reopened. Unsaved text drafts are not restricted by the small localStorage recovery limit.
+- Binary assets and the preview page's emulated localStorage use a project-specific key, so two projects can both contain paths such as `sprites/player.png` or `index.html` without overwriting each other.
+- The portable `.mgsp` project format remains version 1 and does not include browser-only workspace identifiers.
