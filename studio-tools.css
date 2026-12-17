@@ -2051,7 +2051,7 @@ button, input, select, textarea:not(#code) {
 
 
 /* Close controls remain separate from project-tab activation. */
-.workspace-tab-shell{display:flex;align-items:center;flex:0 0 auto;max-width:200px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--panel,transparent)}
+.workspace-tab-shell{display:flex;align-items:center;flex:0 0 auto;max-width:230px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--panel,transparent)}
 .workspace-tab-shell .workspace-tab{border:0;border-radius:0;min-width:0;max-width:145px}
 .workspace-tab-settings,.workspace-tab-close{flex:0 0 28px;align-self:stretch;border:0;border-left:1px solid var(--border);background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
 .workspace-tab-settings:hover{background:var(--surface);color:var(--text)}
