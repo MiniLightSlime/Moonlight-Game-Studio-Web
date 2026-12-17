@@ -270,81 +270,146 @@
     saveProjectMeta();
     core.showToast('Project saved as ' + filename);
   }
+  const WORKSPACE_DB='moonlight-studio-workspaces-v1';
+  const WORKSPACE_STORE='workspaces';
+  const WORKSPACE_MANIFEST='moonlight-studio-open-workspaces-v1';
+  let workspaceId='legacy';
+  let workspaceDbPromise=null;
+  let workspacePersistTimer=0;
+  let workspaceManifest={ids:['legacy'],activeId:'legacy'};
+  let workspaceTabs=null;
+  function openWorkspaceDB(){
+    if(!window.indexedDB)return Promise.reject(new Error('IndexedDB is unavailable'));
+    if(!workspaceDbPromise)workspaceDbPromise=new Promise((resolve,reject)=>{
+      const request=indexedDB.open(WORKSPACE_DB,1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(WORKSPACE_STORE))db.createObjectStore(WORKSPACE_STORE,{keyPath:'id'});};
+      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db);};
+      request.onerror=()=>{workspaceDbPromise=null;reject(request.error||new Error('Could not open workspace storage'));};
+    });
+    return workspaceDbPromise;
+  }
+  async function writeWorkspace(record){
+    const db=await openWorkspaceDB();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(WORKSPACE_STORE,'readwrite');tx.objectStore(WORKSPACE_STORE).put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Workspace backup failed'));tx.onabort=()=>reject(tx.error||new Error('Workspace backup was cancelled'));});
+  }
+  async function readWorkspace(id){
+    const db=await openWorkspaceDB();
+    return new Promise((resolve,reject)=>{const tx=db.transaction(WORKSPACE_STORE,'readonly'),request=tx.objectStore(WORKSPACE_STORE).get(id);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not restore workspace'));});
+  }
+  function saveWorkspaceManifest(){
+    workspaceManifest.activeId=workspaceId;
+    try{localStorage.setItem(WORKSPACE_MANIFEST,JSON.stringify(workspaceManifest));}catch{}
+    renderWorkspaceTabs();
+  }
+  function renderWorkspaceTabs(){
+    if(!workspaceTabs)return;
+    workspaceTabs.replaceChildren();
+    for(const id of workspaceManifest.ids){
+      const recordName=workspaceManifest.names?.[id]|| (id==='legacy'?project.name:'Project');
+      const tab=document.createElement('button');
+      tab.type='button';tab.className='workspace-tab'+(id===workspaceId?' active':'');
+      tab.textContent=recordName;tab.title=recordName;tab.setAttribute('aria-pressed',String(id===workspaceId));
+      tab.addEventListener('click',()=>switchWorkspace(id).catch(error=>core.showToast(error.message||'Could not switch project.',true)));
+      workspaceTabs.append(tab);
+    }
+  }
+  async function persistActiveWorkspace(){
+    if(!workspaceId)return;
+    try{
+      const snapshot=core.captureWorkspace();
+      const record={id:workspaceId,project:{...project},snapshot,updatedAt:Date.now()};
+      await writeWorkspace(record);
+      workspaceManifest.names=workspaceManifest.names||{};
+      workspaceManifest.names[workspaceId]=project.name;
+      saveWorkspaceManifest();
+    }catch(error){core.showToast('Could not save workspace recovery data: '+(error?.message||'storage unavailable'),true);}
+  }
+  function queueWorkspacePersist(){
+    clearTimeout(workspacePersistTimer);
+    workspacePersistTimer=setTimeout(()=>persistActiveWorkspace(),350);
+  }
+  async function switchWorkspace(nextId){
+    if(!nextId||nextId===workspaceId)return;
+    await persistActiveWorkspace();
+    const record=await readWorkspace(nextId);
+    if(!record?.snapshot)throw new Error('This project has no recoverable workspace data.');
+    workspaceId=nextId;
+    Object.assign(project,record.project||{});
+    $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
+    await core.restoreWorkspace(record.snapshot,nextId);
+    selectedAssetId=null;selectedAssetIds.clear();assetFolder='';resetAssetRemovalCheck();
+    saveWorkspaceManifest();updateProjectUI();core.showToast('Switched to '+project.name);
+  }
+  async function createWorkspaceFromData(nextProject,entries,message){
+    await persistActiveWorkspace();
+    workspaceId='project-'+(crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+    Object.assign(project,{name:nextProject.name||'Untitled Game',width:nextProject.width||1280,height:nextProject.height||720,template:nextProject.template||'blank',startFile:nextProject.startFile||'index.html'});
+    core.setWorkspaceId(workspaceId);
+    await core.restoreWorkspace({files:[]},workspaceId);
+    for(const item of entries){
+      if(item.binary){
+        await core.saveAsset({path:item.path,name:item.name,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0});
+        core.addFile(item.name,'',{path:item.path,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0,quiet:true});
+      }else core.addFile(item.name,item.content,{path:item.path,quiet:true});
+    }
+    const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\\.html?$/i.test(file.name));
+    if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
+    selectedAssetId=null;selectedAssetIds.clear();resetAssetRemovalCheck();
+    if(!workspaceManifest.ids.includes(workspaceId))workspaceManifest.ids.push(workspaceId);
+    workspaceManifest.names=workspaceManifest.names||{};workspaceManifest.names[workspaceId]=project.name;
+    saveProjectMeta();markProjectSaved();await persistActiveWorkspace();saveWorkspaceManifest();updateProjectUI();
+    hide('projectModal');core.showToast(message||('Opened '+project.name));
+  }
+  async function initializeWorkspaceManager(){
+    workspaceTabs=document.createElement('nav');
+    workspaceTabs.id='workspaceTabs';workspaceTabs.className='workspace-tabs';workspaceTabs.setAttribute('aria-label','Open projects');
+    document.querySelector('.topbar')?.insertBefore(workspaceTabs,document.querySelector('.top-spacer'));
+    try{const saved=JSON.parse(localStorage.getItem(WORKSPACE_MANIFEST)||'null');if(saved&&Array.isArray(saved.ids)&&saved.ids.length)workspaceManifest={ids:[...new Set(saved.ids.filter(id=>typeof id==='string'))],activeId:typeof saved.activeId==='string'?saved.activeId:'legacy',names:saved.names||{}};}catch{}
+    const activeId=workspaceManifest.activeId;
+    const stored=activeId==='legacy'?await readWorkspace('legacy').catch(()=>null):await readWorkspace(activeId).catch(()=>null);
+    if(stored?.snapshot){
+      workspaceId=activeId;Object.assign(project,stored.project||{});
+      core.setWorkspaceId(workspaceId);await core.restoreWorkspace(stored.snapshot,workspaceId);
+    }else{
+      workspaceId='legacy';core.setWorkspaceId(workspaceId);
+      if(!workspaceManifest.ids.includes('legacy'))workspaceManifest.ids.unshift('legacy');
+      workspaceManifest.activeId='legacy';
+      await persistActiveWorkspace();
+    }
+    $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
+    saveWorkspaceManifest();updateProjectUI();
+  }
+  window.MoonlightProjectManager={queuePersist:queueWorkspacePersist,persistActiveWorkspace,switchWorkspace};
   async function importProjectObject(data) {
-    if (!data || data.format !== 'moonlight-game-studio-project' || data.formatVersion !== 1 || !Array.isArray(data.files)) {
-      throw new Error('This is not a supported Moonlight Game Studio project file.');
-    }
+    if (!data || data.format !== 'moonlight-game-studio-project' || data.formatVersion !== 1 || !Array.isArray(data.files)) throw new Error('This is not a supported Moonlight Game Studio project file.');
     if (data.files.length > MAX_PROJECT_FILES) throw new Error('The project contains more than 512 files and is too large to open safely.');
-    const clean = [], seenPaths = new Set();
-    let assetBytes = 0, textBytes = 0;
-    for (const item of data.files) {
-      if (!item || typeof item.path !== 'string' || typeof item.name !== 'string') {
-        throw new Error('The project contains a malformed file entry. Nothing was imported.');
-      }
-      const safePath = safeProjectPath(item.path);
-      if (!safePath) throw new Error('The project contains an unsafe or unsupported file path: ' + item.path);
-      const pathKey = safePath.toLocaleLowerCase('en-US');
-      if (seenPaths.has(pathKey)) throw new Error('The project contains duplicate or case-conflicting file paths: ' + safePath);
-      seenPaths.add(pathKey);
-      const name = safePath.split('/').pop();
-      if (item.binary === true) {
-        if (typeof item.imageData !== 'string' || !/^data:[^,]+,/i.test(item.imageData)) {
-          throw new Error('The binary asset ' + safePath + ' is missing valid data. Nothing was imported.');
-        }
-        if (item.imageData.length > MAX_PROJECT_ASSET_BYTES) throw new Error('The asset ' + safePath + ' is larger than the 16 MB import limit.');
-        const byteSize = Number(item.byteSize) || 0;
-        if (byteSize > 15 * 1024 * 1024) throw new Error('The asset ' + safePath + ' is larger than the 15 MB decoded asset limit.');
-        assetBytes += item.imageData.length;
-        clean.push({ name, path: safePath, binary: true, imageData: item.imageData, mimeType: item.mimeType || '', byteSize });
-      } else if (typeof item.content === 'string') {
-        const size = utf8ByteLength(item.content);
-        if (size > MAX_PROJECT_TEXT_BYTES) throw new Error(name + ' is larger than the 8 MB text-file import limit.');
-        textBytes += size;
-        clean.push({ name, path: safePath, binary: false, content: item.content });
-      } else {
-        throw new Error('The file ' + safePath + ' has no readable content. Nothing was imported.');
-      }
-      if (assetBytes + textBytes > MAX_PROJECT_TOTAL_BYTES) {
-        throw new Error('The project exceeds the 28 MB combined content limit. Nothing was imported.');
-      }
+    const clean=[],seenPaths=new Set();let assetBytes=0,textBytes=0;
+    for(const item of data.files){
+      if(!item||typeof item.path!=='string'||typeof item.name!=='string')throw new Error('The project contains a malformed file entry. Nothing was imported.');
+      const safePath=safeProjectPath(item.path);if(!safePath)throw new Error('The project contains an unsafe or unsupported file path: '+item.path);
+      const key=safePath.toLocaleLowerCase('en-US');if(seenPaths.has(key))throw new Error('The project contains duplicate or case-conflicting file paths: '+safePath);seenPaths.add(key);
+      const name=safePath.split('/').pop();
+      if(item.binary===true){
+        if(typeof item.imageData!=='string'||!/^data:[^,]+,/i.test(item.imageData))throw new Error('The binary asset '+safePath+' is missing valid data. Nothing was imported.');
+        if(item.imageData.length>MAX_PROJECT_ASSET_BYTES)throw new Error('The asset '+safePath+' is larger than the 16 MB import limit.');
+        const byteSize=Number(item.byteSize)||0;if(byteSize>15*1024*1024)throw new Error('The asset '+safePath+' is larger than the 15 MB decoded asset limit.');
+        assetBytes+=item.imageData.length;clean.push({name,path:safePath,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize});
+      }else if(typeof item.content==='string'){
+        const size=utf8ByteLength(item.content);if(size>MAX_PROJECT_TEXT_BYTES)throw new Error(name+' is larger than the 8 MB text-file import limit.');
+        textBytes+=size;clean.push({name,path:safePath,binary:false,content:item.content});
+      }else throw new Error('The file '+safePath+' has no readable content. Nothing was imported.');
+      if(assetBytes+textBytes>MAX_PROJECT_TOTAL_BYTES)throw new Error('The project exceeds the 28 MB combined content limit. Nothing was imported.');
     }
-    if (!clean.length) throw new Error('The project file does not contain any usable files.');
-    if (allFiles().length && !confirm('Replace the current project? Files and unsaved edits in this workspace will be removed.')) return;
-    const importedAssets = clean.filter(item => item.binary).map(item => ({
-      path: item.path, name: item.name, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize
-    }));
-    if (importedAssets.length) await core.saveAssets(importedAssets);
-    await core.clearFiles({ preserveAssetPaths: new Set(importedAssets.map(asset => asset.path)) });
-    selectedAssetId = null;
-    selectedAssetIds.clear();
-    resetAssetRemovalCheck();
-    for (const item of clean) {
-      if (item.binary) {
-        core.addFile(item.name, '', { path: item.path, binary: true, imageData: item.imageData, mimeType: item.mimeType, byteSize: item.byteSize, quiet: true });
-      } else {
-        core.addFile(item.name, item.content, { path: item.path, quiet: true });
-      }
-    }
-    const incoming = data.project || {};
-    project.name = typeof incoming.name === 'string' ? incoming.name.slice(0, 80) : 'Imported Game';
-    project.width = Math.max(320, Math.min(7680, Number(incoming.width) || 1280));
-    project.height = Math.max(240, Math.min(4320, Number(incoming.height) || 720));
-    project.template = typeof incoming.template === 'string' ? incoming.template : 'blank';
-    const requestedStart = safeProjectPath(incoming.startFile || '');
-    const startFile = clean.find(file => !file.binary && file.path === requestedStart && /\.html?$/i.test(file.name))
-      || clean.find(file => !file.binary && /\.html?$/i.test(file.name));
-    project.startFile = startFile?.path || 'index.html';
-    $('projectName').value = project.name;
-    $('projectWidth').value = project.width;
-    $('projectHeight').value = project.height;
-    $('projectTemplate').value = project.template;
-    saveProjectMeta();
-    core.syncExternalChanges();
-    const start = allFiles().find(file => file.path === project.startFile);
-    if (start) { core.setPreview(start.id); core.activate(start.id); }
-    markProjectSaved();
-    core.showToast('Opened ' + project.name);
-    hide('projectModal');
+    if(!clean.length)throw new Error('The project file does not contain any usable files.');
+    const incoming=data.project||{},requested=safeProjectPath(incoming.startFile||'');
+    const start=clean.find(file=>!file.binary&&file.path===requested&&/\\.html?$/i.test(file.name))||clean.find(file=>!file.binary&&/\\.html?$/i.test(file.name));
+    await createWorkspaceFromData({
+      name:typeof incoming.name==='string'?incoming.name.slice(0,80):'Imported Game',
+      width:Math.max(320,Math.min(7680,Number(incoming.width)||1280)),
+      height:Math.max(240,Math.min(4320,Number(incoming.height)||720)),
+      template:typeof incoming.template==='string'?incoming.template:'blank',
+      startFile:start?.path||'index.html'
+    },clean,'Opened '+(incoming.name||'project')+' in a new workspace');
   }
   async function openProjectFile(file) {
     try {
@@ -357,23 +422,12 @@
   }
   const makeTemplateFiles = window.MoonlightStudioTemplates.makeFiles;
   async function createProject() {
-    const name = $('projectName').value.trim() || 'Untitled Game';
-    const width = Math.max(320, Math.min(7680, Number($('projectWidth').value) || 1280));
-    const height = Math.max(240, Math.min(4320, Number($('projectHeight').value) || 720));
-    const template = $('projectTemplate').value;
-    if (allFiles().length && !confirm('Create a new project and replace the current workspace?')) return;
-    await core.clearFiles();
-    selectedAssetId = null;
-    selectedAssetIds.clear();
-    resetAssetRemovalCheck();
-    Object.assign(project, { name, width, height, template, startFile: 'index.html' });
-    makeTemplateFiles(template, name).forEach(file => core.addFile(file.name, file.content, { path: file.path, quiet: true }));
-    const start = allFiles().find(file => file.path === 'index.html');
-    if (start) { core.setPreview(start.id); core.activate(start.id); }
-    saveProjectMeta();
-    markProjectSaved();
-    hide('projectModal');
-    core.showToast('Created ' + name + ' · ' + template + ' template');
+    const name=$('projectName').value.trim()||'Untitled Game';
+    const width=Math.max(320,Math.min(7680,Number($('projectWidth').value)||1280));
+    const height=Math.max(240,Math.min(4320,Number($('projectHeight').value)||720));
+    const template=$('projectTemplate').value;
+    const entries=makeTemplateFiles(template,name).map(file=>({name:file.name,path:file.path,binary:false,content:file.content}));
+    await createWorkspaceFromData({name,width,height,template,startFile:'index.html'},entries,'Created '+name+' · '+template+' template');
   }
   function bytesFromDataURL(value) {
     const parts = String(value).split(',', 2);
@@ -1269,11 +1323,12 @@
     });
     applyViewport();
   }
-  core.ready.then(() => {
+  core.ready.then(async () => {
     loadProjectMeta();
     bind();
+    await initializeWorkspaceManager();
     updateProjectUI();
-    const start = allFiles().find(file => !file.binary && file.path === project.startFile);
-    if (start) core.setPreview(start.id);
-  }).catch(error => console.error('Moonlight Game Studio tools failed to initialize:', error));
+    const start=allFiles().find(file=>!file.binary&&file.path===project.startFile);
+    if(start)core.setPreview(start.id);
+  }).catch(error=>console.error('Moonlight Game Studio tools failed to initialize:',error));
 })();
