@@ -330,7 +330,7 @@
       const reopen=document.createElement('select');reopen.className='workspace-reopen';reopen.setAttribute('aria-label','Reopen a closed project');
       reopen.innerHTML='<option value="">Reopen project…</option>';
       for(const id of closedIds){const option=document.createElement('option');option.value=id;option.textContent=workspaceManifest.names?.[id]||'Closed project';reopen.append(option);}
-      reopen.addEventListener('change',()=>{const id=reopen.value;if(id)switchWorkspace(id).then(()=>{if(!workspaceManifest.ids.includes(id))workspaceManifest.ids.push(id);workspaceManifest.closedIds=(workspaceManifest.closedIds||[]).filter(value=>value!==id);saveWorkspaceManifest();}).catch(error=>core.showToast(error.message||'Could not reopen project.',true));});
+      reopen.addEventListener('change',()=>{const id=reopen.value;if(id)switchWorkspace(id).then(()=>{const previousIds=[...workspaceManifest.ids],previousClosed=[...(workspaceManifest.closedIds||[])];if(!workspaceManifest.ids.includes(id))workspaceManifest.ids.push(id);workspaceManifest.closedIds=previousClosed.filter(value=>value!==id);if(!saveWorkspaceManifest()){workspaceManifest.ids=previousIds;workspaceManifest.closedIds=previousClosed;throw new Error('The project opened, but its tab could not be saved. Keep this tab open and export a backup.');}}).catch(error=>core.showToast(error.message||'Could not reopen project.',true));});
       workspaceTabs.append(reopen);
     }
   }
@@ -401,9 +401,10 @@
       const index=workspaceManifest.ids.indexOf(id),next=workspaceManifest.ids[index+1]||workspaceManifest.ids[index-1];
       await switchWorkspace(next);
     }
+    const previousIds=[...workspaceManifest.ids],previousClosed=[...(workspaceManifest.closedIds||[])];
     workspaceManifest.ids=workspaceManifest.ids.filter(value=>value!==id);
-    workspaceManifest.closedIds=[...new Set([...(workspaceManifest.closedIds||[]),id])];
-    saveWorkspaceManifest();
+    workspaceManifest.closedIds=[...new Set([...previousClosed,id])];
+    if(!saveWorkspaceManifest()){workspaceManifest.ids=previousIds;workspaceManifest.closedIds=previousClosed;throw new Error('The project could not be closed because the open-project list could not be saved.');}
     core.showToast('Closed project. You can reopen it from the project tabs.');
     return true;
   }
