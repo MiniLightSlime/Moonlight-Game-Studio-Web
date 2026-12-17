@@ -1162,7 +1162,14 @@
     });
     $('sliceSpritesBtn').addEventListener('click', sliceSpriteSheet);
     $('assetInput').addEventListener('change', async event => {
-      await core.readInputs([...event.target.files]);
+      const selected = [...event.target.files];
+      const organized = selected.map(file => {
+        if (classifyAsset(file) !== 'image' || file.webkitRelativePath) return file;
+        const copy = new File([file], file.name, { type: file.type, lastModified: file.lastModified });
+        Object.defineProperty(copy, 'webkitRelativePath', { value: 'sprites/' + file.name });
+        return copy;
+      });
+      await core.readInputs(organized);
       event.target.value = '';
       selectedAssetId = null;
       selectedAssetIds.clear();
