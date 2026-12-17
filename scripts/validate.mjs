@@ -41,13 +41,12 @@ assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit con
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
 assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="group"[^>]*aria-label="Main studio actions"/, 'The main project actions should remain a labeled group.');
-for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
+for (const id of ['openBtn', 'saveBtn']) {
   assert.match(topbarMarkup, new RegExp('id="' + id + '"[^>]*aria-label='), id + ' needs an explicit accessible name.');
 }
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</header>')[0] || '';
-assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
 for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain direct project, file, folder, and save actions.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 3, 'The top bar should contain direct file, folder, and save actions.');
 assert.match(topbarActions, /class="btn primary topbar-action menu-caret" id="saveBtn"/, 'Save should keep its primary color treatment inside the dropdown.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
@@ -175,6 +174,7 @@ assert.match(core, /files\.sort\(\(a,b\)=>a\.path\.localeCompare/, 'Project file
 assert.match(core, /file-folder-row/, 'Project files should render their directory hierarchy.');
 assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose their folder path.');
 assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
+assert.doesNotMatch(topbarMarkup, /id="projectBtn"/, 'The redundant Project button should be removed.');
 assert.match(spriteEditor, /#F3F4F6/);
 
 assert.doesNotMatch(tools, /saveAsset\([^;]+\)\.catch\(\(\) => \{\}\)/, 'Project import must not silently ignore asset storage failures.');
