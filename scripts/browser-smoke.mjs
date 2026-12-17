@@ -610,6 +610,10 @@ try {
   });
   assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
   assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
+  const savedPreviewA = await page.evaluate(id => localStorage.getItem('offline-html-studio-page-data-v1:' + id + ':index.html'), workspaceA.id);
+  assert.ok(savedPreviewA && JSON.parse(savedPreviewA)['workspace-marker'] === 'project-a',
+    'The outgoing preview must flush its page storage before another project is opened: ' + String(savedPreviewA));
+
   assert.notEqual(workspaceA.key, workspaceB.key, 'Same-path assets must have different storage keys in different projects.');
   const assetRecords = await page.evaluate(async keys => {
     const db = await new Promise((resolve, reject) => {
