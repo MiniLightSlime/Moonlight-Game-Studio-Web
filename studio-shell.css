@@ -2217,7 +2217,7 @@
 
 
 /* Project file multi-selection: one indentation source and comfortable touch targets. */
-.file-entry{padding-left:0}
+.file-entry{padding-left:calc(var(--file-depth,0)*14px)}
 .file-entry .file-select{flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;margin:0 3px 0 0}
 .file-selection-actions{display:flex;flex-wrap:wrap;gap:5px;padding:3px 2px 7px}
 .file-selection-actions[hidden]{display:none}
