@@ -35,18 +35,34 @@
   }
   function uniqueName(requested){const existing=new Set(files.map(f=>f.name.toLowerCase()));if(!existing.has(requested.toLowerCase()))return requested;const i=requested.lastIndexOf('.');const base=i>=0?requested.slice(0,i):requested;const suffix=i>=0?requested.slice(i):'';let n=2;while(existing.has((base+'-'+n+suffix).toLowerCase()))n++;return base+'-'+n+suffix;}
   function renderFiles(){
-    els.fileList.replaceChildren();els.tabs.replaceChildren();els.activeFileName.textContent=active()?.name||'';$('fileTotal').textContent=files.length+' file'+(files.length===1?'':'s');
+    files.sort((a,b)=>a.path.localeCompare(b.path,'en',{numeric:true,sensitivity:'base'}));
+    els.fileList.replaceChildren();els.tabs.replaceChildren();els.activeFileName.textContent=active()?.name||'';
+    $('fileTotal').textContent=files.length+' file'+(files.length===1?'':'s');
+    const renderedFolders=new Set();
     for(const f of files){
+      const parts=f.path.split('/');parts.pop();let folderPath='';
+      for(let depth=0;depth<parts.length;depth++){
+        folderPath=folderPath?folderPath+'/'+parts[depth]:parts[depth];
+        if(renderedFolders.has(folderPath))continue;
+        renderedFolders.add(folderPath);
+        const folder=document.createElement('div');folder.className='file-folder-row';folder.style.setProperty('--folder-depth',depth);
+        const icon=document.createElement('span');icon.className='file-folder-icon';icon.textContent='▸';
+        const label=document.createElement('span');label.className='file-folder-name';label.textContent=parts[depth];
+        folder.append(icon,label);folder.title=folderPath;els.fileList.append(folder);
+      }
       const isActive=f.id===activeId,dirty=!f.binary&&f.content!==f.savedContent;
-      const item=document.createElement('button');item.className='file'+(isActive?' active':'');item.title=f.path+(dirty?' • unsaved changes':'');item.setAttribute('aria-label','Edit '+f.name);
-      const icon=document.createElement('span');icon.className='file-icon '+(/\.md$/i.test(f.name)?'md':/\.css$/i.test(f.name)?'css':/\.m?js$/i.test(f.name)?'js':/\.html?$/i.test(f.name)?'':'other');icon.textContent=/\.html?$/i.test(f.name)?'HTML':/\.md$/i.test(f.name)?'MD':/\.css$/i.test(f.name)?'CSS':/\.m?js$/i.test(f.name)?'JS':f.binary?'ASSET':'FILE';
-      const label=document.createElement('span');label.className='file-name';label.textContent=f.name;item.append(icon,label);if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';item.append(dot);}
-      item.addEventListener('click',()=>activate(f.id));
-      item.addEventListener('dblclick',event=>{event.preventDefault();renameFile(f.id);});
+      const item=document.createElement('button');item.className='file'+(isActive?' active':'');item.style.setProperty('--file-depth',parts.length);
+      item.title=f.path+(dirty?' • unsaved changes':'');item.setAttribute('aria-label','Edit '+f.path);
+      const icon=document.createElement('span');icon.className='file-icon '+(/\.md$/i.test(f.name)?'md':/\.css$/i.test(f.name)?'css':/\.m?js$/i.test(f.name)?'js':/\.html?$/i.test(f.name)?'':f.binary?'asset':'other');
+      icon.textContent=/\.html?$/i.test(f.name)?'HTML':/\.md$/i.test(f.name)?'MD':/\.css$/i.test(f.name)?'CSS':/\.m?js$/i.test(f.name)?'JS':f.binary?'ASSET':'FILE';
+      const label=document.createElement('span');label.className='file-name';label.textContent=f.name;item.append(icon,label);
+      if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';item.append(dot);}
+      item.addEventListener('click',()=>activate(f.id));item.addEventListener('dblclick',event=>{event.preventDefault();renameFile(f.id);});
       item.addEventListener('contextmenu',event=>{event.preventDefault();renameFile(f.id);});els.fileList.append(item);
       const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');
       const select=document.createElement('button');select.type='button';select.className='tab-main';select.setAttribute('aria-label','Select '+f.name);select.addEventListener('click',()=>activate(f.id));
-      const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.name;select.append(tabLabel);if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
+      const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.name;select.append(tabLabel);
+      if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
       const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.setAttribute('aria-label','Remove '+f.name+' from project');close.title='Remove from project';close.addEventListener('click',()=>closeFile(f.id));tab.append(close);els.tabs.append(tab);
     }
     els.codeWrap.style.display=active()&&!active().binary?'flex':'none';els.codeWrap.classList.toggle('wrapped',wordWrap);els.emptyEditor.style.display=active()&&!active().binary?'none':'flex';
