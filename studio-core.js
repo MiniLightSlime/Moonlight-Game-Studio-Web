@@ -15,7 +15,7 @@
   const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
   const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
-  let files=[];let activeId=null;let previewId=null;let pendingCloseFileId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let draftWarningShown=false;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();let previewFlushResolve=null;let previewRenderRequest=0;
+  let files=[];let activeId=null;let previewId=null;const selectedFileIds=new Set();let pendingCloseFileId=null;let liveTimer=0;let draftTimer=0;let toastTimer=0;let scrollFrame=0;let lastLineCount=0;let lastLongestLineColumns=0;let draftWarningShown=false;let sessionKey=Math.random().toString(36).slice(2)+Date.now().toString(36);let logs=0;let logsSuppressed=false;let isLoading=false;let isRestoringDraft=false;let wordWrap=false;let currentView='editor';let restoreWarning=false;let activePreviewToken=null,activePreviewStorageKey=null,activePreviewLabel='the preview';const blockedPreviewTokens=new Set();const previewTokenStores=new Map();let previewFlushResolve=null;let previewRenderRequest=0;
   const measuringContext=document.createElement('canvas').getContext('2d');
   const active=()=>files.find(f=>f.id===activeId)||null;
   const pickPreview=()=>files.find(f=>f.id===previewId)||files.find(f=>/\.html?$/i.test(f.name))||null;
@@ -51,23 +51,34 @@
         folder.append(icon,label);folder.title=folderPath;els.fileList.append(folder);
       }
       const isActive=f.id===activeId,dirty=!f.binary&&f.content!==f.savedContent;
-      const item=document.createElement('button');item.className='file'+(isActive?' active':'');item.style.setProperty('--file-depth',parts.length);
+      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');
+      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='file-select';checkbox.checked=selectedFileIds.has(f.id);checkbox.setAttribute('aria-label','Select '+f.path);
+      checkbox.addEventListener('click',event=>event.stopPropagation());
+      checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedFileIds.add(f.id);else selectedFileIds.delete(f.id);row.classList.toggle('selected-for-action',checkbox.checked);updateFileSelectionCount();});
+      const item=document.createElement('button');item.type='button';item.className='file'+(isActive?' active':'');item.style.setProperty('--file-depth',parts.length);
       item.title=f.path+(dirty?' • unsaved changes':'');item.setAttribute('aria-label','Edit '+f.path);
       const icon=document.createElement('span');icon.className='file-icon '+(/\.md$/i.test(f.name)?'md':/\.css$/i.test(f.name)?'css':/\.m?js$/i.test(f.name)?'js':/\.html?$/i.test(f.name)?'':f.binary?'asset':'other');
       icon.textContent=/\.html?$/i.test(f.name)?'HTML':/\.md$/i.test(f.name)?'MD':/\.css$/i.test(f.name)?'CSS':/\.m?js$/i.test(f.name)?'JS':f.binary?'ASSET':'FILE';
       const label=document.createElement('span');label.className='file-name';label.textContent=f.name;item.append(icon,label);
       if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';item.append(dot);}
       item.addEventListener('click',()=>activate(f.id));item.addEventListener('dblclick',event=>{event.preventDefault();renameFile(f.id);});
-      item.addEventListener('contextmenu',event=>{event.preventDefault();renameFile(f.id);});els.fileList.append(item);
+      item.addEventListener('contextmenu',event=>{event.preventDefault();renameFile(f.id);});row.append(checkbox,item);els.fileList.append(row);
       const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');
       const select=document.createElement('button');select.type='button';select.className='tab-main';select.setAttribute('aria-label','Select '+f.name);select.addEventListener('click',()=>activate(f.id));
       const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.path;select.append(tabLabel);
       if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
       const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.setAttribute('aria-label','Remove '+f.name+' from project');close.title='Remove from project';close.addEventListener('click',()=>closeFile(f.id));tab.append(close);els.tabs.append(tab);
     }
+    updateFileSelectionCount();
     els.codeWrap.style.display=active()&&!active().binary?'flex':'none';els.codeWrap.classList.toggle('wrapped',wordWrap);els.emptyEditor.style.display=active()&&!active().binary?'none':'flex';
     if(active()?.binary)els.emptyEditor.innerHTML='<strong>Binary asset</strong><span>Included for preview references. Binary assets are not edited as text.</span>';
     else els.emptyEditor.innerHTML='<strong>No file selected</strong><span>Open or create a file to start editing.</span>';
+  }
+  function updateFileSelectionCount(){
+    for(const id of selectedFileIds)if(!files.some(file=>file.id===id))selectedFileIds.delete(id);
+    const count=selectedFileIds.size, label=$('fileSelectionCount');
+    if(label)label.textContent=count?count+' selected':'Select files';
+    if(label)label.setAttribute('aria-label',count+' files selected');
   }
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
   function renderFileDirty(){for(let i=0;i<els.fileList.children.length;i++){const node=els.fileList.children[i],f=files[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const exists=node.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';node.append(d);}else if(!dirty&&exists)exists.remove();}for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
@@ -1011,7 +1022,7 @@
     captureWorkspace(){if(active()&&!active().binary)active().content=els.code.value;return {files:files.map(file=>({id:file.id,name:file.name,path:file.path,binary:!!file.binary,content:file.binary?undefined:file.content,savedContent:file.savedContent,mimeType:file.mimeType||null,byteSize:file.byteSize||0})),activePath:active()?.path||null,previewPath:pickPreview()?.path||null,cursorStart:els.code.selectionStart,cursorEnd:els.code.selectionEnd,editorScrollTop:els.codeViewport.scrollTop,editorScrollLeft:els.codeViewport.scrollLeft,viewportPreset:$('viewportPreset')?.value||'responsive',ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap,autoPreview:els.autoPreview.checked,consoleVisible:els.console.classList.contains('visible'),currentView};},
     async restoreWorkspace(snapshot,id){
       workspaceId=String(id||'legacy');
-      clearTimeout(draftTimer);clearTimeout(liveTimer);files=[];activeId=null;previewId=null;els.code.value='';
+      clearTimeout(draftTimer);clearTimeout(liveTimer);files=[];selectedFileIds.clear();activeId=null;previewId=null;els.code.value='';
       const entries=Array.isArray(snapshot?.files)?snapshot.files:[];
       for(const item of entries){if(!item||typeof item.name!=='string'||typeof item.path!=='string')continue;
         if(item.binary){const stored=await readAsset(item.path);const imageData=stored?.imageData||item.imageData||null;if(!imageData)continue;addFile(item.name,'',{path:item.path,binary:true,imageData,mimeType:stored?.mimeType||item.mimeType,byteSize:stored?.byteSize||item.byteSize,quiet:true});}
@@ -1071,7 +1082,7 @@
       if(!removed.length)return [];
       const removedIds=new Set(removed.map(file=>file.id));
       if(removedIds.has(pendingCloseFileId)){pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;}
-      files=files.filter(file=>!removedIds.has(file.id));
+      files=files.filter(file=>!removedIds.has(file.id));for(const id of removedIds)selectedFileIds.delete(id);
       if(removedIds.has(previewId))previewId=null;
       if(removedIds.has(activeId)){
         const next=files.find(file=>!file.binary);
