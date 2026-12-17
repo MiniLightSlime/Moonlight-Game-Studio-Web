@@ -11,7 +11,7 @@
   const MAX_WORKSPACE_IMPORT_BYTES=48*1024*1024;
   const MAX_DRAFT_BACKUP_BYTES=2*1024*1024;
   let assetDBPromise=null;let workspaceId='legacy';
-  const assetStorageKey=path=>workspaceId+'::'+path;
+  const assetStorageKey=(path,owner=workspaceId)=>owner+'::'+path;
   const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
   const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
@@ -187,25 +187,27 @@
     return assetDBPromise;
   }
   async function saveAsset(asset){
+    const owner=workspaceId,storageKey=assetStorageKey(asset.path,owner);
     try{
       const db=await openAssetDB();
-      await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).put({...asset,path:assetStorageKey(asset.path),originalPath:asset.path});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save asset'));tx.onabort=()=>reject(tx.error||new Error('Asset save was cancelled'));});
+      await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).put({...asset,path:storageKey,originalPath:asset.path});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save asset'));tx.onabort=()=>reject(tx.error||new Error('Asset save was cancelled'));});
       return;
     }catch(error){
       if(typeof asset.imageData==='string'&&asset.imageData.length<=ASSET_FALLBACK_LIMIT){
-        try{localStorage.setItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(asset.path)),JSON.stringify(asset));return;}catch{}
+        try{localStorage.setItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(storageKey),JSON.stringify(asset));return;}catch{}
       }
       throw error;
     }
   }
   async function saveAssets(assets){
     if(!Array.isArray(assets)||!assets.length)return;
+    const owner=workspaceId;
     try{
       const db=await openAssetDB();
       await new Promise((resolve,reject)=>{
         const tx=db.transaction(ASSET_STORE,'readwrite');
         const store=tx.objectStore(ASSET_STORE);
-        for(const asset of assets)store.put({...asset,path:assetStorageKey(asset.path),originalPath:asset.path});
+        for(const asset of assets)store.put({...asset,path:assetStorageKey(asset.path,owner),originalPath:asset.path});
         tx.oncomplete=resolve;
         tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
         tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
@@ -216,24 +218,26 @@
       try{
         for(const asset of assets){
           if(typeof asset.imageData!=='string'||asset.imageData.length>ASSET_FALLBACK_LIMIT)throw error;
-          staged.push([ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(asset.path)),JSON.stringify(asset)]);
+          staged.push([ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(asset.path,owner)),JSON.stringify(asset)]);
         }
         for(const [key,value] of staged)localStorage.setItem(key,value);
       }catch(fallbackError){throw new Error('Could not save imported assets in browser storage: '+(fallbackError?.message||'storage unavailable'));}
     }
   }
   async function readAsset(path){
+    const owner=workspaceId,storageKey=assetStorageKey(path,owner);
     try{
       const db=await openAssetDB();
-      const stored=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(assetStorageKey(path));request.onsuccess=()=>resolve(request.result?{...request.result,path}:null);request.onerror=()=>reject(request.error||new Error('Could not read asset'));});
+      const stored=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(storageKey);request.onsuccess=()=>resolve(request.result?{...request.result,path}:null);request.onerror=()=>reject(request.error||new Error('Could not read asset'));});
       if(stored)return stored;
-      if(workspaceId==='legacy'){const legacy=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(path);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});if(legacy)return legacy;}
+      if(owner==='legacy'){const legacy=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(path);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});if(legacy)return legacy;}
     }catch{}
-    try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)))|| (workspaceId==='legacy'?localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path)):null) || 'null');}catch{return null;}
+    try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(storageKey))|| (owner==='legacy'?localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path)):null) || 'null');}catch{return null;}
   }
   async function deleteAsset(path){
-    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite'),store=tx.objectStore(ASSET_STORE);store.delete(assetStorageKey(path));if(workspaceId==='legacy')store.delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
-    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)));if(workspaceId==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
+    const owner=workspaceId,storageKey=assetStorageKey(path,owner);
+    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite'),store=tx.objectStore(ASSET_STORE);store.delete(storageKey);if(owner==='legacy')store.delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
+    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)));if(owner==='legacy')localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
   }
   function scheduleDraft(){
     if(isRestoringDraft)return;
