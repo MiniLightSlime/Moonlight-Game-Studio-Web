@@ -673,7 +673,7 @@ try {
     'Switching projects must restore the matching preview data.');
   await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
   acceptNextBeforeUnload = true;
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForStudio();
   await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2 &&
     window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
