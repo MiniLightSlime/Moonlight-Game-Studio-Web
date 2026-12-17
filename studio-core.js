@@ -995,7 +995,7 @@
         else if(typeof item.content==='string'){const file=addFile(item.name,item.content,{path:item.path,quiet:true});file.id=typeof item.id==='string'?item.id:file.id;file.savedContent=item.savedContent===null?null:(typeof item.savedContent==='string'?item.savedContent:item.content);}
       }
       const activeFile=files.find(file=>file.path===snapshot?.activePath)||files.find(file=>!file.binary);
-      previewId=files.find(file=>file.path===snapshot?.previewPath)?.id||files.find(file=>/\\.html?$/i.test(file.name))?.id||null;
+      previewId=files.find(file=>file.path===snapshot?.previewPath)?.id||files.find(file=>/\.html?$/i.test(file.name))?.id||null;
       const ratio=Math.max(25,Math.min(75,parseFloat(snapshot?.ratio)||52));document.documentElement.style.setProperty('--ratio',ratio+'%');$('resize').setAttribute('aria-valuenow',String(Math.round(ratio)));wordWrap=!!snapshot?.wordWrap;els.code.classList.toggle('wrap',wordWrap);els.autoPreview.checked=snapshot?.autoPreview!==false;els.console.classList.toggle('visible',!!snapshot?.consoleVisible);currentView=snapshot?.currentView||'editor';if($('viewportPreset'))$('viewportPreset').value=snapshot?.viewportPreset||'responsive';syncMobileLayout();
       if(activeFile){activate(activeFile.id);els.code.setSelectionRange(Math.min(snapshot?.cursorStart||0,els.code.value.length),Math.min(snapshot?.cursorEnd||snapshot?.cursorStart||0,els.code.value.length));els.codeViewport.scrollTop=snapshot?.editorScrollTop||0;els.codeViewport.scrollLeft=snapshot?.editorScrollLeft||0;}else{renderFiles();renderStats();}schedulePreview();scheduleDraft();return true;
     },
