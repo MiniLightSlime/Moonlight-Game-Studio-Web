@@ -300,8 +300,8 @@
   }
   function saveWorkspaceManifest(){
     workspaceManifest.activeId=workspaceId;
-    try{localStorage.setItem(WORKSPACE_MANIFEST,JSON.stringify(workspaceManifest));}catch{}
-    renderWorkspaceTabs();
+    try{localStorage.setItem(WORKSPACE_MANIFEST,JSON.stringify(workspaceManifest));renderWorkspaceTabs();return true;}
+    catch(error){core.showToast('Project tabs could not be saved in browser storage. Keep this tab open and export an .mgsp backup.',true);renderWorkspaceTabs();return false;}
   }
   function renderWorkspaceTabs(){
     if(!workspaceTabs)return;
@@ -344,7 +344,7 @@
       await writeWorkspace(record);
       workspaceManifest.names=workspaceManifest.names||{};
       workspaceManifest.names[workspaceId]=project.name;
-      saveWorkspaceManifest();
+      if(!saveWorkspaceManifest())throw new Error('The open-project list could not be saved.');
     }catch(error){core.showToast('Could not save workspace recovery data: '+(error?.message||'storage unavailable'),true);return false;}
     return true;
   }
