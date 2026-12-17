@@ -124,6 +124,7 @@ assert.match(studioCss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
 assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
+assert.match(core, /function flushPreviewStorage\(\)/, 'Preview page data must flush before a workspace is switched or replaced.');
 assert.match(core, /STORE_PREFIX\+workspaceId\+':'\+f\.path/, 'Preview page localStorage must be isolated per project and file.');
 assert.match(core, /cursorStart:els\.code\.selectionStart/, 'Workspace recovery must retain the active editor selection.');
 assert.match(core, /viewportPreset:\$\('viewportPreset'\)/, 'Workspace recovery must retain preview device selection.');
