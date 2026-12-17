@@ -76,9 +76,10 @@ try {
   const openChooser = await openChooserPromise;
   await openChooser.setFiles({ name: 'opened-through-open.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><title>Opened</title>') });
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html'));
-  await page.locator('#openMenu > summary').click();
-  assert.equal(await page.locator('#openFolderChoice').isVisible(), true, 'Folder selection should remain available in the Open dropdown.');
-  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#openFolderBtn').isVisible(), true, 'Folder import should be a direct action beside Open.');
+  assert.equal(await page.locator('#openMenu').count(), 0, 'The Open dropdown should be removed.');
+  assert.equal(await page.locator('#folderInput').evaluate(input => input.hasAttribute('webkitdirectory')), true,
+    'The direct folder action should retain native folder selection.');
   await page.locator('#saveBtn').click();
   assert.equal(await page.locator('#saveMenu').getAttribute('open'), '');
   assert.equal(await page.locator('#saveFileChoice').isVisible(), true);
