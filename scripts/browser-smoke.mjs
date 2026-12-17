@@ -585,8 +585,9 @@ try {
     const asset = 'data:image/png;base64,QUFBQQ==';
     await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
     core.addFile('sprite.png', '', { path: 'shared/sprite.png', binary: true, imageData: asset, mimeType: 'image/png', byteSize: 4, quiet: true });
+    const storedAsset = await core.readAsset('shared/sprite.png');
     await window.MoonlightProjectManager.persistActiveWorkspace();
-    return id;
+    return { id, asset: storedAsset?.imageData, key: core.getAssetStorageKey('shared/sprite.png') };
   });
   await projectButton.click();
   await page.locator('#projectName').fill('Isolation Project B');
@@ -594,24 +595,27 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2);
   await page.frameLocator('#preview').locator('body').waitFor();
   await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.setItem('workspace-marker', 'project-b'));
+  assert.equal(workspaceA.asset, 'data:image/png;base64,QUFBQQ==', 'Project A must be able to read its asset immediately after saving it.');
   const workspaceB = await page.evaluate(async () => {
     const core = window.MoonlightStudio;
     core.addFile('note.txt', 'Unsaved draft from project B', { path: 'shared/note.txt', isNew: true, quiet: true });
     const asset = 'data:image/png;base64,QkJCQg==';
     await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
     core.addFile('sprite.png', '', { path: 'shared/sprite.png', binary: true, imageData: asset, mimeType: 'image/png', byteSize: 4, quiet: true });
+    const storedAsset = await core.readAsset('shared/sprite.png');
     await window.MoonlightProjectManager.persistActiveWorkspace();
-    return core.getWorkspaceId();
+    return { id: core.getWorkspaceId(), asset: storedAsset?.imageData, key: core.getAssetStorageKey('shared/sprite.png') };
   });
-  assert.notEqual(workspaceA, workspaceB, 'Each project must receive a distinct workspace identity.');
-  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA);
+  assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
+  assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A');
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
     'Project A must retain its own binary asset even when another project uses the same path.');
   await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
   assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-a',
     'Preview page storage must be isolated between projects.');
-  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB);
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
   await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-b'));
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QkJCQg==',
