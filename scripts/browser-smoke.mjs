@@ -405,6 +405,7 @@ try {
   assert.equal(await page.locator('#assetSelectionCount').textContent(), '2 selected');
   assert.equal(await page.locator('#assetSelectAll').evaluate(element => element.indeterminate), true,
     'Select visible should expose a partial-selection state.');
+  const expectedRemainingAsset = await page.locator('#assetList .asset-row').evaluateAll(rows => rows.find(row => !row.querySelector('.asset-select input')?.checked)?.textContent?.trim() || '');
   await page.locator('#assetRemoveSelectedBtn').click();
   await page.locator('#assetDeleteConfirm').waitFor({ state: 'visible' });
   assert.match(await page.locator('#assetDeleteSummary').textContent(), /Remove 2 selected assets/);
@@ -416,8 +417,8 @@ try {
   await page.locator('#assetConfirmRemoveBtn').click();
   await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '1 asset in this project');
   assert.equal(await page.locator('#assetList .asset-row').count(), 1);
-  assert.match(await page.locator('#assetList').textContent(), /logo\.svg/,
-    'Unselected assets should remain in the project.');
+  assert.equal((await page.locator('#assetList .asset-row').first().textContent()).trim(), expectedRemainingAsset,
+    'The exact unselected asset should remain in the project.');
   assert.equal(browserDialogs.length, dialogsBeforeAssetRemoval,
     'Bulk asset removal should use the in-app check instead of a browser dialog.');
   await page.locator('#assetSelectAll').check();
