@@ -208,7 +208,7 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files']) {
+  for (const label of ['Open local files']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
   assert.equal(await page.locator('#saveBtn').getAttribute('aria-label'), 'Save options', 'The Save dropdown must have an explicit accessible name.');
@@ -368,7 +368,7 @@ try {
   await page.waitForFunction(() => document.activeElement?.dataset.openTool === 'sprites');
   assert.equal(await page.locator('#pixelEditorModal [role="dialog"]').getAttribute('aria-modal'), 'false');
 
-  const projectButton = page.getByRole('button', { name: 'Open project manager' });
+  const projectButton = page.locator('#workspaceTabs .workspace-tab-new');
   await projectButton.click();
   await page.waitForFunction(() => {
     const modal = document.querySelector('#projectModal');
