@@ -237,6 +237,7 @@
   }
   function scheduleDraft(){
     if(isRestoringDraft)return;
+    window.MoonlightProjectManager?.queuePersist?.();
     clearTimeout(draftTimer);
     const delay=(active()?.content?.length||0)>250000?1800:700;
     draftTimer=setTimeout(persistDraft,delay);
@@ -984,7 +985,7 @@
     getFiles:()=>files,
     getWorkspaceId:()=>workspaceId,
     setWorkspaceId(id){workspaceId=String(id||'legacy');return workspaceId;},
-    captureWorkspace(){syncActive();return {files:files.map(file=>({id:file.id,name:file.name,path:file.path,binary:!!file.binary,content:file.binary?undefined:file.content,savedContent:file.savedContent,imageData:file.binary?file.imageData:undefined,mimeType:file.mimeType||null,byteSize:file.byteSize||0})),activePath:active()?.path||null,previewPath:pickPreview()?.path||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap,autoPreview:els.autoPreview.checked,consoleVisible:els.console.classList.contains('visible'),currentView};},
+    captureWorkspace(){if(active()&&!active().binary)active().content=els.code.value;return {files:files.map(file=>({id:file.id,name:file.name,path:file.path,binary:!!file.binary,content:file.binary?undefined:file.content,savedContent:file.savedContent,imageData:file.binary?file.imageData:undefined,mimeType:file.mimeType||null,byteSize:file.byteSize||0})),activePath:active()?.path||null,previewPath:pickPreview()?.path||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap,autoPreview:els.autoPreview.checked,consoleVisible:els.console.classList.contains('visible'),currentView};},
     async restoreWorkspace(snapshot,id){
       workspaceId=String(id||'legacy');
       clearTimeout(draftTimer);clearTimeout(liveTimer);files=[];activeId=null;previewId=null;els.code.value='';
