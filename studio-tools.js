@@ -331,7 +331,7 @@
   function queueWorkspacePersist(){
     if(workspaceRestoring)return;
     clearTimeout(workspacePersistTimer);
-    workspacePersistTimer=setTimeout(()=>persistActiveWorkspace(),350);
+    workspacePersistTimer=setTimeout(()=>persistActiveWorkspace(),200);
   }
   async function switchWorkspace(nextId){
     if(!nextId||nextId===workspaceId)return;
