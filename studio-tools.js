@@ -315,13 +315,15 @@
       tab.addEventListener('click',()=>switchWorkspace(id).catch(error=>core.showToast(error.message||'Could not switch project.',true)));
       const close=document.createElement('button');close.type='button';close.className='workspace-tab-close';close.textContent='×';close.title='Close '+recordName;close.setAttribute('aria-label','Close project '+recordName);
       close.addEventListener('click',event=>{event.stopPropagation();closeWorkspace(id).catch(error=>core.showToast(error.message||'Could not close project.',true));});
-      shell.append(tab,close);workspaceTabs.append(shell);
+      const settings=document.createElement('button');settings.type='button';settings.className='workspace-tab-settings';settings.textContent='⚙';settings.title='Project settings';settings.setAttribute('aria-label','Project settings '+recordName);
+      settings.addEventListener('click',event=>{event.stopPropagation();switchWorkspace(id).then(()=>{updateProjectUI();$('projectTitle').textContent='Project settings';show('projectModal');$('projectName').focus();}).catch(error=>core.showToast(error.message||'Could not open project settings.',true));});
+      shell.append(tab,settings,close);workspaceTabs.append(shell);
     }
     const createButton=document.createElement('button');
     createButton.type='button';createButton.className='workspace-tab workspace-tab-new';
     createButton.textContent='+ New project';createButton.title='Create another independent project';
     createButton.addEventListener('click',()=>{
-      $('projectName').value='Untitled Game';$('projectTemplate').value='blank';
+      $('projectTitle').textContent='New project';$('projectName').value='Untitled Game';$('projectTemplate').value='blank';
       show('projectModal');$('projectName').focus();
     });
     workspaceTabs.append(createButton);
