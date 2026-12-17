@@ -277,6 +277,7 @@
   let workspaceId='legacy';
   let workspaceDbPromise=null;
   let workspacePersistTimer=0;
+  let workspaceRestoring=false;
   let workspaceManifest={ids:['legacy'],activeId:'legacy'};
   let workspaceTabs=null;
   function openWorkspaceDB(){
@@ -326,6 +327,7 @@
     }catch(error){core.showToast('Could not save workspace recovery data: '+(error?.message||'storage unavailable'),true);}
   }
   function queueWorkspacePersist(){
+    if(workspaceRestoring)return;
     clearTimeout(workspacePersistTimer);
     workspacePersistTimer=setTimeout(()=>persistActiveWorkspace(),350);
   }
@@ -337,7 +339,8 @@
     workspaceId=nextId;
     Object.assign(project,record.project||{});
     $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
-    await core.restoreWorkspace(record.snapshot,nextId);
+    workspaceRestoring=true;
+    try{await core.restoreWorkspace(record.snapshot,nextId);}finally{workspaceRestoring=false;}
     selectedAssetId=null;selectedAssetIds.clear();assetFolder='';resetAssetRemovalCheck();
     saveWorkspaceManifest();updateProjectUI();core.showToast('Switched to '+project.name);
   }
@@ -346,7 +349,8 @@
     workspaceId='project-'+(crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
     Object.assign(project,{name:nextProject.name||'Untitled Game',width:nextProject.width||1280,height:nextProject.height||720,template:nextProject.template||'blank',startFile:nextProject.startFile||'index.html'});
     core.setWorkspaceId(workspaceId);
-    await core.restoreWorkspace({files:[]},workspaceId);
+    workspaceRestoring=true;
+    try{await core.restoreWorkspace({files:[]},workspaceId);
     for(const item of entries){
       if(item.binary){
         await core.saveAsset({path:item.path,name:item.name,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0});
@@ -355,6 +359,7 @@
     }
     const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\\.html?$/i.test(file.name));
     if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
+    }finally{workspaceRestoring=false;}
     selectedAssetId=null;selectedAssetIds.clear();resetAssetRemovalCheck();
     if(!workspaceManifest.ids.includes(workspaceId))workspaceManifest.ids.push(workspaceId);
     workspaceManifest.names=workspaceManifest.names||{};workspaceManifest.names[workspaceId]=project.name;
@@ -370,7 +375,7 @@
     const stored=activeId==='legacy'?await readWorkspace('legacy').catch(()=>null):await readWorkspace(activeId).catch(()=>null);
     if(stored?.snapshot){
       workspaceId=activeId;Object.assign(project,stored.project||{});
-      core.setWorkspaceId(workspaceId);await core.restoreWorkspace(stored.snapshot,workspaceId);
+      core.setWorkspaceId(workspaceId);workspaceRestoring=true;try{await core.restoreWorkspace(stored.snapshot,workspaceId);}finally{workspaceRestoring=false;}
     }else{
       workspaceId='legacy';core.setWorkspaceId(workspaceId);
       if(!workspaceManifest.ids.includes('legacy'))workspaceManifest.ids.unshift('legacy');
