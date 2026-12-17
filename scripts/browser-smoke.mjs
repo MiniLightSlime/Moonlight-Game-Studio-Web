@@ -574,6 +574,61 @@ try {
   await restoredPrice.waitFor();
   assert.equal(await restoredPrice.textContent(), 'Cost: 42', 'Clicker upgrade prices should survive a page reload.');
 
+  // Projects must keep identical paths, binary assets, editor drafts, and preview storage separate.
+  await page.frameLocator('#preview').locator('body').waitFor();
+  await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.setItem('workspace-marker', 'project-a'));
+  const workspaceA = await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    const id = core.getWorkspaceId();
+    core.addFile('note.txt', 'Unsaved draft from project A', { path: 'shared/note.txt', isNew: true, quiet: true });
+    const asset = 'data:image/png;base64,QUFBQQ==';
+    await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
+    core.addFile('sprite.png', '', { path: 'shared/sprite.png', binary: true, imageData: asset, mimeType: 'image/png', byteSize: 4, quiet: true });
+    await window.MoonlightProjectManager.persistActiveWorkspace();
+    return id;
+  });
+  await projectButton.click();
+  await page.locator('#projectName').fill('Isolation Project B');
+  await page.getByRole('button', { name: 'Create project from template' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2);
+  await page.frameLocator('#preview').locator('body').waitFor();
+  await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.setItem('workspace-marker', 'project-b'));
+  const workspaceB = await page.evaluate(async () => {
+    const core = window.MoonlightStudio;
+    core.addFile('note.txt', 'Unsaved draft from project B', { path: 'shared/note.txt', isNew: true, quiet: true });
+    const asset = 'data:image/png;base64,QkJCQg==';
+    await core.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: asset, mimeType: 'image/png', byteSize: 4 });
+    core.addFile('sprite.png', '', { path: 'shared/sprite.png', binary: true, imageData: asset, mimeType: 'image/png', byteSize: 4, quiet: true });
+    await window.MoonlightProjectManager.persistActiveWorkspace();
+    return core.getWorkspaceId();
+  });
+  assert.notEqual(workspaceA, workspaceB, 'Each project must receive a distinct workspace identity.');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A');
+  assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
+    'Project A must retain its own binary asset even when another project uses the same path.');
+  await page.frameLocator('#preview').locator('body').waitFor();
+  assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-a',
+    'Preview page storage must be isolated between projects.');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
+  assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QkJCQg==',
+    'Project B must retain its own binary asset at the same path.');
+  await page.frameLocator('#preview').locator('body').waitFor();
+  assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-b',
+    'Switching projects must restore the matching preview data.');
+  await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
+  await page.reload();
+  await waitForStudio();
+  await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs button').length >= 2 &&
+    window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A',
+    null, { timeout: 10000 });
+  await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
+
   await page.locator('[data-open-tool="build"]').click();
   await page.locator('#buildModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#buildExportZip').count(), 1, 'Build & export should provide the deployable web ZIP action.');
