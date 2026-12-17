@@ -364,6 +364,7 @@
     const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\.html?$/i.test(file.name));
     if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
     }finally{workspaceRestoring=false;}
+    await core.refreshPreview();
     selectedAssetId=null;selectedAssetIds.clear();resetAssetRemovalCheck();
     if(!workspaceManifest.ids.includes(workspaceId))workspaceManifest.ids.push(workspaceId);
     workspaceManifest.names=workspaceManifest.names||{};workspaceManifest.names[workspaceId]=project.name;
