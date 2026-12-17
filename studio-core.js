@@ -61,7 +61,7 @@
       item.addEventListener('contextmenu',event=>{event.preventDefault();renameFile(f.id);});els.fileList.append(item);
       const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');
       const select=document.createElement('button');select.type='button';select.className='tab-main';select.setAttribute('aria-label','Select '+f.name);select.addEventListener('click',()=>activate(f.id));
-      const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.name;select.append(tabLabel);
+      const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.path;select.append(tabLabel);
       if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
       const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.setAttribute('aria-label','Remove '+f.name+' from project');close.title='Remove from project';close.addEventListener('click',()=>closeFile(f.id));tab.append(close);els.tabs.append(tab);
     }
