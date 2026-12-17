@@ -4,7 +4,7 @@ This page describes tools that are implemented in the current repository.
 
 ## Projects
 
-Open **Project** in the top bar to:
+Use **+ New project** beside the open project tabs to create another workspace. Open **Project** from the project actions to:
 
 - Create a new project from one of six templates.
 - Set a project name, design resolution, and starting HTML page.
@@ -15,7 +15,7 @@ The project file includes source text and imported binary assets. It is the reco
 
 ## Open and save
 
-Click **Open** to choose multiple files directly. Use the small dropdown beside it to import a complete folder; both workflows are available without an intermediate choice dialog. Browser file pickers do not allow files and directories to be selected together in one native dialog, so import them in separate selections when needed.
+Click **Open** to choose multiple files directly, or **Folder** to import a complete directory. Both are separate direct actions; the browser does not allow files and directories in one native picker.
 
 The **Save** dropdown provides three distinct actions: save the active source file with its normal filename, export a standalone playable HTML file, or save the complete editable `.mgsp` project. File rows can be renamed with a double-click or right-click; renaming also updates direct quoted local path references in source files. **Ctrl+S** saves the active source file without automatically changing its filename or adding a version suffix.
 
@@ -125,6 +125,8 @@ These are in addition to the original editor shortcuts.
 
 - Creating a project or opening an `.mgsp` file adds a separate open workspace instead of replacing the current project.
 - The project tabs switch between independent workspaces. Each workspace keeps its own source files, unsaved editor drafts, active file, preview page, split ratio, editor selection and scroll position, preview device setting, console visibility, and project settings.
+- Use the **×** on a project tab to close that workspace. Closing keeps its recovery data and moves it to the **Reopen project…** selector.
+- Project file checkboxes support multi-selection without changing the active editor file. Use **Select all**, **Clear**, and **Remove selected** for bulk file management; removal warns before discarding unsaved edits.
 - Workspace snapshots are stored in IndexedDB and restored when the studio is reopened. Unsaved text drafts are not restricted by the small localStorage recovery limit.
 - Binary assets and the preview page's emulated localStorage use a project-specific key, so two projects can both contain paths such as `sprites/player.png` or `index.html` without overwriting each other.
 - The portable `.mgsp` project format remains version 1 and does not include browser-only workspace identifiers.
