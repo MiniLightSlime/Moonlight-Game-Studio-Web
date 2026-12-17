@@ -44,7 +44,7 @@ assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="group"[^>]*ari
 for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
   assert.match(topbarMarkup, new RegExp('id="' + id + '"[^>]*aria-label='), id + ' needs an explicit accessible name.');
 }
-const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</div>')[0] || '';
+const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</header>')[0] || '';
 assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
 for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
 assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain the project/file actions and the Open folder dropdown.');
