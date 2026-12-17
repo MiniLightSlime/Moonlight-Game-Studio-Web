@@ -985,6 +985,7 @@
     ready:studioReady,
     getFiles:()=>files,
     getWorkspaceId:()=>workspaceId,
+    getAssetStorageKey:path=>assetStorageKey(path),
     setWorkspaceId(id){workspaceId=String(id||'legacy');return workspaceId;},
     captureWorkspace(){if(active()&&!active().binary)active().content=els.code.value;return {files:files.map(file=>({id:file.id,name:file.name,path:file.path,binary:!!file.binary,content:file.binary?undefined:file.content,savedContent:file.savedContent,mimeType:file.mimeType||null,byteSize:file.byteSize||0})),activePath:active()?.path||null,previewPath:pickPreview()?.path||null,cursorStart:els.code.selectionStart,cursorEnd:els.code.selectionEnd,editorScrollTop:els.codeViewport.scrollTop,editorScrollLeft:els.codeViewport.scrollLeft,viewportPreset:$('viewportPreset')?.value||'responsive',ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap,autoPreview:els.autoPreview.checked,consoleVisible:els.console.classList.contains('visible'),currentView};},
     async restoreWorkspace(snapshot,id){
