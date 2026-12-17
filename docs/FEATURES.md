@@ -4,7 +4,7 @@ This page describes tools that are implemented in the current repository.
 
 ## Projects
 
-Use **+ New project** beside the open project tabs to create another workspace. Open **Project** from the project actions to:
+Use **+ New project** beside the open project tabs to create another workspace. The project setup dialog lets you:
 
 - Create a new project from one of six templates.
 - Set a project name, design resolution, and starting HTML page.
