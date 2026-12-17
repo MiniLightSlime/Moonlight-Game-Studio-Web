@@ -316,6 +316,8 @@
     }
   }
   async function persistActiveWorkspace(){
+    const coreWorkspaceId=core.getWorkspaceId?.();
+    if(coreWorkspaceId&&coreWorkspaceId!==workspaceId)workspaceId=coreWorkspaceId;
     if(!workspaceId)return;
     try{
       const snapshot=core.captureWorkspace();
