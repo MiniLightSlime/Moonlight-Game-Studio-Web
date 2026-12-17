@@ -1174,7 +1174,7 @@
       const size = presets[viewport.value] || null;
       if (!size) {
         preview.style.width = '100%'; preview.style.height = '100%'; preview.style.maxWidth = 'none'; preview.style.maxHeight = 'none'; preview.style.flex = '1 1 auto';
-        viewbox.classList.remove('device-preview'); viewbox.style.overflow = 'hidden';
+        viewbox.classList.remove('device-preview'); viewbox.style.overflow = 'auto';
       } else {
         preview.style.width = size[0] + 'px'; preview.style.height = size[1] + 'px'; preview.style.maxWidth = 'none'; preview.style.maxHeight = 'none'; preview.style.flex = '0 0 auto';
         viewbox.classList.add('device-preview'); viewbox.style.overflow = 'auto';

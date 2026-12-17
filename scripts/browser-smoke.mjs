@@ -52,6 +52,18 @@ async function waitForStudio() {
 try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   await waitForStudio();
+  assert.equal(await page.locator('#viewbox').evaluate(el => getComputedStyle(el).overflowY), 'auto',
+    'Responsive preview content should remain scrollable instead of being clipped.');
+  const previewGeometry = async () => page.evaluate(() => {
+    const frame = document.querySelector('#preview').getBoundingClientRect();
+    const info = document.querySelector('.preview-info').getBoundingClientRect();
+    return { frameBottom: frame.bottom, infoTop: info.top, overlap: frame.bottom > info.top + 1 };
+  });
+  assert.equal((await previewGeometry()).overlap, false, 'The preview status bar must not overlap the iframe.');
+  await page.locator('#consoleBtn').click();
+  await page.locator('#console').waitFor({ state: 'visible' });
+  assert.equal((await previewGeometry()).overlap, false, 'Opening the console must not cause the preview status bar to cover the iframe.');
+  await page.locator('#consoleBtn').click();
   assert.equal(await page.locator('#folderBtn').count(), 0, 'The separate Folder button should be removed.');
   await page.locator('#openBtn').click();
   await page.locator('#openChoiceModal').waitFor({ state: 'visible' });
