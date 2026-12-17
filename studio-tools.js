@@ -357,7 +357,7 @@
         core.addFile(item.name,'',{path:item.path,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0,quiet:true});
       }else core.addFile(item.name,item.content,{path:item.path,quiet:true});
     }
-    const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\\.html?$/i.test(file.name));
+    const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\.html?$/i.test(file.name));
     if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
     }finally{workspaceRestoring=false;}
     selectedAssetId=null;selectedAssetIds.clear();resetAssetRemovalCheck();
@@ -408,7 +408,7 @@
     }
     if(!clean.length)throw new Error('The project file does not contain any usable files.');
     const incoming=data.project||{},requested=safeProjectPath(incoming.startFile||'');
-    const start=clean.find(file=>!file.binary&&file.path===requested&&/\\.html?$/i.test(file.name))||clean.find(file=>!file.binary&&/\\.html?$/i.test(file.name));
+    const start=clean.find(file=>!file.binary&&file.path===requested&&/\.html?$/i.test(file.name))||clean.find(file=>!file.binary&&/\.html?$/i.test(file.name));
     await createWorkspaceFromData({
       name:typeof incoming.name==='string'?incoming.name.slice(0,80):'Imported Game',
       width:Math.max(320,Math.min(7680,Number(incoming.width)||1280)),
