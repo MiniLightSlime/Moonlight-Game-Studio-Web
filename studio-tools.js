@@ -314,6 +314,14 @@
       tab.addEventListener('click',()=>switchWorkspace(id).catch(error=>core.showToast(error.message||'Could not switch project.',true)));
       workspaceTabs.append(tab);
     }
+    const createButton=document.createElement('button');
+    createButton.type='button';createButton.className='workspace-tab workspace-tab-new';
+    createButton.textContent='+ New project';createButton.title='Create another independent project';
+    createButton.addEventListener('click',()=>{
+      $('projectName').value='Untitled Game';$('projectTemplate').value='blank';
+      show('projectModal');$('projectName').focus();
+    });
+    workspaceTabs.append(createButton);
   }
   async function persistActiveWorkspace(){
     const coreWorkspaceId=core.getWorkspaceId?.();
@@ -1187,20 +1195,15 @@
   }
   function bind() {
     $('projectBtn').addEventListener('click', () => { updateProjectUI(); show('projectModal'); });
-    $('openFolderChoice').addEventListener('click', () => { $('openMenu').open = false; $('folderInput').click(); });
+    $('openFolderBtn').addEventListener('click', () => $('folderInput').click());
     $('saveProjectChoice').addEventListener('click', () => { $('saveMenu').open = false; document.dispatchEvent(new CustomEvent('studio:save-project')); });
     $('saveStandaloneChoice').addEventListener('click', () => { $('saveMenu').open = false; exportStandaloneHtml(); });
     document.addEventListener('click', event => {
-      for (const id of ['openMenu', 'saveMenu']) {
-        const menu = $(id);
-        if (menu.open && !menu.contains(event.target)) menu.open = false;
-      }
+      const menu = $('saveMenu');
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        $('openMenu').open = false;
-        $('saveMenu').open = false;
-      }
+      if (event.key === 'Escape') $('saveMenu').open = false;
     });
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
