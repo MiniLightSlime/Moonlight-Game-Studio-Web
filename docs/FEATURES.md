@@ -13,6 +13,12 @@ Open **Project** in the top bar to:
 
 The project file includes source text and imported binary assets. It is the recommended way to move an editable project between browsers or devices. Project settings and `.mgsp` files live in **Project**; website packaging lives in **Build & export**.
 
+## Open and save
+
+Click **Open** to choose multiple files directly. Use the small dropdown beside it to import a complete folder; both workflows are available without an intermediate choice dialog. Browser file pickers do not allow files and directories to be selected together in one native dialog, so import them in separate selections when needed.
+
+The **Save** dropdown provides three distinct actions: save the active source file with its normal filename, export a standalone playable HTML file, or save the complete editable `.mgsp` project. **Ctrl+S** saves the active source file without automatically changing its filename or adding a version suffix.
+
 ## Starter templates
 
 - **Blank web game:** a minimal HTML/CSS/JavaScript workspace.
