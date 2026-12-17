@@ -178,6 +178,16 @@ assert.match(core, /files\.sort\(\(a,b\)=>a\.path\.localeCompare/, 'Project file
 assert.match(core, /file-folder-row/, 'Project files should render their directory hierarchy.');
 assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose their folder path.');
 assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
+assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must support closing a workspace.');
+assert.match(tools, /Reopen project…/, 'Closed workspaces must remain recoverable from the project tabs.');
+assert.match(tools, /current project could not be saved/i, 'Project switching and creation must stop when workspace persistence fails.');
+assert.match(core, /function selectAllFiles\(/, 'Project file selection must support selecting all files.');
+assert.match(core, /function removeSelectedFiles\(/, 'Project file selection must provide a bulk removal action.');
+assert.match(html, /id="fileBulkRemoveCheck"/, 'Bulk file removal must use an in-app confirmation.');
+assert.match(html, /id="fileSelectAll"/, 'Project files must expose a select-all action.');
+assert.match(studioCss, /\.workspace-tab-close/, 'Project tabs must style a separate close control.');
+assert.match(core, /projectedBytes-oldBytes\+newBytes/, 'Replacing an existing file must not double-count its previous size.');
+assert.match(core, /Their file entries were kept/, 'Missing binary assets must remain visible during workspace restoration.');
 assert.doesNotMatch(topbarMarkup, /id="projectBtn"/, 'The redundant Project button should be removed.');
 assert.match(spriteEditor, /#F3F4F6/);
 
