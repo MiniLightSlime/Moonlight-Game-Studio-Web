@@ -93,7 +93,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['openChoiceModal', 'saveChoiceModal', 'openFilesChoice', 'openFolderChoice', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['openMenu', 'openFolderChoice', 'saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 assert.match(html, /Save as standalone HTML/, 'Save options should expose standalone HTML export.');
 }
@@ -111,8 +111,12 @@ assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSavePr
 const activateBlock = extract(core, 'function activate(id){', 'function closeFile(id)');
 assert.doesNotMatch(activateBlock, /schedulePreview|previewId/,
   'Changing the active editor file must not change or restart the live preview.');
-assert.match(html, /id="openFilesChoice"[\s\S]*id="openFolderChoice"/, 'Open should offer both files and folders from one button.');
-assert.match(html, /id="saveFileChoice"[\s\S]*id="saveProjectChoice"/, 'Save should offer current-file and whole-project options.');
+assert.match(html, /id="openBtn"[^>]*Open files/, 'Open should launch the file picker directly.');
+assert.match(html, /id="openFolderChoice"/, 'Open should also provide a folder picker without a modal prompt.');
+assert.match(html, /id="openMenu"[\s\S]*id="openFolderChoice"/, 'Folder selection should live in the Open dropdown.');
+assert.match(html, /id="saveMenu"[\s\S]*id="saveFileChoice"[\s\S]*id="saveStandaloneChoice"[\s\S]*id="saveProjectChoice"/, 'Save should expose its options in an anchored dropdown.');
+assert.doesNotMatch(html, /versionInput|versionStep|version-field|versioned save/i, 'Per-file automatic versioning controls should be removed.');
+assert.doesNotMatch(core, /versionedName|nextVersion|versionInput|versionStep|Versioned file/, 'Per-file versioned export logic should be removed from the editor core.');
 assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button should be removed.');
 assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
 assert.match(core, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
