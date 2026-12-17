@@ -16,14 +16,15 @@ This roadmap distinguishes working features from planned systems. A checked item
 
 ## 2. Project workspace
 
-**Status: first project workflow available**
+**Status: multiple independent workspaces available**
 
 - [x] Project name, design resolution, and starting page settings.
 - [x] Create projects from blank, clicker, platformer, top-down, puzzle, and visual-novel templates.
 - [x] Portable `.mgsp` project save/open format.
 - [x] Project files include imported binary assets.
-- [ ] Recent-project library with multiple independent browser workspaces.
-- [ ] Project file tree with rename, move, duplicate, and folder creation.
+- [x] Multiple independent browser workspaces with automatic recovery and close/reopen tabs.
+- [x] Hierarchical project file tree with sorted folders/files, rename, and multi-select removal.
+- [ ] Move, duplicate, and folder creation.
 - [ ] Project schema migrations and automatic backup snapshots.
 - [ ] Dependency graph and unused-file report.
 
