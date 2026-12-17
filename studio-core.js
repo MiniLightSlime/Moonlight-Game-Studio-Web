@@ -40,7 +40,9 @@
       const item=document.createElement('button');item.className='file'+(isActive?' active':'');item.title=f.path+(dirty?' • unsaved changes':'');item.setAttribute('aria-label','Edit '+f.name);
       const icon=document.createElement('span');icon.className='file-icon '+(/\.md$/i.test(f.name)?'md':/\.css$/i.test(f.name)?'css':/\.m?js$/i.test(f.name)?'js':/\.html?$/i.test(f.name)?'':'other');icon.textContent=/\.html?$/i.test(f.name)?'HTML':/\.md$/i.test(f.name)?'MD':/\.css$/i.test(f.name)?'CSS':/\.m?js$/i.test(f.name)?'JS':f.binary?'ASSET':'FILE';
       const label=document.createElement('span');label.className='file-name';label.textContent=f.name;item.append(icon,label);if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';item.append(dot);}
-      item.addEventListener('click',()=>activate(f.id));els.fileList.append(item);
+      item.addEventListener('click',()=>activate(f.id));
+      item.addEventListener('dblclick',event=>{event.preventDefault();renameFile(f.id);});
+      item.addEventListener('contextmenu',event=>{event.preventDefault();renameFile(f.id);});els.fileList.append(item);
       const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');
       const select=document.createElement('button');select.type='button';select.className='tab-main';select.setAttribute('aria-label','Select '+f.name);select.addEventListener('click',()=>activate(f.id));
       const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.name;select.append(tabLabel);if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
@@ -83,6 +85,22 @@
     scheduleDraft();
   }
   function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}
+  async function renameFile(id){
+    const file=files.find(item=>item.id===id);if(!file)return false;
+    const requested=prompt('Rename file (keep its folder path):',file.name);if(requested===null)return false;
+    const clean=String(requested).trim();if(!clean||clean===file.name)return false;
+    if(/[\\/:*?\"<>|\x00-\x1f]/.test(clean)||clean==='.'||clean==='..'||/[. ]$/.test(clean)){showToast('That filename is not supported.',true);return false;}
+    const nextPath=file.path.includes('/')?file.path.slice(0,file.path.lastIndexOf('/')+1)+clean:clean;
+    if(files.some(item=>item.id!==id&&item.path.toLocaleLowerCase('en-US')===nextPath.toLocaleLowerCase('en-US'))){showToast('A file with that path already exists.',true);return false;}
+    const oldPath=file.path;
+    try{
+      if(file.binary){const stored=file.imageData?{imageData:file.imageData}:await readAsset(oldPath);if(!stored?.imageData)throw new Error('The asset could not be read before renaming.');await saveAsset({...stored,path:nextPath,name:clean});await deleteAsset(oldPath);file.imageData=stored.imageData;}
+      else{
+        for(const other of files){if(other.binary)continue;const escaped=oldPath.replace(/[.*+?^${}()|[\\]\\]/g,'\\function createNew(name,content=''){const f=addFile(uniqueName(name),content,{isNew:true});showToast('Created '+f.name);return f;}');other.content=other.content.replace(new RegExp('([\\\"\\\'\\(])'+escaped+'(?=[\\\"\\\'\\)?#]|$)','g'),(match,prefix)=>prefix+nextPath);}
+      }
+      file.name=clean;file.path=nextPath;renderFiles();if(activeId===id)activate(id);scheduleDraft();schedulePreview();showToast('Renamed to '+nextPath);return true;
+    }catch(error){showToast(error?.message||'Could not rename this file.',true);return false;}
+  }
   const formatBytes=bytes=>bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB';
   function measureEditorContent(value){
     let lines=1,columns=0,longest=0,bytes=0;
@@ -178,15 +196,27 @@
   }
   async function saveAssets(assets){
     if(!Array.isArray(assets)||!assets.length)return;
-    const db=await openAssetDB();
-    await new Promise((resolve,reject)=>{
-      const tx=db.transaction(ASSET_STORE,'readwrite');
-      const store=tx.objectStore(ASSET_STORE);
-      for(const asset of assets)store.put(asset);
-      tx.oncomplete=resolve;
-      tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
-      tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
-    });
+    try{
+      const db=await openAssetDB();
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(ASSET_STORE,'readwrite');
+        const store=tx.objectStore(ASSET_STORE);
+        for(const asset of assets)store.put(asset);
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
+        tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
+      });
+      return;
+    }catch(error){
+      const staged=[];
+      try{
+        for(const asset of assets){
+          if(typeof asset.imageData!=='string'||asset.imageData.length>ASSET_FALLBACK_LIMIT)throw error;
+          staged.push([ASSET_FALLBACK_PREFIX+encodeURIComponent(asset.path),JSON.stringify(asset)]);
+        }
+        for(const [key,value] of staged)localStorage.setItem(key,value);
+      }catch(fallbackError){throw new Error('Could not save imported assets in browser storage: '+(fallbackError?.message||'storage unavailable'));}
+    }
   }
   async function readAsset(path){
     try{
@@ -212,9 +242,8 @@
       let draftBytes=0;
       for(const file of textFiles){draftBytes+=utf8ByteLength(file.content||'');if(draftBytes>MAX_DRAFT_BACKUP_BYTES)break;}
       if(draftBytes>MAX_DRAFT_BACKUP_BYTES){
-        localStorage.removeItem(KEY);
-        els.savedStatus.textContent='Draft backup paused — save a project file';
-        if(!draftWarningShown){showToast('Automatic draft backup is paused for projects over 2 MB. Use Save project file to keep a copy.',true);draftWarningShown=true;}
+        els.savedStatus.textContent='Draft backup paused — previous recovery copy preserved';
+        if(!draftWarningShown){showToast('This project exceeds the 2 MB automatic draft limit. The last valid recovery copy was preserved; save the project file for a complete backup.',true);draftWarningShown=true;}
         return;
       }
       draftWarningShown=false;
@@ -951,6 +980,7 @@
     getActive:()=>active(),
     getPreview:()=>pickPreview(),
     getFileByPath:path=>files.find(f=>f.path===path)||null,
+    renameFile,
     addFile:(name,content,opts)=>addFile(name,content,opts||{}),
     setPreview(id){const file=files.find(item=>item.id===id&&!item.binary&&/\.html?$/i.test(item.name));if(!file)return false;previewId=file.id;schedulePreview();return true;},
     activate,
