@@ -308,11 +308,14 @@
     workspaceTabs.replaceChildren();
     for(const id of workspaceManifest.ids){
       const recordName=workspaceManifest.names?.[id]|| (id==='legacy'?project.name:'Project');
+      const shell=document.createElement('div');shell.className='workspace-tab-shell';
       const tab=document.createElement('button');
       tab.type='button';tab.className='workspace-tab'+(id===workspaceId?' active':'');
       tab.textContent=recordName;tab.title=recordName;tab.setAttribute('aria-pressed',String(id===workspaceId));
       tab.addEventListener('click',()=>switchWorkspace(id).catch(error=>core.showToast(error.message||'Could not switch project.',true)));
-      workspaceTabs.append(tab);
+      const close=document.createElement('button');close.type='button';close.className='workspace-tab-close';close.textContent='×';close.title='Close '+recordName;close.setAttribute('aria-label','Close project '+recordName);
+      close.addEventListener('click',event=>{event.stopPropagation();closeWorkspace(id).catch(error=>core.showToast(error.message||'Could not close project.',true));});
+      shell.append(tab,close);workspaceTabs.append(shell);
     }
     const createButton=document.createElement('button');
     createButton.type='button';createButton.className='workspace-tab workspace-tab-new';
@@ -322,6 +325,14 @@
       show('projectModal');$('projectName').focus();
     });
     workspaceTabs.append(createButton);
+    const closedIds=Array.isArray(workspaceManifest.closedIds)?workspaceManifest.closedIds:[];
+    if(closedIds.length){
+      const reopen=document.createElement('select');reopen.className='workspace-reopen';reopen.setAttribute('aria-label','Reopen a closed project');
+      reopen.innerHTML='<option value="">Reopen project…</option>';
+      for(const id of closedIds){const option=document.createElement('option');option.value=id;option.textContent=workspaceManifest.names?.[id]||'Closed project';reopen.append(option);}
+      reopen.addEventListener('change',()=>{const id=reopen.value;if(id)switchWorkspace(id).then(()=>{workspaceManifest.closedIds=closedIds.filter(value=>value!==id);saveWorkspaceManifest();}).catch(error=>core.showToast(error.message||'Could not reopen project.',true));});
+      workspaceTabs.append(reopen);
+    }
   }
   async function persistActiveWorkspace(){
     const coreWorkspaceId=core.getWorkspaceId?.();
@@ -334,7 +345,8 @@
       workspaceManifest.names=workspaceManifest.names||{};
       workspaceManifest.names[workspaceId]=project.name;
       saveWorkspaceManifest();
-    }catch(error){core.showToast('Could not save workspace recovery data: '+(error?.message||'storage unavailable'),true);}
+    }catch(error){core.showToast('Could not save workspace recovery data: '+(error?.message||'storage unavailable'),true);return false;}
+    return true;
   }
   function queueWorkspacePersist(){
     if(workspaceRestoring)return;
@@ -344,7 +356,7 @@
   async function switchWorkspace(nextId){
     if(!nextId||nextId===workspaceId)return;
     await core.flushPreviewStorage();
-    await persistActiveWorkspace();
+    if(!(await persistActiveWorkspace()))throw new Error('The current project could not be saved. Switching was cancelled so your edits remain open.');
     const record=await readWorkspace(nextId);
     if(!record?.snapshot)throw new Error('This project has no recoverable workspace data.');
     workspaceId=nextId;
@@ -357,7 +369,7 @@
   }
   async function createWorkspaceFromData(nextProject,entries,message){
     await core.flushPreviewStorage();
-    await persistActiveWorkspace();
+    if(!(await persistActiveWorkspace()))throw new Error('The current project could not be saved. Creating another project was cancelled so your edits remain open.');
     workspaceId='project-'+(crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
     Object.assign(project,{name:nextProject.name||'Untitled Game',width:nextProject.width||1280,height:nextProject.height||720,template:nextProject.template||'blank',startFile:nextProject.startFile||'index.html'});
     core.setWorkspaceId(workspaceId);
@@ -375,15 +387,31 @@
     await core.refreshPreview();
     selectedAssetId=null;selectedAssetIds.clear();resetAssetRemovalCheck();
     if(!workspaceManifest.ids.includes(workspaceId))workspaceManifest.ids.push(workspaceId);
+    workspaceManifest.closedIds=(workspaceManifest.closedIds||[]).filter(id=>id!==workspaceId);
     workspaceManifest.names=workspaceManifest.names||{};workspaceManifest.names[workspaceId]=project.name;
     saveProjectMeta();markProjectSaved();await persistActiveWorkspace();saveWorkspaceManifest();updateProjectUI();
     hide('projectModal');core.showToast(message||('Opened '+project.name));
+  }
+  async function closeWorkspace(id){
+    if(!workspaceManifest.ids.includes(id))return false;
+    if(workspaceManifest.ids.length<=1)throw new Error('Keep at least one project open in the studio.');
+    if(id===workspaceId){
+      await core.flushPreviewStorage();
+      if(!(await persistActiveWorkspace()))throw new Error('The project could not be saved. It remains open.');
+      const index=workspaceManifest.ids.indexOf(id),next=workspaceManifest.ids[index+1]||workspaceManifest.ids[index-1];
+      await switchWorkspace(next);
+    }
+    workspaceManifest.ids=workspaceManifest.ids.filter(value=>value!==id);
+    workspaceManifest.closedIds=[...new Set([...(workspaceManifest.closedIds||[]),id])];
+    saveWorkspaceManifest();
+    core.showToast('Closed project. You can reopen it from the project tabs.');
+    return true;
   }
   async function initializeWorkspaceManager(){
     workspaceTabs=document.createElement('nav');
     workspaceTabs.id='workspaceTabs';workspaceTabs.className='workspace-tabs';workspaceTabs.setAttribute('aria-label','Open projects');
     document.querySelector('.topbar')?.insertBefore(workspaceTabs,document.querySelector('.top-spacer'));
-    try{const saved=JSON.parse(localStorage.getItem(WORKSPACE_MANIFEST)||'null');if(saved&&Array.isArray(saved.ids)&&saved.ids.length)workspaceManifest={ids:[...new Set(saved.ids.filter(id=>typeof id==='string'))],activeId:typeof saved.activeId==='string'?saved.activeId:'legacy',names:saved.names||{}};}catch{}
+    try{const saved=JSON.parse(localStorage.getItem(WORKSPACE_MANIFEST)||'null');if(saved&&Array.isArray(saved.ids)&&saved.ids.length)workspaceManifest={ids:[...new Set(saved.ids.filter(id=>typeof id==='string'))],activeId:typeof saved.activeId==='string'?saved.activeId:'legacy',names:saved.names||{},closedIds:Array.isArray(saved.closedIds)?saved.closedIds.filter(id=>typeof id==='string'):[]};}catch{}
     const validIds=[];
     for(const id of workspaceManifest.ids){const record=await readWorkspace(id).catch(()=>null);if(record?.snapshot)validIds.push(id);}
     workspaceManifest.ids=validIds;
@@ -402,7 +430,7 @@
     $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
     saveWorkspaceManifest();updateProjectUI();
   }
-  window.MoonlightProjectManager={queuePersist:queueWorkspacePersist,persistActiveWorkspace,switchWorkspace,getWorkspaceId:()=>workspaceId};
+  window.MoonlightProjectManager={queuePersist:queueWorkspacePersist,persistActiveWorkspace,switchWorkspace,closeWorkspace,getWorkspaceId:()=>workspaceId};
   async function importProjectObject(data) {
     if (!data || data.format !== 'moonlight-game-studio-project' || data.formatVersion !== 1 || !Array.isArray(data.files)) throw new Error('This is not a supported Moonlight Game Studio project file.');
     if (data.files.length > MAX_PROJECT_FILES) throw new Error('The project contains more than 512 files and is too large to open safely.');
