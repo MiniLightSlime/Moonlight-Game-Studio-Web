@@ -653,7 +653,9 @@ try {
   assert.equal(restoredAFile?.content, 'Unsaved draft from project A', 'Switching back to A must restore its saved text file: ' + JSON.stringify(restoredAFile));
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
     'Project A must retain its own binary asset even when another project uses the same path.');
-  await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
+  await page.waitForTimeout(700);
+  const previewAState = await page.evaluate(() => ({ name: document.querySelector('#previewName')?.textContent, path: window.MoonlightStudio.getPreview()?.path, workspaceId: window.MoonlightStudio.getWorkspaceId(), srcdoc: document.querySelector('#preview')?.srcdoc.slice(0, 1800) }));
+  assert.ok(previewAState.srcdoc?.includes('project-a'), 'Project A preview must reload its own page data: ' + JSON.stringify(previewAState));
   assert.equal(await page.frameLocator('#preview').locator('body').evaluate(() => localStorage.getItem('workspace-marker')), 'project-a',
     'Preview page storage must be isolated between projects.');
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
