@@ -17,7 +17,7 @@ The project file includes source text and imported binary assets. It is the reco
 
 Click **Open** to choose multiple files directly. Use the small dropdown beside it to import a complete folder; both workflows are available without an intermediate choice dialog. Browser file pickers do not allow files and directories to be selected together in one native dialog, so import them in separate selections when needed.
 
-The **Save** dropdown provides three distinct actions: save the active source file with its normal filename, export a standalone playable HTML file, or save the complete editable `.mgsp` project. **Ctrl+S** saves the active source file without automatically changing its filename or adding a version suffix.
+The **Save** dropdown provides three distinct actions: save the active source file with its normal filename, export a standalone playable HTML file, or save the complete editable `.mgsp` project. File rows can be renamed with a double-click or right-click; renaming also updates direct quoted local path references in source files. **Ctrl+S** saves the active source file without automatically changing its filename or adding a version suffix.
 
 ## Starter templates
 
@@ -54,7 +54,7 @@ Open **Sprite** in the top bar to draw sprites on a transparent pixel canvas.
 - Start with a 16 × 16 canvas that automatically fits the available workspace; use **Fit** to return to the full-canvas view or the zoom buttons for manual control.
 - Undo and redo up to 30 editing steps.
 - Resize, flip, rotate, and clear the canvas.
-- Import a project image or a local image. Large images are scaled down to fit the 256-pixel canvas limit; the original stays unchanged.
+- Edit an existing project PNG in place, or import another project/local image. Saving an opened PNG updates that same asset; non-PNG sources are kept intact and saved as a new PNG. Large images are scaled down to fit the 256-pixel canvas limit.
 - Save a transparent PNG into the project's `sprites/` folder or download it directly.
 
 Keyboard shortcuts while the sprite editor is open: `B` pencil, `E` eraser, `G` fill, `I` eyedropper, `L` line, `R` rectangle, `Ctrl+S` save to project, `Ctrl+Z` undo, `Ctrl+Y` redo, and `[` / `]` brush size.
