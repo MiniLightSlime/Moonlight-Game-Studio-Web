@@ -166,7 +166,7 @@ assert.match(spriteEditor, /core\.openModal\('pixelEditorModal'\)/, 'The sprite 
 assert.match(tools, /setAttribute\('aria-modal', 'false'\)/, 'Closing a dialog must clear its modal state.');
 assert.match(tools, /file\.size > MAX_PROJECT_FILE_BYTES/, 'Project import must check the file size before reading JSON.');
 assert.match(tools, /WORKSPACE_DB='moonlight-studio-workspaces-v1'/, 'Each open project must have a durable IndexedDB workspace record.');
-assert.match(core, /assetStorageKey=path=>workspaceId\+'::'\+path/, 'Binary asset keys must be namespaced by workspace to prevent same-path collisions.');
+assert.match(core, /assetStorageKey=\(path,owner=workspaceId\)=>owner\+'::'\+path/, 'Binary asset keys must be namespaced by workspace to prevent same-path collisions.');
 assert.match(tools, /createWorkspaceFromData\(/, 'Creating or importing a project must open an independent workspace instead of replacing the active one.');
 assert.match(tools, /core\.restoreWorkspace\(record\.snapshot,nextId\)/, 'Switching projects must restore that project’s independent editor and preview state.');
 assert.match(tools, /queueWorkspacePersist\(\)/, 'Workspace edits must be queued for automatic durable recovery.');
