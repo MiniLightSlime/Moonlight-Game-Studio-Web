@@ -1194,7 +1194,6 @@
     show('buildModal');
   }
   function bind() {
-    $('projectBtn').addEventListener('click', () => { updateProjectUI(); show('projectModal'); });
     $('openFolderBtn').addEventListener('click', () => $('folderInput').click());
     $('saveProjectChoice').addEventListener('click', () => { $('saveMenu').open = false; document.dispatchEvent(new CustomEvent('studio:save-project')); });
     $('saveStandaloneChoice').addEventListener('click', () => { $('saveMenu').open = false; exportStandaloneHtml(); });
