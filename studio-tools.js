@@ -1121,6 +1121,18 @@
     $('openFolderChoice').addEventListener('click', () => { $('openMenu').open = false; $('folderInput').click(); });
     $('saveProjectChoice').addEventListener('click', () => { $('saveMenu').open = false; document.dispatchEvent(new CustomEvent('studio:save-project')); });
     $('saveStandaloneChoice').addEventListener('click', () => { $('saveMenu').open = false; exportStandaloneHtml(); });
+    document.addEventListener('click', event => {
+      for (const id of ['openMenu', 'saveMenu']) {
+        const menu = $(id);
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        $('openMenu').open = false;
+        $('saveMenu').open = false;
+      }
+    });
     $('createProjectBtn').addEventListener('click', createProject);
     $('openProjectBtn').addEventListener('click', () => $('projectInput').click());
     $('saveProjectBtn').addEventListener('click', saveProject);
