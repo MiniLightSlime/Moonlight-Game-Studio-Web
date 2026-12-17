@@ -371,8 +371,12 @@
     workspaceTabs.id='workspaceTabs';workspaceTabs.className='workspace-tabs';workspaceTabs.setAttribute('aria-label','Open projects');
     document.querySelector('.topbar')?.insertBefore(workspaceTabs,document.querySelector('.top-spacer'));
     try{const saved=JSON.parse(localStorage.getItem(WORKSPACE_MANIFEST)||'null');if(saved&&Array.isArray(saved.ids)&&saved.ids.length)workspaceManifest={ids:[...new Set(saved.ids.filter(id=>typeof id==='string'))],activeId:typeof saved.activeId==='string'?saved.activeId:'legacy',names:saved.names||{}};}catch{}
-    const activeId=workspaceManifest.activeId;
-    const stored=activeId==='legacy'?await readWorkspace('legacy').catch(()=>null):await readWorkspace(activeId).catch(()=>null);
+    const validIds=[];
+    for(const id of workspaceManifest.ids){const record=await readWorkspace(id).catch(()=>null);if(record?.snapshot)validIds.push(id);}
+    workspaceManifest.ids=validIds;
+    let activeId=workspaceManifest.activeId;
+    if(!workspaceManifest.ids.includes(activeId))activeId=workspaceManifest.ids[workspaceManifest.ids.length-1]||'legacy';
+    const stored=await readWorkspace(activeId).catch(()=>null);
     if(stored?.snapshot){
       workspaceId=activeId;Object.assign(project,stored.project||{});
       core.setWorkspaceId(workspaceId);workspaceRestoring=true;try{await core.restoreWorkspace(stored.snapshot,workspaceId);}finally{workspaceRestoring=false;}
