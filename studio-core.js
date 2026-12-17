@@ -10,7 +10,8 @@
   const MAX_IMPORT_FILE_BYTES=15*1024*1024;
   const MAX_WORKSPACE_IMPORT_BYTES=48*1024*1024;
   const MAX_DRAFT_BACKUP_BYTES=2*1024*1024;
-  let assetDBPromise=null;
+  let assetDBPromise=null;let workspaceId='legacy';
+  const assetStorageKey=path=>workspaceId+'::'+path;
   const BINARY_ASSETS=/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|aac|flac|mp4|webm|mov|pdf|wasm)$/i;
   const mime=name => /\.css$/i.test(name)?'text/css':/\.m?js$/i.test(name)?'text/javascript':/\.json$/i.test(name)?'application/json':/\.md$/i.test(name)?'text/markdown':/\.xml$/i.test(name)?'application/xml':/\.svg$/i.test(name)?'image/svg+xml':/\.png$/i.test(name)?'image/png':/\.jpe?g$/i.test(name)?'image/jpeg':/\.gif$/i.test(name)?'image/gif':/\.webp$/i.test(name)?'image/webp':/\.ico$/i.test(name)?'image/x-icon':/\.bmp$/i.test(name)?'image/bmp':/\.avif$/i.test(name)?'image/avif':/\.woff2$/i.test(name)?'font/woff2':/\.woff$/i.test(name)?'font/woff':/\.ttf$/i.test(name)?'font/ttf':/\.otf$/i.test(name)?'font/otf':/\.eot$/i.test(name)?'application/vnd.ms-fontobject':/\.mp3$/i.test(name)?'audio/mpeg':/\.wav$/i.test(name)?'audio/wav':/\.ogg$/i.test(name)?'audio/ogg':/\.m4a$/i.test(name)?'audio/mp4':/\.aac$/i.test(name)?'audio/aac':/\.flac$/i.test(name)?'audio/flac':/\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.pdf$/i.test(name)?'application/pdf':/\.wasm$/i.test(name)?'application/wasm':/\.html?$/i.test(name)?'text/html':'text/plain';
   const starterHTML=`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Website</title>\n</head>\n<body>\n  <p>test</p>\n</body>\n</html>\n`;
@@ -188,11 +189,11 @@
   async function saveAsset(asset){
     try{
       const db=await openAssetDB();
-      await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).put(asset);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save asset'));tx.onabort=()=>reject(tx.error||new Error('Asset save was cancelled'));});
+      await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).put({...asset,path:assetStorageKey(asset.path),originalPath:asset.path});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save asset'));tx.onabort=()=>reject(tx.error||new Error('Asset save was cancelled'));});
       return;
     }catch(error){
       if(typeof asset.imageData==='string'&&asset.imageData.length<=ASSET_FALLBACK_LIMIT){
-        try{localStorage.setItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(asset.path),JSON.stringify(asset));return;}catch{}
+        try{localStorage.setItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(asset.path)),JSON.stringify(asset));return;}catch{}
       }
       throw error;
     }
@@ -204,7 +205,7 @@
       await new Promise((resolve,reject)=>{
         const tx=db.transaction(ASSET_STORE,'readwrite');
         const store=tx.objectStore(ASSET_STORE);
-        for(const asset of assets)store.put(asset);
+        for(const asset of assets)store.put({...asset,path:assetStorageKey(asset.path),originalPath:asset.path});
         tx.oncomplete=resolve;
         tx.onerror=()=>reject(tx.error||new Error('Could not save imported assets'));
         tx.onabort=()=>reject(tx.error||new Error('Asset import was cancelled'));
@@ -224,14 +225,14 @@
   async function readAsset(path){
     try{
       const db=await openAssetDB();
-      const stored=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(path);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read asset'));});
+      const stored=await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly'),request=tx.objectStore(ASSET_STORE).get(assetStorageKey(path));request.onsuccess=()=>resolve(request.result?{...request.result,path}:null);request.onerror=()=>reject(request.error||new Error('Could not read asset'));});
       if(stored)return stored;
     }catch{}
-    try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path))||'null');}catch{return null;}
+    try{return JSON.parse(localStorage.getItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)))||'null');}catch{return null;}
   }
   async function deleteAsset(path){
-    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).delete(path);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
-    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(path));}catch{}
+    try{const db=await openAssetDB();await new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readwrite');tx.objectStore(ASSET_STORE).delete(assetStorageKey(path));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}catch{}
+    try{localStorage.removeItem(ASSET_FALLBACK_PREFIX+encodeURIComponent(assetStorageKey(path)));}catch{}
   }
   function scheduleDraft(){
     if(isRestoringDraft)return;
@@ -250,15 +251,15 @@
         return;
       }
       draftWarningShown=false;
-      const payload={files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
-      localStorage.setItem(KEY,JSON.stringify(payload));els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
+      const payload={workspaceId,files:textFiles.map(f=>({name:f.name,path:f.path,content:f.content,savedContent:f.savedContent})),assets:files.filter(f=>f.binary).map(f=>({name:f.name,path:f.path,byteSize:f.byteSize||0,mimeType:f.mimeType||mime(f.name)})),activePath:active()?.path||null,activeName:active()?.name||null,previewPath:pickPreview()?.path||null,previewName:pickPreview()?.name||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap};
+      localStorage.setItem(KEY+':'+workspaceId,JSON.stringify(payload));if(workspaceId==='legacy')localStorage.setItem(KEY,JSON.stringify(payload));window.MoonlightProjectManager?.persistActiveWorkspace?.();els.savedStatus.textContent=hasDirty()?'Unsaved changes • draft backed up':'All changes saved';
     }catch(e){els.savedStatus.textContent='Draft backup unavailable';}
   }
   async function loadDraft(){
     restoreWarning=false;
     isRestoringDraft=true;
     try{
-      const saved=JSON.parse(localStorage.getItem(KEY)||'null');
+      const saved=JSON.parse(localStorage.getItem(KEY+':legacy')||localStorage.getItem(KEY)||'null');
       if(!saved)return false;
       const savedFiles=Array.isArray(saved.files)?saved.files:[],savedAssets=Array.isArray(saved.assets)?saved.assets:[];
       if(!savedFiles.length&&!savedAssets.length)return false;
@@ -980,6 +981,22 @@
   window.MoonlightStudio={
     ready:studioReady,
     getFiles:()=>files,
+    getWorkspaceId:()=>workspaceId,
+    setWorkspaceId(id){workspaceId=String(id||'legacy');return workspaceId;},
+    captureWorkspace(){syncActive();return {files:files.map(file=>({id:file.id,name:file.name,path:file.path,binary:!!file.binary,content:file.binary?undefined:file.content,savedContent:file.savedContent,imageData:file.binary?file.imageData:undefined,mimeType:file.mimeType||null,byteSize:file.byteSize||0})),activePath:active()?.path||null,previewPath:pickPreview()?.path||null,ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap,autoPreview:els.autoPreview.checked,consoleVisible:els.console.classList.contains('visible'),currentView};},
+    async restoreWorkspace(snapshot,id){
+      workspaceId=String(id||'legacy');
+      clearTimeout(draftTimer);clearTimeout(liveTimer);files=[];activeId=null;previewId=null;els.code.value='';
+      const entries=Array.isArray(snapshot?.files)?snapshot.files:[];
+      for(const item of entries){if(!item||typeof item.name!=='string'||typeof item.path!=='string')continue;
+        if(item.binary){const stored=await readAsset(item.path);const imageData=stored?.imageData||item.imageData||null;if(!imageData)continue;addFile(item.name,'',{path:item.path,binary:true,imageData,mimeType:stored?.mimeType||item.mimeType,byteSize:stored?.byteSize||item.byteSize,quiet:true});}
+        else if(typeof item.content==='string'){const file=addFile(item.name,item.content,{path:item.path,quiet:true});file.id=typeof item.id==='string'?item.id:file.id;file.savedContent=item.savedContent===null?null:(typeof item.savedContent==='string'?item.savedContent:item.content);}
+      }
+      const activeFile=files.find(file=>file.path===snapshot?.activePath)||files.find(file=>!file.binary);
+      previewId=files.find(file=>file.path===snapshot?.previewPath)?.id||files.find(file=>/\\.html?$/i.test(file.name))?.id||null;
+      const ratio=Math.max(25,Math.min(75,parseFloat(snapshot?.ratio)||52));document.documentElement.style.setProperty('--ratio',ratio+'%');$('resize').setAttribute('aria-valuenow',String(Math.round(ratio)));wordWrap=!!snapshot?.wordWrap;els.code.classList.toggle('wrap',wordWrap);els.autoPreview.checked=snapshot?.autoPreview!==false;els.console.classList.toggle('visible',!!snapshot?.consoleVisible);currentView=snapshot?.currentView||'editor';syncMobileLayout();
+      if(activeFile)activate(activeFile.id);else{renderFiles();renderStats();}schedulePreview();scheduleDraft();return true;
+    },
     getActive:()=>active(),
     getPreview:()=>pickPreview(),
     getFileByPath:path=>files.find(f=>f.path===path)||null,
