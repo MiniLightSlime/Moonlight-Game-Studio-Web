@@ -268,7 +268,7 @@ try {
   }
 
   const modalCases = [
-    ['#projectBtn', '#projectModal'],
+    ['#workspaceTabs .workspace-tab-new', '#projectModal'],
     ['[data-open-tool="assets"]', '#assetModal'],
     ['[data-open-tool="diagnostics"]', '#diagnosticsModal'],
     ['[data-open-tool="snippets"]', '#snippetsModal'],
@@ -370,7 +370,7 @@ try {
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#projectModal').evaluate(element => element.contains(document.activeElement)), true, 'Keyboard focus must stay inside the dialog.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
-  await page.waitForFunction(() => document.activeElement?.id === 'projectBtn');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('workspace-tab-new'));
 
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
