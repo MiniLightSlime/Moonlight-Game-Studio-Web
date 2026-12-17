@@ -644,7 +644,8 @@ try {
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
   assert.equal(await page.evaluate(() => window.MoonlightStudio.getWorkspaceId()), workspaceA.id, 'The editor must switch its asset namespace with the project tab.');
   assert.equal(await page.evaluate(() => window.MoonlightProjectManager.getWorkspaceId()), workspaceA.id, 'The project manager must switch to the selected workspace.');
-  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project A');
+  const restoredAFile = await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/note.txt'));
+  assert.equal(restoredAFile?.content, 'Unsaved draft from project A', 'Switching back to A must restore its saved text file: ' + JSON.stringify(restoredAFile));
   assert.equal(await page.evaluate(async () => (await window.MoonlightStudio.readAsset('shared/sprite.png'))?.imageData), 'data:image/png;base64,QUFBQQ==',
     'Project A must retain its own binary asset even when another project uses the same path.');
   await page.waitForFunction(() => document.querySelector('#preview')?.srcdoc.includes('project-a'));
