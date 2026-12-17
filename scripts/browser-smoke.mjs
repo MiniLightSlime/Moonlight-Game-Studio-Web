@@ -193,9 +193,10 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files', 'Save options']) {
+  for (const label of ['Open project manager', 'Open local files']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
+  assert.equal(await page.locator('#saveBtn').getAttribute('aria-label'), 'Save options', 'The Save dropdown must have an explicit accessible name.');
 
   async function assertNoHorizontalOverflow(context) {
     const report = await page.evaluate(() => {
