@@ -186,7 +186,7 @@ assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose t
 assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
 assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must support closing a workspace.');
 assert.doesNotMatch(tools, /workspace-tab-settings/, 'Project tabs should not show a redundant settings gear.');
-assert.doesNotMatch(html, /id="openFolderBtn"/, 'The redundant top-level folder button should be removed.');
+assert.doesNotMatch(html, /id="openFolderBtn"|id="folderInput"/, 'The redundant Folder button and its unused picker should be removed.');
 assert.match(core, /tab\.draggable=true/, 'Code tabs should be rearrangeable with drag and drop.');
 assert.match(core, /collapsed-folders-v1/, 'Project folder collapse state should persist per workspace.');
 assert.match(core, /row\.hidden=parts\.some/, 'Collapsed project folders should hide their descendant files.');
