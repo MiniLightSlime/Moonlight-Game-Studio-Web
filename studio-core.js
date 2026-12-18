@@ -1023,6 +1023,8 @@
     setRatio(currentRatio());
   }
   async function setup(){
+    const shortcutDetails=document.querySelector('.shortcut-details'),shortcutArrow=shortcutDetails?.querySelector('.shortcut-arrow');
+    shortcutDetails?.addEventListener('toggle',()=>{if(shortcutArrow)shortcutArrow.textContent=shortcutDetails.open?'⌃':'⌄';});
     $('sidebarToggle').onclick=()=>setSidebarHidden(!els.sidebar.classList.contains('hidden'));$('openBtn').onclick=openFiles;$('fileInput').addEventListener('change',async e=>{await readInputs([...e.target.files]);e.target.value='';});$('saveFileChoice').onclick=()=>{$('saveMenu').open=false;saveFile();};
     $('newHtmlBtn').onclick=()=>createNew('index.html',starterHTML);
     $('fileRemoveCancel').addEventListener('click',()=>{pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;});
