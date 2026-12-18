@@ -188,6 +188,11 @@ assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must s
 assert.doesNotMatch(tools, /workspace-tab-settings/, 'Project tabs should not show a redundant settings gear.');
 assert.doesNotMatch(html, /id="openFolderBtn"|id="folderInput"/, 'The redundant Folder button and its unused picker should be removed.');
 assert.match(core, /tab\.draggable=true/, 'Code tabs should be rearrangeable with drag and drop.');
+assert.match(core, /moonlight-file-browser-order-v1/, 'Project file ordering should persist per workspace.');
+assert.match(core, /animateListReorder/, 'File and editor tab reordering should animate smoothly while dragging.');
+assert.match(core, /row\.draggable=true/, 'Project files should support drag-and-drop reordering in the sidebar.');
+assert.match(html, /Double-click the divider between Code and Preview to center it/, 'Keyboard shortcuts should explain how to center the editor and preview panes.');
+assert.match(shellCss, /file-entry \.file-select\{flex:0 0 16px;width:14px;height:14px/, 'File-browser selection checkboxes should use compact dimensions.');
 assert.match(core, /collapsed-folders-v1/, 'Project folder collapse state should persist per workspace.');
 assert.match(core, /row\.hidden=parts\.some/, 'Collapsed project folders should hide their descendant files.');
 assert.match(core, /!\/\^sprites/, 'Sprite files should remain in the sidebar but not appear in editor tabs.');
