@@ -401,8 +401,7 @@
     }
     .shortcut-details summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; list-style:none; }
     .shortcut-details summary::-webkit-details-marker { display:none; }
-    .shortcut-arrow { display:inline-block; transition:transform .16s ease; transform:rotate(0deg); }
-    .shortcut-details[open] .shortcut-arrow { transform:rotate(180deg); }
+    .shortcut-arrow { display:inline-block; color:var(--accent); }
     .shortcut-tip { padding:0 3px; color:#a39ac7; font:10px/1.6 var(--mono); font-size:.6875rem; margin-top:.625rem; }
     .tabbar {
       display:flex;
@@ -2245,6 +2244,5 @@
 .tab:active{cursor:grabbing}
 .shortcut-details summary{display:flex;align-items:center;justify-content:space-between}
 .shortcut-details summary::before{content:none!important;display:none!important}
-.shortcut-arrow{color:var(--accent);display:inline-block;transform:rotate(0deg);transition:transform .16s ease}
-.shortcut-details[open] .shortcut-arrow{transform:rotate(180deg)}
-@media(prefers-reduced-motion:reduce){.shortcut-arrow,.tab{transition:none!important}}
+.shortcut-arrow{color:var(--accent);display:inline-block}
+@media(prefers-reduced-motion:reduce){.tab{transition:none!important}}
