@@ -364,6 +364,11 @@
       scrollbar-width:thin;
       padding:0 .4375rem;
     }
+    .file-folder-row { display:flex; align-items:center; width:100%; min-height:1.875rem; padding:0 .5rem; padding-left:calc(.5rem + var(--folder-depth,0)*.75rem); border:0; border-radius:.375rem; background:transparent; color:#9fb2ca; text-align:left; cursor:pointer; font-size:.75rem; }
+    .file-folder-row:hover { background:#1b2b43; color:#e6effb; }
+    .file-folder-icon { width:1rem; color:#77a9df; font-family:var(--mono); }
+    .file-folder-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .file-entry[hidden], .file-folder-row[hidden] { display:none; }
     .file {
       display:flex;
       align-items:center;
@@ -394,6 +399,10 @@
       margin:.875rem .75rem .8125rem;
       padding-top:.875rem;
     }
+    .shortcut-details summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; list-style:none; }
+    .shortcut-details summary::-webkit-details-marker { display:none; }
+    .shortcut-arrow { display:inline-block; transition:transform .16s ease; transform:rotate(0deg); }
+    .shortcut-details[open] .shortcut-arrow { transform:rotate(180deg); }
     .shortcut-tip { padding:0 3px; color:#a39ac7; font:10px/1.6 var(--mono); font-size:.6875rem; margin-top:.625rem; }
     .tabbar {
       display:flex;
@@ -1566,6 +1575,9 @@
       scrollbar-width: none;
     }
     .tabs::-webkit-scrollbar { display: none; }
+    .tab { cursor:grab; }
+    .tab.dragging { opacity:.45; }
+    .tab:active { cursor:grabbing; }
     .tab {
       position: relative;
       display: flex;
