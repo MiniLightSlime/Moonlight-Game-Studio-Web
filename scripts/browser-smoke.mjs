@@ -100,7 +100,7 @@ try {
     'Sprite files should remain in the sidebar without appearing in the editor tab strip.');
   assert.equal(await page.getByRole('button', { name: 'Edit sprites/sprite-notes.txt' }).count(), 1,
     'Sprite files should remain accessible in the sidebar finder.');
-  const assetsFolder = page.getByRole('button', { name: 'Collapse folder assets' });
+  const assetsFolder = page.locator('#fileList .file-folder-row[aria-label="Collapse folder assets"]').first();
   await assetsFolder.click();
   assert.equal(await page.getByRole('button', { name: 'Edit assets/ui/nested.txt' }).evaluate(element => element.closest('.file-entry').hidden), true,
     'Collapsing a project folder should hide its nested files.');
