@@ -89,10 +89,9 @@ try {
   assert.equal(await page.locator('#fileSelectionCount').textContent(), '1 selected');
   await page.locator('#fileList .file-select').nth(1).uncheck();
   assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
-  assert.equal(await page.locator('#openFolderBtn').isVisible(), true, 'Folder import should be a direct action beside Open.');
+  assert.equal(await page.locator('#openFolderBtn').count(), 0, 'The redundant Folder button should not be present.');
+  assert.equal(await page.locator('#folderInput').count(), 0, 'The removed Folder action should not leave an unused picker behind.');
   assert.equal(await page.locator('#openMenu').count(), 0, 'The Open dropdown should be removed.');
-  assert.equal(await page.locator('#folderInput').evaluate(input => input.hasAttribute('webkitdirectory')), true,
-    'The direct folder action should retain native folder selection.');
   await page.locator('#saveBtn').click();
   assert.equal(await page.locator('#saveMenu').getAttribute('open'), '');
   assert.equal(await page.locator('#saveFileChoice').isVisible(), true);
