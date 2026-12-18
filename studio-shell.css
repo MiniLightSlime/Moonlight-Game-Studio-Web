@@ -2206,3 +2206,19 @@
     max-height: 22%;
   }
 }
+
+
+/* Multi-select project files without changing the active editor tab. */
+.file-entry{display:flex;align-items:center;gap:3px;min-width:0;padding-left:calc(var(--file-depth,0)*12px)}
+.file-entry .file-select{flex:0 0 14px;width:14px;height:14px;margin:0;accent-color:var(--accent,#79a9ed);cursor:pointer}
+.file-entry .file{flex:1;min-width:0}
+.file-entry.selected-for-action .file{background:var(--selected,rgba(104,151,220,.13))}
+.file-selection-status{min-height:18px;padding:3px 2px 5px;color:var(--muted);font-size:11px}
+
+
+/* Project file multi-selection: one indentation source and comfortable touch targets. */
+.file-entry{padding-left:calc(var(--file-depth,0)*14px)}
+.file-entry .file-select{flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;margin:0 3px 0 0}
+.file-selection-actions{display:flex;flex-wrap:wrap;gap:5px;padding:3px 2px 7px}
+.file-selection-actions[hidden]{display:none}
+.file-selection-actions .btn{min-height:30px}

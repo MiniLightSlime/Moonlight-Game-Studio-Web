@@ -41,13 +41,12 @@ assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit con
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
 assert.match(topbarMarkup, /<div class="topbar-actions"[^>]*role="group"[^>]*aria-label="Main studio actions"/, 'The main project actions should remain a labeled group.');
-for (const id of ['projectBtn', 'openBtn', 'saveBtn']) {
+for (const id of ['openBtn', 'saveBtn']) {
   assert.match(topbarMarkup, new RegExp('id="' + id + '"[^>]*aria-label='), id + ' needs an explicit accessible name.');
 }
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</header>')[0] || '';
-assert.match(topbarActions, /id="projectBtn"/, 'Project should remain in the top bar.');
 for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 4, 'The top bar should contain the project/file actions and the Open folder dropdown.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 3, 'The top bar should contain direct file, folder, and save actions.');
 assert.match(topbarActions, /class="btn primary topbar-action menu-caret" id="saveBtn"/, 'Save should keep its primary color treatment inside the dropdown.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
@@ -93,7 +92,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['openMenu', 'openFolderChoice', 'saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['openFolderBtn', 'saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 assert.match(html, /Save as standalone HTML/, 'Save options should expose standalone HTML export.');
 }
@@ -111,9 +110,12 @@ assert.doesNotMatch(html, /Generate offline \/ PWA files|buildPwaBtn|buildSavePr
 const activateBlock = extract(core, 'function activate(id){', 'function closeFile(id)');
 assert.doesNotMatch(activateBlock, /schedulePreview|previewId/,
   'Changing the active editor file must not change or restart the live preview.');
+assert.match(html, /id="fileInput"[^>]*multiple/, 'The native file picker should allow selecting multiple files.');
+assert.match(html, /id="fileSelectionCount"/, 'Project files should show the current multi-selection count.');
+assert.match(core, /const selectedFileIds=new Set\(\)/, 'Project files should maintain a multi-selection set.');
+assert.match(core, /className='file-entry'/, 'Project file rows should expose independent selection controls.');
 assert.match(html, /id="openBtn"[^>]*Open local files/, 'Open should launch the file picker directly.');
-assert.match(html, /id="openFolderChoice"/, 'Open should also provide a folder picker without a modal prompt.');
-assert.match(html, /id="openMenu"[\s\S]*id="openFolderChoice"/, 'Folder selection should live in the Open dropdown.');
+assert.match(html, /id="openFolderBtn"/, 'Folder import should be directly accessible without a dropdown.');
 assert.match(html, /id="saveMenu"[\s\S]*id="saveFileChoice"[\s\S]*id="saveStandaloneChoice"[\s\S]*id="saveProjectChoice"/, 'Save should expose its options in an anchored dropdown.');
 assert.doesNotMatch(html, /versionInput|versionStep|version-field|versioned save/i, 'Per-file automatic versioning controls should be removed.');
 assert.doesNotMatch(core, /versionedName|nextVersion|versionInput|versionStep|Versioned file/, 'Per-file versioned export logic should be removed from the editor core.');
@@ -135,7 +137,9 @@ assert.match(core, /\.mov/);
 assert.match(html, /id="fileRemoveCheck"[^>]*hidden[^>]*role="group"/, 'Project-file removal should use an in-app confirmation check.');
 assert.match(html, /<main class="workspace">\s*<div class="file-remove-check"/s, 'The file-removal check must remain visible even when the sidebar is collapsed.');
 assert.match(core, /Remove .* from this project/, 'The in-app project-file check should identify the file being removed.');
-assert.match(core, /function removePendingFile\(\)/, 'Project-file removal should only proceed from the in-app confirmation action.');
+assert.match(core, /async function removePendingFile\(\)/, 'Project-file removal should only proceed from the in-app confirmation action.');
+assert.match(core, /selectedFileIds\.delete\(id\)/, 'Individual file removal must clear stale multi-selection state.');
+assert.match(core, /Asset cleanup failed in IndexedDB/, 'Asset deletion failures must be surfaced instead of silently ignored.');
 assert.doesNotMatch(core, /confirm\(['"]Remove /, 'Removing project files must not use a browser confirmation popup.');
 assert.match(html, /id="assetDeleteConfirm"[^>]*hidden[^>]*role="group"/, 'Asset removal should use an inline confirmation area.');
 assert.match(html, /id="assetSelectAll"/, 'The asset browser should support selecting all visible assets.');
@@ -170,8 +174,41 @@ assert.match(core, /assetStorageKey=\(path,owner=workspaceId\)=>owner\+'::'\+pat
 assert.match(tools, /createWorkspaceFromData\(/, 'Creating or importing a project must open an independent workspace instead of replacing the active one.');
 assert.match(tools, /core\.restoreWorkspace\(record\.snapshot,nextId\)/, 'Switching projects must restore that project’s independent editor and preview state.');
 assert.match(tools, /queueWorkspacePersist\(\)/, 'Workspace edits must be queued for automatic durable recovery.');
-assert.match(tools, /workspaceManifest\.ids\.push\(workspaceId\)/, 'New projects must remain open alongside existing workspaces.');
+assert.match(tools, /ids:\[\.\.\.previousManifest\.ids,nextId\]/, 'New projects must remain open alongside existing workspaces.');
+assert.match(tools, /Project recovery storage could not be read/, 'Workspace read failures must preserve the saved project manifest.');
+assert.match(tools, /await writeWorkspace\(\{id:nextId/, 'New workspaces must be persisted before they are added to the open-project manifest.');
+assert.match(tools, /await deleteWorkspaceRecord\(nextId\)/, 'Failed project creation must clean up its incomplete workspace record.');
+assert.match(tools, /createProjectBtn'\)\.hidden=true/, 'Project settings must not expose the project creation action.');
 assert.match(tools, /id="workspaceTabs"|workspace-tabs/, 'The interface must expose independent open-project tabs.');
+assert.match(core, /files\.sort\(\(a,b\)=>a\.path\.localeCompare/, 'Project files should be sorted by full path.');
+assert.match(core, /file-folder-row/, 'Project files should render their directory hierarchy.');
+assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose their folder path.');
+assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
+assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must support closing a workspace.');
+assert.match(tools, /workspace-tab-settings/, 'Project settings must remain accessible after removing the old toolbar button.');
+assert.match(tools, /shell\.dataset\.workspaceId=id/, 'Project tabs must expose stable workspace identifiers for accessible automation and state tracking.');
+assert.match(tools, /Reopen project…/, 'Closed workspaces must remain recoverable from the project tabs.');
+assert.match(tools, /current project could not be saved/i, 'Project switching and creation must stop when workspace persistence fails.');
+assert.match(core, /hasRestoreWarning:\(\)=>restoreWarning/, 'Workspace restoration must expose its recovery warning state to the project manager.');
+assert.match(tools, /if\(!core\.hasRestoreWarning\?\.\(\)\)core\.showToast\('Switched to '/, 'A successful switch must not overwrite a missing-asset recovery warning.');
+assert.match(tools, /await core\.restoreWorkspace\(previousSnapshot,previousId\)/, 'Failed workspace switches must restore the previous project.');
+assert.match(tools, /initial project recovery snapshot could not be saved/i, 'The first workspace snapshot must be persisted before initialization is treated as successful.');
+assert.doesNotMatch(core, /other\.content=other\.content\.split\(oldPath\)\.join\(nextPath\)/, 'File renaming must not rewrite arbitrary matching substrings in source files.');
+assert.match(core, /studio:file-renamed/, 'File rename events must allow project metadata to stay synchronized.');
+assert.match(core, /document\.dispatchEvent\(new CustomEvent\('studio:file-renamed'/, 'File rename events must reach the project manager listener.');
+assert.match(tools, /project\.startFile===oldPath\)\{project\.startFile=nextPath/, 'Renaming a project start page must update project metadata.');
+assert.match(tools, /find\(file=>!file\.binary&&\/\\\.html\?\$\/i\.test\(file\.name\)/, 'Project creation must correctly find an HTML fallback start page.');
+
+assert.match(core, /function selectAllFiles\(/, 'Project file selection must support selecting all files.');
+assert.match(core, /function removeSelectedFiles\(/, 'Project file selection must provide a bulk removal action.');
+assert.match(html, /id="fileBulkRemoveCheck"/, 'Bulk file removal must use an in-app confirmation.');
+assert.match(html, /id="fileSelectAll"/, 'Project files must expose a select-all action.');
+assert.match(studioCss, /\.workspace-tab-close/, 'Project tabs must style a separate close control.');
+assert.match(core, /projectedBytes-oldBytes\+newBytes/, 'Replacing an existing file must not double-count its previous size.');
+assert.match(core, /Their file entries were kept/, 'Missing binary assets must remain visible during workspace restoration.');
+assert.doesNotMatch(topbarMarkup, /id="projectBtn"/, 'The redundant Project button should be removed.');
+assert.match(spriteEditor, /#F3F4F6/);
+
 assert.doesNotMatch(tools, /saveAsset\([^;]+\)\.catch\(\(\) => \{\}\)/, 'Project import must not silently ignore asset storage failures.');
 assert.match(tools, /document\.addEventListener\('keydown', event => \{\s*if \(event\.key !== 'Tab'\)/, 'Modal dialogs must trap keyboard focus.');
 assert.match(tools, /sibling\.inert = true/, 'The page behind an open dialog must be inert.');

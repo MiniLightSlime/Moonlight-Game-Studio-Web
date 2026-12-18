@@ -71,14 +71,28 @@ try {
   assert.equal(await page.locator('#openChoiceModal').count(), 0, 'Open should no longer show a centered choice modal.');
   assert.equal(await page.locator('#fileInput').getAttribute('multiple'), '', 'The direct file picker should allow multiple files.');
   await page.evaluate(() => { window.showOpenFilePicker = undefined; });
+  const initialProjectFileCount = await page.locator('#fileList .file-entry').count();
   const openChooserPromise = page.waitForEvent('filechooser');
   await page.locator('#openBtn').click();
   const openChooser = await openChooserPromise;
-  await openChooser.setFiles({ name: 'opened-through-open.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><title>Opened</title>') });
-  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html'));
-  await page.locator('#openMenu > summary').click();
-  assert.equal(await page.locator('#openFolderChoice').isVisible(), true, 'Folder selection should remain available in the Open dropdown.');
-  await page.keyboard.press('Escape');
+  await openChooser.setFiles([
+    { name: 'opened-through-open.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><title>Opened</title>') },
+    { name: 'opened-style.css', mimeType: 'text/css', buffer: Buffer.from('body { color: navy; }') }
+  ]);
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('opened-through-open.html') && window.MoonlightStudio.getFileByPath('opened-style.css'));
+  assert.equal(await page.locator('#fileList .file-entry').count(), initialProjectFileCount + 2, 'Opening multiple files should add each selected file without removing the starter file.');
+  await page.locator('#fileList .file-select').nth(0).check();
+  await page.locator('#fileList .file-select').nth(1).check();
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), '2 selected', 'Project files should support selecting multiple files at once.');
+  assert.equal(await page.locator('#activeFileName').textContent(), 'opened-through-open.html', 'Selecting files should not switch the active editor file.');
+  await page.locator('#fileList .file-select').nth(0).uncheck();
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), '1 selected');
+  await page.locator('#fileList .file-select').nth(1).uncheck();
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
+  assert.equal(await page.locator('#openFolderBtn').isVisible(), true, 'Folder import should be a direct action beside Open.');
+  assert.equal(await page.locator('#openMenu').count(), 0, 'The Open dropdown should be removed.');
+  assert.equal(await page.locator('#folderInput').evaluate(input => input.hasAttribute('webkitdirectory')), true,
+    'The direct folder action should retain native folder selection.');
   await page.locator('#saveBtn').click();
   assert.equal(await page.locator('#saveMenu').getAttribute('open'), '');
   assert.equal(await page.locator('#saveFileChoice').isVisible(), true);
@@ -194,7 +208,7 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   assert.equal(await page.locator('#mobileTabs [data-view="editor"]').getAttribute('aria-pressed'), 'true');
 
-  for (const label of ['Open project manager', 'Open local files']) {
+  for (const label of ['Open local files']) {
     assert.equal(await page.getByRole('button', { name: label }).count(), 1, 'Missing accessible action: ' + label);
   }
   assert.equal(await page.locator('#saveBtn').getAttribute('aria-label'), 'Save options', 'The Save dropdown must have an explicit accessible name.');
@@ -267,7 +281,7 @@ try {
   }
 
   const modalCases = [
-    ['#projectBtn', '#projectModal'],
+    ['#workspaceTabs .workspace-tab-new', '#projectModal'],
     ['[data-open-tool="assets"]', '#assetModal'],
     ['[data-open-tool="diagnostics"]', '#diagnosticsModal'],
     ['[data-open-tool="snippets"]', '#snippetsModal'],
@@ -354,7 +368,7 @@ try {
   await page.waitForFunction(() => document.activeElement?.dataset.openTool === 'sprites');
   assert.equal(await page.locator('#pixelEditorModal [role="dialog"]').getAttribute('aria-modal'), 'false');
 
-  const projectButton = page.getByRole('button', { name: 'Open project manager' });
+  const projectButton = page.locator('#workspaceTabs .workspace-tab-new');
   await projectButton.click();
   await page.waitForFunction(() => {
     const modal = document.querySelector('#projectModal');
@@ -369,7 +383,7 @@ try {
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#projectModal').evaluate(element => element.contains(document.activeElement)), true, 'Keyboard focus must stay inside the dialog.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
-  await page.waitForFunction(() => document.activeElement?.id === 'projectBtn');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('workspace-tab-new'));
 
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
@@ -391,6 +405,7 @@ try {
   assert.equal(await page.locator('#assetSelectionCount').textContent(), '2 selected');
   assert.equal(await page.locator('#assetSelectAll').evaluate(element => element.indeterminate), true,
     'Select visible should expose a partial-selection state.');
+  const expectedRemainingAsset = await page.locator('#assetList .asset-row').evaluateAll(rows => rows.find(row => !row.querySelector('.asset-select input')?.checked)?.textContent?.trim() || '');
   await page.locator('#assetRemoveSelectedBtn').click();
   await page.locator('#assetDeleteConfirm').waitFor({ state: 'visible' });
   assert.match(await page.locator('#assetDeleteSummary').textContent(), /Remove 2 selected assets/);
@@ -402,8 +417,8 @@ try {
   await page.locator('#assetConfirmRemoveBtn').click();
   await page.waitForFunction(() => document.querySelector('#assetSummary')?.textContent === '1 asset in this project');
   assert.equal(await page.locator('#assetList .asset-row').count(), 1);
-  assert.match(await page.locator('#assetList').textContent(), /logo\.svg/,
-    'Unselected assets should remain in the project.');
+  assert.equal((await page.locator('#assetList .asset-row').first().textContent()).trim(), expectedRemainingAsset,
+    'The exact unselected asset should remain in the project.');
   assert.equal(browserDialogs.length, dialogsBeforeAssetRemoval,
     'Bulk asset removal should use the in-app check instead of a browser dialog.');
   await page.locator('#assetSelectAll').check();
@@ -437,6 +452,15 @@ try {
   assert.equal(browserDialogs.length, dialogsBeforeFileRemoval,
     'Project-file removal should use the in-app check instead of a browser dialog.');
   assert.equal(await page.locator('#fileRemoveCheck').isVisible(), false);
+  await page.evaluate(() => window.MoonlightStudio.addFile('bulk-remove.txt', 'temporary', { path: 'bulk-remove.txt', isNew: true, quiet: true }));
+  await page.locator('#fileList .file-select[aria-label="Select bulk-remove.txt"]').check();
+  await page.locator('#fileRemoveSelected').click();
+  await page.locator('#fileBulkRemoveCheck').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#fileBulkRemoveText').textContent(), /unsaved changes that will be discarded/,
+    'Bulk removal must warn when selected files contain unsaved edits.');
+  await page.locator('#fileBulkRemoveConfirm').click();
+  await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('bulk-remove.txt') === null);
+  assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
 
   await page.setViewportSize({ width: 390, height: 900 });
   await page.evaluate(async () => {
@@ -487,7 +511,7 @@ try {
     'Changing the active editor file must not reload the running program.');
   assert.equal(await runningPreview.locator('#runtime-state').textContent(), '1',
     'Runtime state must survive switching between HTML, CSS, and JavaScript editor files.');
-  await projectButton.click();
+  await page.locator('#workspaceTabs .workspace-tab-shell:has(.workspace-tab.active) .workspace-tab-settings').click();
   await page.locator('#projectStartFile').selectOption('alt.html');
   await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'alt.html');
   await page.frameLocator('#preview').locator('#alternate-page').waitFor();
@@ -615,6 +639,35 @@ try {
   });
   assert.equal(workspaceB.asset, 'data:image/png;base64,QkJCQg==', 'Project B must be able to read its asset immediately after saving it.');
   assert.notEqual(workspaceA.id, workspaceB.id, 'Each project must receive a distinct workspace identity.');
+  const failedSaveSwitch = await page.evaluate(async targetId => {
+    const originalPut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () { throw new DOMException('Simulated storage quota failure', 'QuotaExceededError'); };
+    try { await window.MoonlightProjectManager.switchWorkspace(targetId); return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: null }; }
+    catch (error) { return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: error.message }; }
+    finally { IDBObjectStore.prototype.put = originalPut; }
+  }, workspaceA.id);
+  assert.equal(failedSaveSwitch.activeId, workspaceB.id, 'A failed workspace save must prevent switching away from the active project.');
+  assert.match(failedSaveSwitch.error, /could not be saved/i, 'A failed workspace save must explain why switching was cancelled.');
+  const failedRestoreSwitch = await page.evaluate(async targetId => {
+    const core = window.MoonlightStudio, originalRestore = core.restoreWorkspace;
+    core.restoreWorkspace = async (snapshot, id) => {
+      if (id === targetId) throw new Error('Simulated workspace restoration failure');
+      return originalRestore(snapshot, id);
+    };
+    try {
+      await window.MoonlightProjectManager.switchWorkspace(targetId);
+      return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: null };
+    } catch (error) {
+      return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: error.message };
+    } finally {
+      core.restoreWorkspace = originalRestore;
+    }
+  }, workspaceA.id);
+  assert.equal(failedRestoreSwitch.activeId, workspaceB.id, 'A failed workspace restore must roll back to the previous active project.');
+  assert.match(failedRestoreSwitch.error, /Could not switch projects/i, 'A failed workspace restore must report that switching was cancelled.');
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content), 'Unsaved draft from project B',
+    'A failed workspace restore must preserve the previous project contents.');
+
   const savedPreviewA = await page.evaluate(id => localStorage.getItem('offline-html-studio-page-data-v1:' + id + ':index.html'), workspaceA.id);
   assert.ok(savedPreviewA && JSON.parse(savedPreviewA)['workspace-marker'] === 'project-a',
     'The outgoing preview must flush its page storage before another project is opened: ' + String(savedPreviewA));
@@ -684,6 +737,38 @@ try {
   await page.evaluate(() => window.MoonlightProjectManager.persistActiveWorkspace());
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
+
+  assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
+  const workspaceATab = page.locator('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + workspaceA.id + '"]');
+  await workspaceATab.locator('.workspace-tab-settings').click();
+  await page.locator('#projectModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
+  await page.getByRole('button', { name: 'Close project manager' }).click();
+  await workspaceATab.locator('.workspace-tab-close').click();
+  await page.waitForFunction(id => !document.querySelector('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + id + '"]'), workspaceA.id);
+  await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
+  await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id &&
+    !!document.querySelector('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + id + '"]'), workspaceA.id);
+  const assetLossCheck = await page.evaluate(async key => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open('offline-html-studio-assets-v1', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    await new Promise((resolve, reject) => { const tx = db.transaction('assets', 'readwrite'); tx.objectStore('assets').delete(key); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+    localStorage.removeItem('offline-html-studio-asset-fallback-v1:' + encodeURIComponent(key));
+    return await window.MoonlightStudio.readAsset('shared/sprite.png');
+  }, workspaceA.key);
+  assert.equal(assetLossCheck, null, 'The missing-asset fixture must remove both IndexedDB and localStorage fallback copies.');
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
+  await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
+  const recoveryState = await page.evaluate(() => ({
+    warning: window.MoonlightStudio.hasRestoreWarning(),
+    toast: document.querySelector('#toast')?.textContent || '',
+    asset: window.MoonlightStudio.getFileByPath('shared/sprite.png')?.binary
+  }));
+  assert.equal(recoveryState.warning, true,
+    'Missing-asset recovery must remain observable after a project switch: ' + JSON.stringify(recoveryState));
+  assert.match(recoveryState.toast, /file entries were kept/,
+    'The missing-asset recovery message must remain visible after the project switch.');
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/sprite.png')?.binary), true, 'A missing binary asset must retain its project file entry after restoration.');
+  await page.evaluate(async () => window.MoonlightStudio.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: 'data:image/png;base64,QUFBQQ==', mimeType: 'image/png', byteSize: 4 }));
 
   await page.locator('[data-open-tool="build"]').click();
   await page.locator('#buildModal').waitFor({ state: 'visible' });

@@ -4,8 +4,9 @@
 
 The application is a browser-first workspace made from local files:
 
-- `index.html` contains the original editor shell, code editor, preview, console, draft recovery, and asset storage.
-- `studio-tools.js` adds project management, templates, asset browsing, sprite slicing, diagnostics, snippets, and static web ZIP export.
+- `index.html` contains the original editor shell, code editor, preview, and console.
+- `studio-core.js` owns editor state, browser draft recovery, IndexedDB-backed asset storage, and the core editor bridge.
+- `studio-tools.js` adds the workspace manager, project recovery/close/reopen flow, templates, asset browsing, sprite slicing, diagnostics, snippets, and static web ZIP export.
 - `sprite-editor.js` provides a separate pixel-art editor that uses the core asset bridge to import and save project sprites.
 - `studio-tools.css` contains the additional tool and modal styling, including the pixel-art workspace.
 - The application shell keeps project/file actions in the header, studio-tool launchers in the sidebar, and the project file list directly beneath them.

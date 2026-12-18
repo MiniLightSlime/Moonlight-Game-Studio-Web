@@ -4,6 +4,19 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.4.3] - 2026-12-18
+
+### Fixed
+- Preserve missing-asset recovery warnings when switching projects instead of replacing them with a success notification.
+- Roll back failed workspace switches and restore the previously active project when recovery or tab persistence fails.
+- Keep the configured starting page synchronized when its file is renamed.
+- Restrict automatic source-reference updates during file renames to exact quoted paths, avoiding unrelated text replacement.
+- Report partial bulk file-removal failures without presenting the operation as a complete success.
+- Correct the HTML fallback-page match used when a new or imported project has no valid configured start page.
+
+### Improved
+- Expand browser smoke and static validation coverage for recovery warnings, failed project switches, file renames, and fallback start-page selection.
+
 ## [0.4.2] - 2026-12-17
 
 ### Added

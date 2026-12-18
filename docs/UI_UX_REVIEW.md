@@ -29,6 +29,11 @@ This document records the UI/UX, accessibility, responsive-design, and maintaina
 - Extracted starter templates into `studio-templates.js` and reusable code examples into `studio-snippets.js`.
 - Updated the HTML shell to load the modules in dependency order.
 - Increased practical touch target sizes for file and tool rows and enlarged tab-close hit areas.
+- Added multi-select checkboxes to project files with Select all, Clear, and a guarded Remove selected workflow; selection does not change the active editor file.
+- Added per-project settings and close controls to every project tab. Closed workspaces retain their IndexedDB recovery snapshot and can be reopened from the project-tab selector; at least one workspace must remain open.
+- Improved workspace-save failure handling so a failed recovery write blocks project switching or project creation and reports the problem.
+- Kept missing or unreadable binary asset entries visible during workspace restoration and warned the user instead of silently dropping them.
+- Corrected project file indentation so hierarchy is applied once, and expanded file-selection hit areas to 24 × 24 CSS pixels.
 - Improved narrow-screen toolbar wrapping, mobile spacing, dialog overscroll containment, stable dialog scrollbars, and wrapping for status metadata and toast messages.
 - Added visible keyboard focus, reduced-motion refinements, and forced-colors support.
 - Added explicit `aria-controls` and `aria-pressed` semantics to the mobile Code / Preview controls and synchronized their state as the view changes.
@@ -37,7 +42,7 @@ This document records the UI/UX, accessibility, responsive-design, and maintaina
 
 ## Verification
 
-- GitHub Actions static validation and Playwright browser smoke tests passed on the PR head before the release metadata update.
+- GitHub Actions static validation passed on the updated PR changes. Playwright browser smoke tests were expanded for project-tab close/reopen, missing-asset recovery, failed-save protection, and bulk file removal; the latest browser run is the final acceptance check.
 - The browser suite covers responsive widths from 320px through desktop, visible workspace and dialog control names, all six dialogs, mobile view state, keyboard dialog behavior, project preview and navigation, ES module imports, clicker save restoration, and PWA path-conflict safety.
 - The release metadata update is limited to the app version, `VERSION`, changelog, and release documentation; the final PR checks provide the authoritative test result.
 - The release packaging workflow is updated to verify that every extracted editor module is included in the distributable ZIP.
@@ -46,6 +51,7 @@ This document records the UI/UX, accessibility, responsive-design, and maintaina
 ## Follow-up opportunities
 
 These remain separate follow-ups because they need focused implementation and verification:
-- Introduce isolated, persistent project workspaces before adding simultaneous project tabs; files, binary assets, preview data, editor selection, and unsaved drafts must be scoped to each project.
+- Add targeted fault-injection coverage for browser storage quota failures, corrupt assets, mixed valid/invalid imports, and near-limit file replacement.
 - Consolidate historical CSS sections after capturing reference screenshots and verifying every tool modal and sprite-editor state.
+- Split the largest editor and tools modules along tested responsibility boundaries; avoid a mechanical split that changes script initialization or the public core bridge.
 - Add a lightweight performance budget for initial script parse/execute time and large project previews, then benchmark representative project sizes.

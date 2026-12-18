@@ -2035,3 +2035,31 @@ button, input, select, textarea:not(#code) {
   .workspace-tabs { order: 3; flex-basis: 100%; max-width: 100%; }
   .topbar { flex-wrap: wrap; }
 }
+
+/* Project file tree and workspace creation */
+.file-folder-row{display:flex;align-items:center;gap:7px;min-height:27px;padding:4px 8px 4px calc(9px + var(--folder-depth,0) * 14px);color:var(--muted);font-size:var(--font-size-xs);font-weight:650;letter-spacing:.025em}
+.file-folder-icon{color:var(--accent);font-size:12px}
+.file-folder-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file{padding-left:calc(9px + var(--file-depth,0) * 14px)}
+.workspace-tab-new{border-style:dashed;color:var(--accent);background:transparent}
+.workspace-tab-new:hover{background:var(--surface);color:var(--text)}
+/* Complete, coordinated 32-color pixel-art palette */
+.pixel-palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.pixel-swatch{width:100%;aspect-ratio:1;min-width:0;min-height:30px;border:1px solid #ffffff38;border-radius:6px;cursor:pointer;box-shadow:inset 0 0 0 1px #00000018}
+.pixel-swatch:hover{transform:translateY(-1px);border-color:var(--text)}
+.pixel-swatch[aria-pressed="true"],.pixel-swatch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+
+/* Close controls remain separate from project-tab activation. */
+.workspace-tab-shell{display:flex;align-items:center;flex:0 0 auto;max-width:230px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--panel,transparent)}
+.workspace-tab-shell .workspace-tab{border:0;border-radius:0;min-width:0;max-width:145px}
+.workspace-tab-settings,.workspace-tab-close{flex:0 0 28px;align-self:stretch;border:0;border-left:1px solid var(--border);background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
+.workspace-tab-settings:hover{background:var(--surface);color:var(--text)}
+.workspace-tab-close:hover{background:var(--danger-bg,rgba(190,70,70,.18));color:var(--danger,#e58b8b)}
+.workspace-tab-settings:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.workspace-tab-close:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.workspace-reopen{flex:0 0 auto;max-width:150px;min-width:110px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+@media(max-width:740px){.workspace-tabs{max-width:100%;}.workspace-tab-shell{max-width:190px}.workspace-tab-shell .workspace-tab{max-width:130px}.workspace-reopen{max-width:125px}}
+
+/* The shared project dialog has distinct creation and settings modes. */
+#createProjectBtn[hidden] { display: none !important; }
