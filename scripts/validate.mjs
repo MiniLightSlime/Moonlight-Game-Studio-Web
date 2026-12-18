@@ -194,6 +194,7 @@ assert.match(tools, /await core\.restoreWorkspace\(previousSnapshot,previousId\)
 assert.match(tools, /initial project recovery snapshot could not be saved/i, 'The first workspace snapshot must be persisted before initialization is treated as successful.');
 assert.doesNotMatch(core, /other\.content=other\.content\.split\(oldPath\)\.join\(nextPath\)/, 'File renaming must not rewrite arbitrary matching substrings in source files.');
 assert.match(core, /studio:file-renamed/, 'File rename events must allow project metadata to stay synchronized.');
+assert.match(core, /document\.dispatchEvent\(new CustomEvent\('studio:file-renamed'/, 'File rename events must reach the project manager listener.');
 assert.match(tools, /project\.startFile===oldPath\)\{project\.startFile=nextPath/, 'Renaming a project start page must update project metadata.');
 assert.match(tools, /find\(file=>!file\.binary&&\/\\\.html\?\$\/i\.test\(file\.name\)/, 'Project creation must correctly find an HTML fallback start page.');
 
