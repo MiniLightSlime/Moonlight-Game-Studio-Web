@@ -186,6 +186,7 @@ assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose t
 assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
 assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must support closing a workspace.');
 assert.match(tools, /workspace-tab-settings/, 'Project settings must remain accessible after removing the old toolbar button.');
+assert.match(tools, /shell\.dataset\.workspaceId=id/, 'Project tabs must expose stable workspace identifiers for accessible automation and state tracking.');
 assert.match(tools, /Reopen project…/, 'Closed workspaces must remain recoverable from the project tabs.');
 assert.match(tools, /current project could not be saved/i, 'Project switching and creation must stop when workspace persistence fails.');
 assert.match(core, /hasRestoreWarning:\(\)=>restoreWarning/, 'Workspace restoration must expose its recovery warning state to the project manager.');
