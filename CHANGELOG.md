@@ -4,6 +4,19 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.4.4] - 2026-12-18
+
+### Improved
+- Refresh the workspace with a unified midnight, sapphire, and ice-blue visual system, consistent spacing and control sizing, and shared typography.
+- Allow editor file tabs to be rearranged with drag and drop, preserving their order per workspace.
+- Make Project Files folders collapsible, including Sprites, while keeping sprite assets available in the sidebar finder.
+
+### Fixed
+- Remove redundant Folder and project-settings gear controls while keeping project settings accessible from the active project tab.
+- Show the expanded or collapsed state of Keyboard shortcuts with a matching directional indicator.
+- Keep sprite assets out of the editor tab strip without hiding them from Project Files.
+- Update regression coverage for the revised navigation and workspace interactions.
+
 ## [0.4.3] - 2026-12-18
 
 ### Fixed
