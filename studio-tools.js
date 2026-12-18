@@ -487,7 +487,7 @@
       workspaceId='legacy';core.setWorkspaceId(workspaceId);
       if(!workspaceManifest.ids.includes('legacy'))workspaceManifest.ids.unshift('legacy');
       workspaceManifest.activeId='legacy';
-      await persistActiveWorkspace();
+      if(!(await persistActiveWorkspace()))throw new Error('The initial project recovery snapshot could not be saved. Keep this tab open and export an .mgsp backup before reloading.');
     }
     $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
     saveWorkspaceManifest();updateProjectUI();
