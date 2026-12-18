@@ -46,7 +46,7 @@ for (const id of ['openBtn', 'saveBtn']) {
 }
 const topbarActions = topbarMarkup.split('<div class="topbar-actions"')[1]?.split('</header>')[0] || '';
 for (const id of ['openBtn', 'saveBtn']) assert.match(topbarActions, new RegExp('id="' + id + '"'), id + ' should remain in the top bar.');
-assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 3, 'The top bar should contain direct file, folder, and save actions.');
+assert.equal((topbarActions.match(/class="[^"]*topbar-action/g) || []).length, 2, 'The top bar should contain only the direct file-open and save actions.');
 assert.match(topbarActions, /class="btn primary topbar-action menu-caret" id="saveBtn"/, 'Save should keep its primary color treatment inside the dropdown.');
 assert.doesNotMatch(topbarMarkup, /data-open-tool=/, 'Studio tools should no longer crowd the main action bar.');
 const sideToolsMarkup = html.match(/<nav class="side-tools"[^>]*aria-label="Studio tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
@@ -92,7 +92,7 @@ assert.deepEqual(missingIds, [], 'Tool JavaScript references missing HTML IDs.')
 const missingSpriteIds = [...new Set([...spriteEditor.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
   .filter(id => !idSet.has(id));
 assert.deepEqual(missingSpriteIds, [], 'Pixel sprite editor references missing HTML IDs.');
-for (const id of ['openFolderBtn', 'saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
+for (const id of ['saveMenu', 'saveFileChoice', 'saveStandaloneChoice', 'saveProjectChoice', 'projectModal', 'assetModal', 'diagnosticsModal', 'snippetsModal', 'buildModal', 'buildExportZip', 'sliceSpritesBtn', 'assetSelectAll', 'assetSelectionCount', 'assetRemoveSelectedBtn', 'assetDeleteConfirm', 'assetDeleteAcknowledge', 'assetCancelRemoveBtn', 'assetConfirmRemoveBtn', 'fileRemoveCheck', 'fileRemoveCheckText', 'fileRemoveCancel', 'fileRemoveConfirm', 'pixelEditorModal', 'pixelCanvas', 'pixelGridCanvas', 'pixelPalette', 'pixelSaveBtn', 'pixelDownloadBtn']) {
   assert.ok(idSet.has(id), 'Missing expected tool interface: ' + id);
 assert.match(html, /Save as standalone HTML/, 'Save options should expose standalone HTML export.');
 }
@@ -115,14 +115,14 @@ assert.match(html, /id="fileSelectionCount"/, 'Project files should show the cur
 assert.match(core, /const selectedFileIds=new Set\(\)/, 'Project files should maintain a multi-selection set.');
 assert.match(core, /className='file-entry'/, 'Project file rows should expose independent selection controls.');
 assert.match(html, /id="openBtn"[^>]*Open local files/, 'Open should launch the file picker directly.');
-assert.match(html, /id="openFolderBtn"/, 'Folder import should be directly accessible without a dropdown.');
 assert.match(html, /id="saveMenu"[\s\S]*id="saveFileChoice"[\s\S]*id="saveStandaloneChoice"[\s\S]*id="saveProjectChoice"/, 'Save should expose its options in an anchored dropdown.');
 assert.doesNotMatch(html, /versionInput|versionStep|version-field|versioned save/i, 'Per-file automatic versioning controls should be removed.');
 assert.doesNotMatch(core, /versionedName|nextVersion|versionInput|versionStep|Versioned file/, 'Per-file versioned export logic should be removed from the editor core.');
 assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button should be removed.');
 assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
 assert.match(tools, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
-assert.match(studioCss, /\.shortcut-details summary::before\s*\{[^}]*content:\s*"›"/s, 'The keyboard shortcuts disclosure should show a clickable arrow.');
+assert.match(html, /class="shortcut-arrow"/, 'The keyboard shortcuts disclosure should include its directional indicator.');
+assert.match(shellCss, /\.shortcut-details\[open\] \.shortcut-arrow/, 'The keyboard shortcuts arrow should change direction when expanded.');
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
 assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
@@ -188,6 +188,8 @@ assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must s
 assert.doesNotMatch(tools, /workspace-tab-settings/, 'Project tabs should not show a redundant settings gear.');
 assert.doesNotMatch(html, /id="openFolderBtn"/, 'The redundant top-level folder button should be removed.');
 assert.match(core, /tab\.draggable=true/, 'Code tabs should be rearrangeable with drag and drop.');
+assert.match(core, /collapsedFolders-v1/, 'Project folder collapse state should persist per workspace.');
+assert.match(core, /row\.hidden=parts\.some/, 'Collapsed project folders should hide their descendant files.');
 assert.match(core, /!\/\^sprites/, 'Sprite files should remain in the sidebar but not appear in editor tabs.');
 assert.match(core, /collapsedFolders-v1/, 'Project folder collapse state should be stored per workspace.');
 assert.match(html, /class="shortcut-arrow"/, 'Keyboard shortcut disclosure should include a directional state indicator.');
