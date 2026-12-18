@@ -4,6 +4,20 @@ Notable project changes are recorded newest first.
 
 ## Unreleased
 
+## [0.4.5] - 2026-12-18
+
+### Improved
+- Add persistent drag-and-drop ordering for Project Files and smooth, live editor-tab reordering.
+- Group project folders beneath files and reduce file-browser selection checkbox size.
+- Explain the double-click Code/Preview divider shortcut for centering the split.
+- Add keyboard reordering for files and tabs with Alt+Up/Down, focus restoration, and screen-reader announcements.
+- Improve keyboard navigation with a skip-to-editor link, clearer shortcut instructions, visible focus indicators, and reduced-motion support.
+- Expand accessibility documentation and regression coverage.
+
+### Fixed
+- Validate imported binary assets before workspace creation, including data URL format, strict Base64 encoding, MIME type agreement, and decoded byte-size consistency.
+- Reject malformed project assets before they can create an invalid workspace.
+
 ## [0.4.4] - 2026-12-18
 
 ### Improved
