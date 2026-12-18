@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="studio-tools.css">
 </head>
 <body>
+<a class="skip-link" href="#code">Skip to code editor</a>
+<div id="a11yAnnouncements" class="a11y-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="logo">&lt;/&gt;</div><div><div class="brand-heading"><div class="brand-title">Moonlight Game Studio</div><span class="app-version" id="app-version">v0.4.4</span></div><div class="brand-sub">Web game development workspace</div></div></div>
@@ -40,8 +42,9 @@
         <div class="file-selection-status" id="fileSelectionCount" role="status" aria-live="polite">Select files</div>
         <div class="file-selection-actions" id="fileSelectionActions" hidden><button class="btn small" id="fileSelectAll" type="button">Select all</button><button class="btn small" id="fileClearSelection" type="button">Clear</button><button class="btn small danger" id="fileRemoveSelected" type="button">Remove selected</button></div>
         <div class="side-actions"><button class="btn small" id="newHtmlBtn">＋ New HTML</button><button class="btn small" id="newFileBtn">＋ New file</button></div>
-        <div class="files" id="fileList" aria-label="Open files"></div>
-        <div class="side-bottom"><details class="shortcut-details"><summary><span>Keyboard shortcuts</span><span class="shortcut-arrow" aria-hidden="true">⌄</span></summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> save current file<br><kbd>Ctrl+O</kbd> open files<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor<br>Double-click the divider between Code and Preview to center it.</div></details></div>
+        <p id="fileReorderHelp" class="a11y-only">To reorder this file, focus its Edit button and press Alt plus Up Arrow or Alt plus Down Arrow. You can also drag the row.</p>
+        <div class="files" id="fileList" role="list" aria-label="Project files" aria-describedby="fileReorderHelp"></div>
+        <div class="side-bottom"><details class="shortcut-details"><summary><span>Keyboard shortcuts</span><span class="shortcut-arrow" aria-hidden="true">⌄</span></summary><div class="shortcut-tip"><kbd>Ctrl+S</kbd> save current file<br><kbd>Ctrl+O</kbd> open files<br><kbd>Ctrl+F</kbd> find · <kbd>Ctrl+Enter</kbd> run preview<br><kbd>Ctrl+/</kbd> comment line<br><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves editor<br><kbd>Alt+↑</kbd> / <kbd>Alt+↓</kbd> move the focused file or tab<br>Double-click the divider between Code and Preview to center it.</div></details></div>
       </div>
     </aside>
     <main class="workspace">
@@ -53,8 +56,9 @@
             <button class="btn small danger" id="fileRemoveConfirm" type="button">Remove file</button>
           </div>
         </div>
-      <div class="tabbar"><div class="tabs" id="tabs"></div><div class="tab-actions"><button class="btn quiet small square" id="findToggle" aria-label="Find and replace" title="Find and replace (Ctrl+F)">⌕</button><button class="btn quiet small square" id="wrapToggle" aria-label="Toggle word wrap" title="Toggle word wrap">↵</button></div></div>
-      <div class="mobile-tabs" id="mobileTabs" role="group" aria-label="Workspace view"><button class="btn small selected" type="button" data-view="editor" aria-controls="editorPane" aria-pressed="true">Code</button><button class="btn small" type="button" data-view="preview" aria-controls="previewPane" aria-pressed="false">Preview</button></div>
+      <div class="tabbar"><div class="tabs" id="tabs" role="group" aria-label="Open editor tabs" aria-describedby="tabReorderHelp"></div><div class="tab-actions"><button class="btn quiet small square" id="findToggle" aria-label="Find and replace" title="Find and replace (Ctrl+F)">⌕</button><button class="btn quiet small square" id="wrapToggle" aria-label="Toggle word wrap" title="Toggle word wrap">↵</button></div></div>
+        <p id="tabReorderHelp" class="a11y-only">To reorder this tab, focus its Select button and press Alt plus Left or Right Arrow? Use Alt plus Up Arrow or Alt plus Down Arrow to move it in the tab order, or drag the tab.</p>
+            <div class="mobile-tabs" id="mobileTabs" role="group" aria-label="Workspace view"><button class="btn small selected" type="button" data-view="editor" aria-controls="editorPane" aria-pressed="true">Code</button><button class="btn small" type="button" data-view="preview" aria-controls="previewPane" aria-pressed="false">Preview</button></div>
       <div class="split" id="split">
         <section class="pane editor-pane" id="editorPane" aria-label="Code editor">
           <div class="pane-toolbar"><span class="pane-title"><span class="dot"></span>Editor</span><span class="active-file" id="activeFileName"></span><span class="grow"></span><span id="language">HTML</span><span class="toolbar-divider"></span><button class="btn small quiet" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button></div>
