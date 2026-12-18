@@ -2163,3 +2163,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .workspace-tab-close{border-left-color:var(--line);color:var(--muted)}
 .workspace-tab-close:hover{background:#f08d9b20;color:var(--danger)}
 .workspace-reopen{border-color:var(--line-strong);border-radius:var(--radius-sm);background:var(--panel2);color:var(--text);font-family:var(--font-ui)}
+
+
+
+/* Remaining navigation and responsive controls share the same neutral surfaces. */
+.sidebar-toggle{color:var(--muted);border-color:transparent}
+.sidebar-toggle:hover{background:var(--panel2);color:var(--text)}
+.side-section-head .eyebrow,.side-head .eyebrow{color:var(--accent2)}
+.side-divider{background:var(--line)}
+.tab-actions{background:#0d1725;border-color:var(--line)}
+.toolbar-divider{background:var(--line)}
+.mobile-tabs{background:var(--panel);border-color:var(--line)}
+.mobile-tabs .btn.selected,.mobile-tabs [aria-pressed="true"]{border-color:var(--accent);background:#192d44;color:var(--text)}
+.mobile-tabs [aria-pressed="false"]{color:var(--muted)}
