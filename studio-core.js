@@ -148,7 +148,7 @@
         }
       }
       file.name=clean;file.path=nextPath;
-      window.dispatchEvent(new CustomEvent('studio:file-renamed',{detail:{oldPath,nextPath}}));
+      document.dispatchEvent(new CustomEvent('studio:file-renamed',{detail:{oldPath,nextPath}}));
       renderFiles();if(activeId===id)activate(id);scheduleDraft();schedulePreview();showToast('Renamed to '+nextPath);return true;
     }catch(error){showToast(error?.message||'Could not rename this file.',true);return false;}
   }
