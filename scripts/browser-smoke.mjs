@@ -104,7 +104,7 @@ try {
   await assetsFolder.click();
   assert.equal(await page.getByRole('button', { name: 'Edit assets/ui/nested.txt' }).evaluate(element => element.closest('.file-entry').hidden), true,
     'Collapsing a project folder should hide its nested files.');
-  await page.getByRole('button', { name: 'Expand folder assets' }).click();
+  await page.locator('#fileList .file-folder-row[aria-label="Expand folder assets"]').first().click();
   const alphaTab = page.locator('#tabs .tab[data-file-path="alpha.html"]');
   const zetaTab = page.locator('#tabs .tab[data-file-path="zeta.html"]');
   await zetaTab.dragTo(alphaTab);
