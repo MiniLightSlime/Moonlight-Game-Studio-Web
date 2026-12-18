@@ -191,6 +191,12 @@ try {
     core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
   });
+  await page.waitForFunction(() => {
+    const html = window.MoonlightStudio.getFileByPath('index.html');
+    const css = window.MoonlightStudio.getFileByPath('css/game.css');
+    const js = window.MoonlightStudio.getFileByPath('js/game.js');
+    return html?.content?.includes('Standalone game') && css?.content?.includes('rgb(1, 2, 3)') && js?.content?.includes('standaloneBundleLoaded');
+  });
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#assetFolderInput').count(), 1, 'The asset browser should support importing complete folders.');
