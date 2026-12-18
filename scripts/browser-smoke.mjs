@@ -769,6 +769,8 @@ try {
 
   assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
   const workspaceATab = page.locator('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + workspaceA.id + '"]');
+  await workspaceATab.locator('.workspace-tab').click();
+  await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id, workspaceA.id);
   await workspaceATab.locator('.workspace-tab').dblclick();
   await page.locator('#projectModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
