@@ -648,6 +648,26 @@ try {
   }, workspaceA.id);
   assert.equal(failedSaveSwitch.activeId, workspaceB.id, 'A failed workspace save must prevent switching away from the active project.');
   assert.match(failedSaveSwitch.error, /could not be saved/i, 'A failed workspace save must explain why switching was cancelled.');
+  const failedRestoreSwitch = await page.evaluate(async targetId => {
+    const core = window.MoonlightStudio, originalRestore = core.restoreWorkspace;
+    core.restoreWorkspace = async (snapshot, id) => {
+      if (id === targetId) throw new Error('Simulated workspace restoration failure');
+      return originalRestore(snapshot, id);
+    };
+    try {
+      await window.MoonlightProjectManager.switchWorkspace(targetId);
+      return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: null };
+    } catch (error) {
+      return { activeId: window.MoonlightProjectManager.getWorkspaceId(), error: error.message };
+    } finally {
+      core.restoreWorkspace = originalRestore;
+    }
+  }, workspaceA.id);
+  assert.equal(failedRestoreSwitch.activeId, workspaceB.id, 'A failed workspace restore must roll back to the previous active project.');
+  assert.match(failedRestoreSwitch.error, /Could not switch projects/i, 'A failed workspace restore must report that switching was cancelled.');
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content), 'Unsaved draft from project B',
+    'A failed workspace restore must preserve the previous project contents.');
+
   const savedPreviewA = await page.evaluate(id => localStorage.getItem('offline-html-studio-page-data-v1:' + id + ':index.html'), workspaceA.id);
   assert.ok(savedPreviewA && JSON.parse(savedPreviewA)['workspace-marker'] === 'project-a',
     'The outgoing preview must flush its page storage before another project is opened: ' + String(savedPreviewA));
