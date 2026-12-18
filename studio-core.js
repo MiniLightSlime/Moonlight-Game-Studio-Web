@@ -55,7 +55,8 @@
         const icon=document.createElement('span');icon.className='file-folder-icon';icon.textContent=isCollapsed?'▸':'▾';
         const label=document.createElement('span');label.className='file-folder-name';label.textContent=parts[depth];
         folder.append(icon,label);folder.title=(isCollapsed?'Expand ':'Collapse ')+folderPath;
-        folder.addEventListener('click',()=>{if(collapsed.has(folderPath))collapsed.delete(folderPath);else collapsed.add(folderPath);try{localStorage.setItem(collapsedKey,JSON.stringify([...collapsed]));}catch{}renderFiles();});
+        const togglePath=folderPath;
+        folder.addEventListener('click',()=>{if(collapsed.has(togglePath))collapsed.delete(togglePath);else collapsed.add(togglePath);try{localStorage.setItem(collapsedKey,JSON.stringify([...collapsed]));}catch{}renderFiles();});
         const parentHidden=parts.slice(0,depth).some((_,index)=>collapsed.has(parts.slice(0,index+1).join('/')));
         folder.hidden=parentHidden;els.fileList.append(folder);
       }
