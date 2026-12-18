@@ -212,6 +212,9 @@ try {
   await page.waitForFunction(() => document.querySelector('.shortcut-details')?.open === true);
   await page.waitForFunction(() => document.querySelector('.shortcut-arrow')?.textContent === '⌃');
   assert.equal(await shortcutArrow.textContent(), '⌃', 'The keyboard-shortcuts arrow should point up while the menu is open.');
+  await shortcutDisclosure.locator('summary').click();
+  await page.waitForFunction(() => document.querySelector('.shortcut-details')?.open === false && document.querySelector('.shortcut-arrow')?.textContent === '⌄');
+  assert.equal(await shortcutArrow.textContent(), '⌄', 'The keyboard-shortcuts arrow should point down again when the menu closes.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
