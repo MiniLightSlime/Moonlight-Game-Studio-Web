@@ -373,13 +373,34 @@
     if(!(await persistActiveWorkspace()))throw new Error('The current project could not be saved. Switching was cancelled so your edits remain open.');
     const record=await readWorkspace(nextId);
     if(!record?.snapshot)throw new Error('This project has no recoverable workspace data.');
-    workspaceId=nextId;
-    Object.assign(project,record.project||{});
+    const previousId=workspaceId,previousProject={...project},previousSnapshot=core.captureWorkspace();
+    const previousManifest=JSON.parse(JSON.stringify(workspaceManifest));
+    workspaceId=nextId;core.setWorkspaceId(nextId);Object.assign(project,record.project||{});
     $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
-    workspaceRestoring=true;
-    try{await core.restoreWorkspace(record.snapshot,nextId);await core.refreshPreview();}finally{workspaceRestoring=false;}
+    try{
+      workspaceRestoring=true;
+      await core.restoreWorkspace(record.snapshot,nextId);
+      await core.refreshPreview();
+      workspaceRestoring=false;
+      if(!saveWorkspaceManifest())throw new Error('The selected project was opened, but its active tab could not be saved.');
+    }catch(error){
+      workspaceRestoring=true;
+      workspaceId=previousId;core.setWorkspaceId(previousId);Object.assign(project,previousProject);
+      try{
+        await core.restoreWorkspace(previousSnapshot,previousId);
+        await core.refreshPreview();
+      }catch(restoreError){
+        core.showToast('Project switching failed and the previous workspace could not be fully restored: '+(restoreError?.message||'recovery error')+'. Keep this tab open and export an .mgsp backup.',true);
+      }finally{workspaceRestoring=false;}
+      workspaceManifest=previousManifest;
+      saveWorkspaceManifest();
+      $('projectName').value=project.name;$('projectWidth').value=project.width;$('projectHeight').value=project.height;$('projectTemplate').value=project.template;
+      updateProjectUI();
+      throw new Error('Could not switch projects: '+(error?.message||'workspace restoration failed'));
+    }
     selectedAssetId=null;selectedAssetIds.clear();assetFolder='';resetAssetRemovalCheck();
-    saveWorkspaceManifest();updateProjectUI();core.showToast('Switched to '+project.name);
+    updateProjectUI();
+    if(!core.hasRestoreWarning?.())core.showToast('Switched to '+project.name);
   }
   async function createWorkspaceFromData(nextProject,entries,message){
     await core.flushPreviewStorage();
@@ -402,7 +423,7 @@
             core.addFile(item.name,'',{path:item.path,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize:item.byteSize||0,quiet:true});
           }else core.addFile(item.name,item.content,{path:item.path,quiet:true});
         }
-        const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\\.html?$/i.test(file.name));
+        const start=allFiles().find(file=>file.path===project.startFile&&!file.binary)||allFiles().find(file=>!file.binary&&/\.html?$/i.test(file.name));
         if(start){project.startFile=start.path;core.setPreview(start.id);core.activate(start.id);}
       }finally{workspaceRestoring=false;}
       await core.refreshPreview();
@@ -1263,6 +1284,11 @@
     show('buildModal');
   }
   function bind() {
+    document.addEventListener('studio:file-renamed',event=>{
+      const {oldPath,nextPath}=event.detail||{};
+      if(typeof oldPath!=='string'||typeof nextPath!=='string')return;
+      if(project.startFile===oldPath){project.startFile=nextPath;saveProjectMeta();}
+    });
     $('openFolderBtn').addEventListener('click', () => $('folderInput').click());
     $('saveProjectChoice').addEventListener('click', () => { $('saveMenu').open = false; document.dispatchEvent(new CustomEvent('studio:save-project')); });
     $('saveStandaloneChoice').addEventListener('click', () => { $('saveMenu').open = false; exportStandaloneHtml(); });
