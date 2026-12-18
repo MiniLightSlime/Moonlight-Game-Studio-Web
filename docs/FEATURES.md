@@ -130,3 +130,17 @@ These are in addition to the original editor shortcuts.
 - Workspace snapshots are stored in IndexedDB and restored when the studio is reopened. Unsaved text drafts are not restricted by the small localStorage recovery limit.
 - Binary assets and the preview page's emulated localStorage use a project-specific key, so two projects can both contain paths such as `sprites/player.png` or `index.html` without overwriting each other.
 - The portable `.mgsp` project format remains version 1 and does not include browser-only workspace identifiers.
+
+
+## Accessibility and keyboard navigation
+
+- Use the **Skip to code editor** link at the top of the page to bypass navigation.
+- Project files and editor tabs can be reordered without dragging: focus a file's **Edit** button or a tab's **Select** button, then press **Alt + Up Arrow** or **Alt + Down Arrow**.
+- The studio announces successful keyboard reordering and boundary conditions through a screen-reader status region.
+- File and tab controls expose their keyboard shortcuts and concise instructions to assistive technology.
+- The editor/preview divider is a keyboard-operable separator. Focus it and use the arrow keys to adjust the split; Home and End move to the supported limits. Double-clicking centers the divider.
+- Modal dialogs manage focus while open, make the background inert, and return focus to the control that opened them.
+- The interface respects the operating system's reduced-motion preference, including live drag-reorder animations.
+- Visible keyboard focus indicators are provided for interactive controls.
+
+The studio aims to make core editing and project organization usable with a keyboard and assistive technology. User-created content and embedded preview pages may have their own accessibility requirements.
