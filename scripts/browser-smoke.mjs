@@ -105,6 +105,18 @@ try {
   assert.equal(await page.locator('#fileList .file-entry[data-file-path="assets/ui/nested.txt"]').evaluate(element => element.hidden), true,
     'Collapsing a project folder should hide its nested files.');
   await page.locator('#fileList .file-folder-row[aria-label="Expand folder assets"]').first().click();
+  const browserAlpha = page.locator('#fileList .file-entry[data-file-path="alpha.html"]');
+  const browserZeta = page.locator('#fileList .file-entry[data-file-path="zeta.html"]');
+  await browserZeta.dragTo(browserAlpha);
+  const reorderedBrowserFiles = await page.locator('#fileList .file-entry').evaluateAll(elements => elements.map(element => element.dataset.filePath));
+  assert.ok(reorderedBrowserFiles.indexOf('zeta.html') < reorderedBrowserFiles.indexOf('alpha.html'),
+    'Project files should be rearrangeable in the sidebar.');
+  const browserRows = await page.locator('#fileList').evaluate(element => [...element.children].map(child => child.classList.contains('file-folder-row') ? 'folder' : 'file'));
+  assert.ok(browserRows.lastIndexOf('file') < browserRows.indexOf('folder'),
+    'Project folders should be grouped after files in the sidebar.');
+  const checkboxSize = await page.locator('#fileList .file-select').first().evaluate(element => ({ width: getComputedStyle(element).width, height: getComputedStyle(element).height }));
+  assert.ok(parseFloat(checkboxSize.width) <= 16 && parseFloat(checkboxSize.height) <= 16,
+    'File-browser selection checkboxes should be compact.');
   const alphaTab = page.locator('#tabs .tab[data-file-path="alpha.html"]');
   const zetaTab = page.locator('#tabs .tab[data-file-path="zeta.html"]');
   await zetaTab.dragTo(alphaTab);
