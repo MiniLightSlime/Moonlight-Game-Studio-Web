@@ -191,6 +191,7 @@ assert.match(tools, /current project could not be saved/i, 'Project switching an
 assert.match(core, /hasRestoreWarning:\(\)=>restoreWarning/, 'Workspace restoration must expose its recovery warning state to the project manager.');
 assert.match(tools, /if\(!core\.hasRestoreWarning\?\.\(\)\)core\.showToast\('Switched to '/, 'A successful switch must not overwrite a missing-asset recovery warning.');
 assert.match(tools, /await core\.restoreWorkspace\(previousSnapshot,previousId\)/, 'Failed workspace switches must restore the previous project.');
+assert.match(tools, /initial project recovery snapshot could not be saved/i, 'The first workspace snapshot must be persisted before initialization is treated as successful.');
 assert.doesNotMatch(core, /other\.content=other\.content\.split\(oldPath\)\.join\(nextPath\)/, 'File renaming must not rewrite arbitrary matching substrings in source files.');
 assert.match(core, /studio:file-renamed/, 'File rename events must allow project metadata to stay synchronized.');
 assert.match(tools, /project\.startFile===oldPath\)\{project\.startFile=nextPath/, 'Renaming a project start page must update project metadata.');
