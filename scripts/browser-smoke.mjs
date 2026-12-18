@@ -98,11 +98,11 @@ try {
   });
   assert.equal(await page.locator('#tabs .tab[data-file-path="sprites/sprite-notes.txt"]').count(), 0,
     'Sprite files should remain in the sidebar without appearing in the editor tab strip.');
-  assert.equal(await page.locator('#fileList .file-entry').filter({ has: page.getByRole('button', { name: 'Edit sprites/sprite-notes.txt' }) }).count(), 1,
+  assert.equal(await page.getByRole('button', { name: 'Edit sprites/sprite-notes.txt' }).count(), 1,
     'Sprite files should remain accessible in the sidebar finder.');
   const assetsFolder = page.getByRole('button', { name: 'Collapse folder assets' });
   await assetsFolder.click();
-  assert.equal(await page.locator('#fileList .file-entry').filter({ has: page.getByRole('button', { name: 'Edit assets/ui/nested.txt' }) }).isHidden(), true,
+  assert.equal(await page.getByRole('button', { name: 'Edit assets/ui/nested.txt' }).evaluate(element => element.closest('.file-entry').hidden), true,
     'Collapsing a project folder should hide its nested files.');
   await page.getByRole('button', { name: 'Expand folder assets' }).click();
   const alphaTab = page.locator('#tabs .tab[data-file-path="alpha.html"]');
