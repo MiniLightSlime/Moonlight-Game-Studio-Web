@@ -733,7 +733,10 @@ try {
   }, workspaceA.key);
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
-  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('file entries were kept'));
+  await page.waitForFunction(() => window.MoonlightStudio.hasRestoreWarning() &&
+    document.querySelector('#toast')?.textContent.includes('file entries were kept'));
+  assert.equal(await page.evaluate(() => window.MoonlightStudio.hasRestoreWarning()), true,
+    'Missing-asset recovery must remain observable after a project switch.');
   assert.equal(await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/sprite.png')?.binary), true, 'A missing binary asset must retain its project file entry after restoration.');
   await page.evaluate(async () => window.MoonlightStudio.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: 'data:image/png;base64,QUFBQQ==', mimeType: 'image/png', byteSize: 4 }));
 
