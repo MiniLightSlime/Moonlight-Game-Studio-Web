@@ -185,7 +185,12 @@ assert.match(core, /file-folder-row/, 'Project files should render their directo
 assert.match(core, /tabLabel\.textContent=f\.path/, 'Editor tabs should expose their folder path.');
 assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct new-project action.');
 assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must support closing a workspace.');
-assert.match(tools, /workspace-tab-settings/, 'Project settings must remain accessible after removing the old toolbar button.');
+assert.doesNotMatch(tools, /workspace-tab-settings/, 'Project tabs should not show a redundant settings gear.');
+assert.doesNotMatch(html, /id="openFolderBtn"/, 'The redundant top-level folder button should be removed.');
+assert.match(core, /file\.draggable=true/, 'Code tabs should be rearrangeable with drag and drop.');
+assert.match(core, /!\/\^sprites\(\?:\\\/\|\$\)\/i\.test\(file\.path\)/, 'Sprite files should remain in the sidebar but not appear in editor tabs.');
+assert.match(core, /collapsedFolders-v1/, 'Project folder collapse state should be stored per workspace.');
+assert.match(html, /class="shortcut-arrow"/, 'Keyboard shortcut disclosure should include a directional state indicator.');
 assert.match(tools, /shell\.dataset\.workspaceId=id/, 'Project tabs must expose stable workspace identifiers for accessible automation and state tracking.');
 assert.match(tools, /Reopen project…/, 'Closed workspaces must remain recoverable from the project tabs.');
 assert.match(tools, /current project could not be saved/i, 'Project switching and creation must stop when workspace persistence fails.');
