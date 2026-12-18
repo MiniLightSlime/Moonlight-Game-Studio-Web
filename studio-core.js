@@ -61,7 +61,7 @@
         folder.hidden=parentHidden;els.fileList.append(folder);
       }
       const isActive=f.id===activeId,dirty=!f.binary&&f.content!==f.savedContent;
-      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');row.style.setProperty('--file-depth',parts.length);
+      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');row.dataset.filePath=f.path;row.style.setProperty('--file-depth',parts.length);
       row.hidden=parts.some((_,index)=>collapsed.has(parts.slice(0,index+1).join('/')));
       const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='file-select';checkbox.checked=selectedFileIds.has(f.id);checkbox.setAttribute('aria-label','Select '+f.path);
       checkbox.addEventListener('click',event=>event.stopPropagation());
