@@ -8,6 +8,7 @@ const spriteEditor = readFileSync('sprite-editor.js', 'utf8');
 const core = readFileSync('studio-core.js', 'utf8');
 const templatesSource = readFileSync('studio-templates.js', 'utf8');
 const snippetsSource = readFileSync('studio-snippets.js', 'utf8');
+const features = readFileSync('docs/FEATURES.md', 'utf8');
 const version = readFileSync('VERSION', 'utf8').trim();
 const changelog = readFileSync('CHANGELOG.md', 'utf8');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'VERSION must use standard major.minor.patch semantic versioning.');

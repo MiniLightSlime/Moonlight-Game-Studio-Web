@@ -14,6 +14,7 @@ Moonlight Game Studio is a browser-based workspace for designing, coding, testin
 
 - Multi-file editor with HTML, CSS, JavaScript, JSON, Markdown, and other text files.
 - Syntax highlighting, line navigation, find/replace, word wrap, and keyboard shortcuts.
+- Keyboard-accessible file and tab reordering, screen-reader announcements, visible focus indicators, and reduced-motion support.
 - Live preview with a sandboxed console and per-page localStorage simulation.
 - Local draft recovery and browser-backed asset storage.
 - Import individual files or whole folders.

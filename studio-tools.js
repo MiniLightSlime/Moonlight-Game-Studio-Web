@@ -493,6 +493,37 @@
     saveWorkspaceManifest();updateProjectUI();
   }
   window.MoonlightProjectManager={queuePersist:queueWorkspacePersist,persistActiveWorkspace,switchWorkspace,closeWorkspace,getWorkspaceId:()=>workspaceId};
+  function validateProjectAssetData(value, declaredMime, declaredBytes, path) {
+    const fail=reason=>{throw new Error('The binary asset '+path+' '+reason+'. Nothing was imported.');};
+    if(typeof value!=='string'||!value.startsWith('data:'))fail('is missing a valid data URL');
+    const comma=value.indexOf(',');
+    if(comma<0)fail('has a malformed data URL');
+    const header=value.slice(5,comma),payload=value.slice(comma+1),parts=header.split(';');
+    const mimeType=(parts.shift()||'text/plain').toLowerCase();
+    if(!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mimeType))fail('has an invalid MIME type');
+    const isBase64=parts.some(part=>part.toLowerCase()==='base64');
+    if(parts.some(part=>part.toLowerCase()==='base64')&&parts[parts.length-1].toLowerCase()!=='base64')fail('has malformed Base64 metadata');
+    let decodedBytes=0;
+    try {
+      if(isBase64) {
+        if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload))fail('contains invalid Base64 data');
+        decodedBytes=atob(payload).length;
+      } else {
+        decodedBytes=new TextEncoder().encode(decodeURIComponent(payload)).length;
+      }
+    } catch(error) {
+      if(error?.message?.includes('Nothing was imported'))throw error;
+      fail('contains invalid encoded data');
+    }
+    if(decodedBytes>15*1024*1024)fail('is larger than the 15 MB decoded asset limit');
+    const hasDeclaredSize=declaredBytes!==undefined&&declaredBytes!==null&&declaredBytes!=='';
+    const declaredSize=hasDeclaredSize?Number(declaredBytes):0;
+    if(hasDeclaredSize&&(declaredSize<0||!Number.isFinite(declaredSize)))fail('has an invalid declared size');
+    if(hasDeclaredSize&&declaredSize!==decodedBytes)fail('has a declared size that does not match its decoded data');
+    const expectedMime=String(declaredMime||'').split(';')[0].trim().toLowerCase();
+    if(expectedMime&&expectedMime!==mimeType)fail('has a MIME type that does not match its data URL');
+    return {mimeType,byteSize:decodedBytes};
+  }
   async function importProjectObject(data) {
     if (!data || data.format !== 'moonlight-game-studio-project' || data.formatVersion !== 1 || !Array.isArray(data.files)) throw new Error('This is not a supported Moonlight Game Studio project file.');
     if (data.files.length > MAX_PROJECT_FILES) throw new Error('The project contains more than 512 files and is too large to open safely.');
@@ -503,10 +534,9 @@
       const key=safePath.toLocaleLowerCase('en-US');if(seenPaths.has(key))throw new Error('The project contains duplicate or case-conflicting file paths: '+safePath);seenPaths.add(key);
       const name=safePath.split('/').pop();
       if(item.binary===true){
-        if(typeof item.imageData!=='string'||!/^data:[^,]+,/i.test(item.imageData))throw new Error('The binary asset '+safePath+' is missing valid data. Nothing was imported.');
-        if(item.imageData.length>MAX_PROJECT_ASSET_BYTES)throw new Error('The asset '+safePath+' is larger than the 16 MB import limit.');
-        const byteSize=Number(item.byteSize)||0;if(byteSize>15*1024*1024)throw new Error('The asset '+safePath+' is larger than the 15 MB decoded asset limit.');
-        assetBytes+=item.imageData.length;clean.push({name,path:safePath,binary:true,imageData:item.imageData,mimeType:item.mimeType||'',byteSize});
+        if(typeof item.imageData!=='string'||item.imageData.length>MAX_PROJECT_ASSET_BYTES)throw new Error('The asset '+safePath+' is missing valid data or is larger than the 20 MB encoded import limit. Nothing was imported.');
+        const validated=validateProjectAssetData(item.imageData,item.mimeType,item.byteSize,safePath);
+        assetBytes+=item.imageData.length;clean.push({name,path:safePath,binary:true,imageData:item.imageData,mimeType:validated.mimeType,byteSize:validated.byteSize});
       }else if(typeof item.content==='string'){
         const size=utf8ByteLength(item.content);if(size>MAX_PROJECT_TEXT_BYTES)throw new Error(name+' is larger than the 8 MB text-file import limit.');
         textBytes+=size;clean.push({name,path:safePath,binary:false,content:item.content});

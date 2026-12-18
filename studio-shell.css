@@ -2249,3 +2249,42 @@
 
 /* Drag sorting in the project file browser and editor tab strip. */
 .file-entry{cursor:grab;transition:background .14s,border-color .14s}.file-entry.dragging{opacity:.42;cursor:grabbing}.file-entry:active{cursor:grabbing}.tab{transition:background .14s,border-color .14s}.tab.dragging{opacity:.5}@media(prefers-reduced-motion:reduce){.file-entry,.tab{transition:none!important}}
+
+
+/* Accessibility helpers shared by the editor and integrated tools. */
+.a11y-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.skip-link {
+  position: fixed;
+  z-index: 10000;
+  top: .5rem;
+  left: .5rem;
+  padding: .7rem 1rem;
+  border: 2px solid var(--accent2);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  transform: translateY(calc(-100% - 1rem));
+}
+.skip-link:focus { transform: translateY(0); }
+:where(button, input, textarea, select, summary, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
