@@ -516,7 +516,7 @@
       fail('contains invalid encoded data');
     }
     if(decodedBytes>15*1024*1024)fail('is larger than the 15 MB decoded asset limit');
-    const declaredSize=Number(declaredBytes)||0;
+    const declaredSize=declaredBytes===undefined||declaredBytes===null||declaredBytes===''?0:Number(declaredBytes);
     if(declaredSize<0||!Number.isFinite(declaredSize))fail('has an invalid declared size');
     if(declaredSize>0&&declaredSize!==decodedBytes)fail('has a declared size that does not match its decoded data');
     const expectedMime=String(declaredMime||'').split(';')[0].trim().toLowerCase();

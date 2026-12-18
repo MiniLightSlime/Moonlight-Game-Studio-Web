@@ -878,6 +878,27 @@ try {
   await page.waitForFunction(() => /invalid Base64/i.test(document.querySelector('#toast')?.textContent || ''));
   assert.equal(await page.locator('#workspaceTabs .workspace-tab').count(), workspaceCountBeforeInvalidImport,
     'Malformed binary project assets must be rejected before a new workspace is created.');
+  const invalidAssetCases = [
+    ['invalid-size-type.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/png', 'not-a-number', /invalid declared size/i],
+    ['mismatched-size.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/png', 5, /declared size that does not match/i],
+    ['mismatched-mime.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/jpeg', 4, /MIME type that does not match/i]
+  ];
+  for (const [name, imageData, mimeType, byteSize, expected] of invalidAssetCases) {
+    await page.locator('#projectInput').setInputFiles({
+      name,
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({
+        format: 'moonlight-game-studio-project',
+        formatVersion: 1,
+        project: { name: 'Invalid asset fixture' },
+        files: [{ name: 'broken.png', path: 'broken.png', binary: true, imageData, mimeType, byteSize }]
+      }))
+    });
+    await page.waitForFunction(pattern => new RegExp(pattern, 'i').test(document.querySelector('#toast')?.textContent || ''),
+      expected.source);
+    assert.equal(await page.locator('#workspaceTabs .workspace-tab').count(), workspaceCountBeforeInvalidImport,
+      name + ' must be rejected without creating a workspace.');
+  }
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
   console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, sprite pixel hover alignment and dismissal, shared modal focus/inert behavior, persistent preview across editor-file switches, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, distinct project/build actions, and static web ZIP export.');
 } finally {
