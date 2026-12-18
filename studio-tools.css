@@ -2147,8 +2147,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .toast.error{border-color:var(--danger)}
 .shortcut-details summary{display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
 .shortcut-details summary::before{content:none!important;display:none!important}
-.shortcut-arrow{color:var(--accent);font-size:1rem;transition:transform .16s ease;transform:rotate(0deg)}
-.shortcut-details[open] .shortcut-arrow{transform:rotate(180deg)}
+.shortcut-arrow{color:var(--accent);font-size:1rem;display:inline-block}
 ::selection{background:#397eb477}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
