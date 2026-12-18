@@ -2229,7 +2229,7 @@
 
 /* Project file multi-selection: one indentation source and comfortable touch targets. */
 .file-entry{padding-left:calc(var(--file-depth,0)*14px)}
-.file-entry .file-select{flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;margin:0 3px 0 0}
+.file-entry .file-select{flex:0 0 16px;width:14px;height:14px;min-width:14px;min-height:14px;margin:0 5px 0 2px}
 .file-selection-actions{display:flex;flex-wrap:wrap;gap:5px;padding:3px 2px 7px}
 .file-selection-actions[hidden]{display:none}
 .file-selection-actions .btn{min-height:30px}
@@ -2246,3 +2246,6 @@
 .shortcut-details summary::before{content:none!important;display:none!important}
 .shortcut-arrow{color:var(--accent);display:inline-block}
 @media(prefers-reduced-motion:reduce){.tab{transition:none!important}}
+
+/* Drag sorting in the project file browser and editor tab strip. */
+.file-entry{cursor:grab;transition:background .14s,border-color .14s}.file-entry.dragging{opacity:.42;cursor:grabbing}.file-entry:active{cursor:grabbing}.tab{transition:background .14s,border-color .14s}.tab.dragging{opacity:.5}@media(prefers-reduced-motion:reduce){.file-entry,.tab{transition:none!important}}
