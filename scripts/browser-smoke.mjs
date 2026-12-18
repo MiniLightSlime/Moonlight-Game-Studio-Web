@@ -744,7 +744,14 @@ try {
   assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
   await page.locator('#workspaceTabs .workspace-tab-close').first().click();
-  await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length === 1);
+  await page.waitForTimeout(1800);
+  const closeState = await page.evaluate(() => ({
+    openTabs: document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length,
+    activeId: window.MoonlightProjectManager.getWorkspaceId(),
+    toast: document.querySelector('#toast')?.textContent || '',
+    manifest: localStorage.getItem('moonlight-studio-open-workspaces-v1')
+  }));
+  assert.equal(closeState.openTabs, 1, 'Closing a project tab should remove it from the open tabs: ' + JSON.stringify(closeState));
   await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
   await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id && document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length === 2, workspaceA.id);
   const assetLossCheck = await page.evaluate(async key => {
