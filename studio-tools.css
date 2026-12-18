@@ -2068,7 +2068,7 @@ button, input, select, textarea:not(#code) {
 :root {
   color-scheme: dark;
   --bg:#080d16; --panel:#111b2b; --panel2:#19283d; --surface:#223650; --surface-hover:#2a4565;
-  --line:#2a3d56; --line-strong:#3b5877; --text:#edf3fa; --muted:#a9b9cc; --subtle:#788da6;
+  --line:#2a3d56; --line-strong:#3b5877; --border:#2a3d56; --text:#edf3fa; --muted:#a9b9cc; --subtle:#788da6;
   --accent:#6eafe8; --accent2:#9bcdf5; --accent-wash:#6eafe81c; --focus-ring:#9bcdf5;
   --success:#83d2a6; --warning:#efc27d; --danger:#f08d9b;
   --aurora:linear-gradient(135deg,#3b75a9 0%,#244b73 58%,#172b45 100%);
@@ -2151,3 +2151,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .shortcut-details[open] .shortcut-arrow{transform:rotate(180deg)}
 ::selection{background:#397eb477}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+
+/* Project switcher follows the same surface, border, and active-state rules. */
+.workspace-tab-shell{border-color:var(--line);border-radius:var(--radius-sm);background:var(--panel2)}
+.workspace-tab{border-color:var(--line);border-radius:var(--radius-sm);background:var(--panel2);color:var(--muted);font-family:var(--font-ui)}
+.workspace-tab:hover{border-color:var(--accent);background:var(--surface);color:var(--text)}
+.workspace-tab.active{border-color:var(--accent);background:#192d44;color:var(--text);box-shadow:inset 0 0 0 1px #6eafe81c}
+.workspace-tab-new{border-color:var(--line-strong);background:transparent;color:var(--accent)}
+.workspace-tab-new:hover{border-color:var(--accent);background:var(--accent-wash);color:var(--text)}
+.workspace-tab-close{border-left-color:var(--line);color:var(--muted)}
+.workspace-tab-close:hover{background:#f08d9b20;color:var(--danger)}
+.workspace-reopen{border-color:var(--line-strong);border-radius:var(--radius-sm);background:var(--panel2);color:var(--text);font-family:var(--font-ui)}
