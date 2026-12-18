@@ -89,6 +89,31 @@ try {
   assert.equal(await page.locator('#fileSelectionCount').textContent(), '1 selected');
   await page.locator('#fileList .file-select').nth(1).uncheck();
   assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
+  await page.evaluate(() => {
+    const core = window.MoonlightStudio;
+    core.addFile('alpha.html', '<!doctype html><title>Alpha</title>', { path: 'alpha.html', quiet: true });
+    core.addFile('zeta.html', '<!doctype html><title>Zeta</title>', { path: 'zeta.html', quiet: true });
+    core.addFile('sprite-notes.txt', 'sprite asset notes', { path: 'sprites/sprite-notes.txt', quiet: true });
+    core.addFile('nested.txt', 'nested file', { path: 'assets/ui/nested.txt', quiet: true });
+  });
+  assert.equal(await page.locator('#tabs .tab[data-file-path="sprites/sprite-notes.txt"]').count(), 0,
+    'Sprite files should remain in the sidebar without appearing in the editor tab strip.');
+  assert.equal(await page.locator('#fileList .file-entry').filter({ has: page.getByRole('button', { name: 'Edit sprites/sprite-notes.txt' }) }).count(), 1,
+    'Sprite files should remain accessible in the sidebar finder.');
+  const assetsFolder = page.getByRole('button', { name: 'Collapse folder assets' });
+  await assetsFolder.click();
+  assert.equal(await page.locator('#fileList .file-entry').filter({ has: page.getByRole('button', { name: 'Edit assets/ui/nested.txt' }) }).isHidden(), true,
+    'Collapsing a project folder should hide its nested files.');
+  await page.getByRole('button', { name: 'Expand folder assets' }).click();
+  const alphaTab = page.locator('#tabs .tab[data-file-path="alpha.html"]');
+  const zetaTab = page.locator('#tabs .tab[data-file-path="zeta.html"]');
+  await zetaTab.dragTo(alphaTab);
+  const reorderedTabs = await page.locator('#tabs .tab').evaluateAll(elements => elements.map(element => element.dataset.filePath));
+  assert.ok(reorderedTabs.indexOf('zeta.html') < reorderedTabs.indexOf('alpha.html'),
+    'Editor tabs should be rearrangeable by dragging one tab before another.');
+  assert.equal(await page.locator('#workspaceTabs .workspace-tab-settings').count(), 0,
+    'Project tabs should not render a redundant settings gear.');
+  assert.equal(await page.locator('#openFolderBtn').count(), 0, 'The redundant Folder button should not be present.');
   assert.equal(await page.locator('#openFolderBtn').count(), 0, 'The redundant Folder button should not be present.');
   assert.equal(await page.locator('#folderInput').count(), 0, 'The removed Folder action should not leave an unused picker behind.');
   assert.equal(await page.locator('#openMenu').count(), 0, 'The Open dropdown should be removed.');
