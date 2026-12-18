@@ -37,6 +37,11 @@
   function renderFiles(){
     files.sort((a,b)=>a.path.localeCompare(b.path,'en',{numeric:true,sensitivity:'base'}));
     els.fileList.replaceChildren();els.tabs.replaceChildren();els.activeFileName.textContent=active()?.name||'';
+    const tabOrderKey='moonlight-file-tab-order-v1:'+workspaceId,collapsedKey='moonlight-collapsed-folders-v1:'+workspaceId;
+    let tabOrder=[],collapsedFolders=[];
+    try{tabOrder=JSON.parse(localStorage.getItem(tabOrderKey)||'[]');}catch{}
+    try{collapsedFolders=JSON.parse(localStorage.getItem(collapsedKey)||'[]');}catch{}
+    const collapsed=new Set(Array.isArray(collapsedFolders)?collapsedFolders:[]);
     $('fileTotal').textContent=files.length+' file'+(files.length===1?'':'s');
     const renderedFolders=new Set();
     for(const f of files){
@@ -45,13 +50,19 @@
         folderPath=folderPath?folderPath+'/'+parts[depth]:parts[depth];
         if(renderedFolders.has(folderPath))continue;
         renderedFolders.add(folderPath);
-        const folder=document.createElement('div');folder.className='file-folder-row';folder.style.setProperty('--folder-depth',depth);
-        const icon=document.createElement('span');icon.className='file-folder-icon';icon.textContent='▸';
+        const folder=document.createElement('button');folder.type='button';folder.className='file-folder-row';folder.style.setProperty('--folder-depth',depth);
+        const isCollapsed=collapsed.has(folderPath);folder.setAttribute('aria-expanded',String(!isCollapsed));folder.setAttribute('aria-label',(isCollapsed?'Expand ':'Collapse ')+'folder '+folderPath);
+        const icon=document.createElement('span');icon.className='file-folder-icon';icon.textContent=isCollapsed?'▸':'▾';
         const label=document.createElement('span');label.className='file-folder-name';label.textContent=parts[depth];
-        folder.append(icon,label);folder.title=folderPath;els.fileList.append(folder);
+        folder.append(icon,label);folder.title=(isCollapsed?'Expand ':'Collapse ')+folderPath;
+        const togglePath=folderPath;
+        folder.addEventListener('click',()=>{if(collapsed.has(togglePath))collapsed.delete(togglePath);else collapsed.add(togglePath);try{localStorage.setItem(collapsedKey,JSON.stringify([...collapsed]));}catch{}renderFiles();});
+        const parentHidden=parts.slice(0,depth).some((_,index)=>collapsed.has(parts.slice(0,index+1).join('/')));
+        folder.hidden=parentHidden;els.fileList.append(folder);
       }
       const isActive=f.id===activeId,dirty=!f.binary&&f.content!==f.savedContent;
-      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');row.style.setProperty('--file-depth',parts.length);
+      const row=document.createElement('div');row.className='file-entry'+(selectedFileIds.has(f.id)?' selected-for-action':'');row.dataset.filePath=f.path;row.style.setProperty('--file-depth',parts.length);
+      row.hidden=parts.some((_,index)=>collapsed.has(parts.slice(0,index+1).join('/')));
       const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='file-select';checkbox.checked=selectedFileIds.has(f.id);checkbox.setAttribute('aria-label','Select '+f.path);
       checkbox.addEventListener('click',event=>event.stopPropagation());
       checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedFileIds.add(f.id);else selectedFileIds.delete(f.id);row.classList.toggle('selected-for-action',checkbox.checked);updateFileSelectionCount();});
@@ -63,7 +74,18 @@
       if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';item.append(dot);}
       item.addEventListener('click',()=>activate(f.id));item.addEventListener('dblclick',event=>{event.preventDefault();renameFile(f.id);});
       item.addEventListener('contextmenu',event=>{event.preventDefault();renameFile(f.id);});row.append(checkbox,item);els.fileList.append(row);
-      const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');
+
+    }
+    const tabFiles=files.filter(file=>!file.binary&&!/^sprites(?:\/|$)/i.test(file.path));
+    tabFiles.sort((a,b)=>{const ai=tabOrder.indexOf(a.path),bi=tabOrder.indexOf(b.path);return (ai<0?Number.MAX_SAFE_INTEGER:ai)-(bi<0?Number.MAX_SAFE_INTEGER:bi)||a.path.localeCompare(b.path,'en',{numeric:true,sensitivity:'base'});});
+    const currentOrder=tabFiles.map(file=>file.path);let draggedPath='';
+    for(const f of tabFiles){
+      const isActive=f.id===activeId,dirty=f.content!==f.savedContent;
+      const tab=document.createElement('div');tab.className='tab'+(isActive?' active':'');tab.title=f.path;tab.setAttribute('role','group');tab.setAttribute('aria-label',f.name+' tab');tab.draggable=true;tab.dataset.filePath=f.path;
+      tab.addEventListener('dragstart',event=>{draggedPath=f.path;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',f.path);tab.classList.add('dragging');});
+      tab.addEventListener('dragend',()=>tab.classList.remove('dragging'));
+      tab.addEventListener('dragover',event=>{if(draggedPath&&draggedPath!==f.path){event.preventDefault();event.dataTransfer.dropEffect='move';}});
+      tab.addEventListener('drop',event=>{event.preventDefault();const from=draggedPath||event.dataTransfer.getData('text/plain'),to=f.path;if(!from||from===to)return;const order=currentOrder.filter(path=>path!==from);const target=order.indexOf(to);order.splice(target<0?order.length:target,0,from);try{localStorage.setItem(tabOrderKey,JSON.stringify(order));}catch{showToast('Tab order could not be saved in browser storage.',true);}renderFiles();});
       const select=document.createElement('button');select.type='button';select.className='tab-main';select.setAttribute('aria-label','Select '+f.name);select.addEventListener('click',()=>activate(f.id));
       const tabLabel=document.createElement('span');tabLabel.className='tab-label';tabLabel.textContent=f.path;select.append(tabLabel);
       if(dirty){const dot=document.createElement('span');dot.className='dirty-dot';select.append(dot);}tab.append(select);
@@ -1001,7 +1023,9 @@
     setRatio(currentRatio());
   }
   async function setup(){
-    $('sidebarToggle').onclick=()=>setSidebarHidden(!els.sidebar.classList.contains('hidden'));$('openBtn').onclick=openFiles;$('fileInput').addEventListener('change',async e=>{await readInputs([...e.target.files]);e.target.value='';});$('folderInput').addEventListener('change',async e=>{await readInputs([...e.target.files]);e.target.value='';});$('saveFileChoice').onclick=()=>{$('saveMenu').open=false;saveFile();};
+    const shortcutDetails=document.querySelector('.shortcut-details'),shortcutArrow=shortcutDetails?.querySelector('.shortcut-arrow');
+    shortcutDetails?.addEventListener('toggle',()=>{if(shortcutArrow)shortcutArrow.textContent=shortcutDetails.open?'⌃':'⌄';});
+    $('sidebarToggle').onclick=()=>setSidebarHidden(!els.sidebar.classList.contains('hidden'));$('openBtn').onclick=openFiles;$('fileInput').addEventListener('change',async e=>{await readInputs([...e.target.files]);e.target.value='';});$('saveFileChoice').onclick=()=>{$('saveMenu').open=false;saveFile();};
     $('newHtmlBtn').onclick=()=>createNew('index.html',starterHTML);
     $('fileRemoveCancel').addEventListener('click',()=>{pendingCloseFileId=null;$('fileRemoveCheck').hidden=true;});
     $('fileRemoveConfirm').addEventListener('click',removePendingFile);$('newFileBtn').onclick=()=>{const name=prompt('New file name (e.g. styles.css, script.js, notes.md):','styles.css');if(name){const valid=safeFilename(name.trim());if(valid)createNew(valid,'');}};

@@ -89,10 +89,34 @@ try {
   assert.equal(await page.locator('#fileSelectionCount').textContent(), '1 selected');
   await page.locator('#fileList .file-select').nth(1).uncheck();
   assert.equal(await page.locator('#fileSelectionCount').textContent(), 'Select files');
-  assert.equal(await page.locator('#openFolderBtn').isVisible(), true, 'Folder import should be a direct action beside Open.');
+  await page.evaluate(() => {
+    const core = window.MoonlightStudio;
+    core.addFile('alpha.html', '<!doctype html><title>Alpha</title>', { path: 'alpha.html', quiet: true });
+    core.addFile('zeta.html', '<!doctype html><title>Zeta</title>', { path: 'zeta.html', quiet: true });
+    core.addFile('sprite-notes.txt', 'sprite asset notes', { path: 'sprites/sprite-notes.txt', quiet: true });
+    core.addFile('nested.txt', 'nested file', { path: 'assets/ui/nested.txt', quiet: true });
+  });
+  assert.equal(await page.locator('#tabs .tab[data-file-path="sprites/sprite-notes.txt"]').count(), 0,
+    'Sprite files should remain in the sidebar without appearing in the editor tab strip.');
+  assert.equal(await page.locator('#fileList .file-entry[data-file-path="sprites/sprite-notes.txt"]').count(), 1,
+    'Sprite files should remain accessible in the sidebar finder.');
+  const assetsFolder = page.locator('#fileList .file-folder-row[aria-label="Collapse folder assets"]').first();
+  await assetsFolder.click();
+  assert.equal(await page.locator('#fileList .file-entry[data-file-path="assets/ui/nested.txt"]').evaluate(element => element.hidden), true,
+    'Collapsing a project folder should hide its nested files.');
+  await page.locator('#fileList .file-folder-row[aria-label="Expand folder assets"]').first().click();
+  const alphaTab = page.locator('#tabs .tab[data-file-path="alpha.html"]');
+  const zetaTab = page.locator('#tabs .tab[data-file-path="zeta.html"]');
+  await zetaTab.dragTo(alphaTab);
+  const reorderedTabs = await page.locator('#tabs .tab').evaluateAll(elements => elements.map(element => element.dataset.filePath));
+  assert.ok(reorderedTabs.indexOf('zeta.html') < reorderedTabs.indexOf('alpha.html'),
+    'Editor tabs should be rearrangeable by dragging one tab before another.');
+  assert.equal(await page.locator('#workspaceTabs .workspace-tab-settings').count(), 0,
+    'Project tabs should not render a redundant settings gear.');
+  assert.equal(await page.locator('#openFolderBtn').count(), 0, 'The redundant Folder button should not be present.');
+  assert.equal(await page.locator('#openFolderBtn').count(), 0, 'The redundant Folder button should not be present.');
+  assert.equal(await page.locator('#folderInput').count(), 0, 'The removed Folder action should not leave an unused picker behind.');
   assert.equal(await page.locator('#openMenu').count(), 0, 'The Open dropdown should be removed.');
-  assert.equal(await page.locator('#folderInput').evaluate(input => input.hasAttribute('webkitdirectory')), true,
-    'The direct folder action should retain native folder selection.');
   await page.locator('#saveBtn').click();
   assert.equal(await page.locator('#saveMenu').getAttribute('open'), '');
   assert.equal(await page.locator('#saveFileChoice').isVisible(), true);
@@ -181,8 +205,16 @@ try {
     'The editor/preview divider should have one visible handle.');
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::after').content), 'none',
     'The editor/preview divider should not render a second handle.');
-  assert.equal(await page.locator('.shortcut-details summary').evaluate(element => getComputedStyle(element, '::before').content), '"›"',
-    'Keyboard shortcuts should show an arrow indicating that the summary is clickable.');
+  const shortcutDisclosure = page.locator('.shortcut-details');
+  const shortcutArrow = shortcutDisclosure.locator('.shortcut-arrow');
+  assert.equal(await shortcutArrow.textContent(), '⌄', 'The keyboard-shortcuts arrow should point down while the menu is closed.');
+  await shortcutDisclosure.locator('summary').click();
+  await page.waitForFunction(() => document.querySelector('.shortcut-details')?.open === true);
+  await page.waitForFunction(() => document.querySelector('.shortcut-arrow')?.textContent === '⌃');
+  assert.equal(await shortcutArrow.textContent(), '⌃', 'The keyboard-shortcuts arrow should point up while the menu is open.');
+  await shortcutDisclosure.locator('summary').click();
+  await page.waitForFunction(() => document.querySelector('.shortcut-details')?.open === false && document.querySelector('.shortcut-arrow')?.textContent === '⌄');
+  assert.equal(await shortcutArrow.textContent(), '⌄', 'The keyboard-shortcuts arrow should point down again when the menu closes.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
@@ -511,7 +543,7 @@ try {
     'Changing the active editor file must not reload the running program.');
   assert.equal(await runningPreview.locator('#runtime-state').textContent(), '1',
     'Runtime state must survive switching between HTML, CSS, and JavaScript editor files.');
-  await page.locator('#workspaceTabs .workspace-tab-shell:has(.workspace-tab.active) .workspace-tab-settings').click();
+  await page.locator('#workspaceTabs .workspace-tab-shell:has(.workspace-tab.active) .workspace-tab').dblclick();
   await page.locator('#projectStartFile').selectOption('alt.html');
   await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'alt.html');
   await page.frameLocator('#preview').locator('#alternate-page').waitFor();
@@ -740,7 +772,9 @@ try {
 
   assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
   const workspaceATab = page.locator('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + workspaceA.id + '"]');
-  await workspaceATab.locator('.workspace-tab-settings').click();
+  await workspaceATab.locator('.workspace-tab').click();
+  await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id, workspaceA.id);
+  await workspaceATab.locator('.workspace-tab').dblclick();
   await page.locator('#projectModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
