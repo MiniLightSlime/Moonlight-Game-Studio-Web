@@ -323,7 +323,7 @@
     workspaceTabs.replaceChildren();
     for(const id of workspaceManifest.ids){
       const recordName=workspaceManifest.names?.[id]|| (id==='legacy'?project.name:'Project');
-      const shell=document.createElement('div');shell.className='workspace-tab-shell';
+      const shell=document.createElement('div');shell.className='workspace-tab-shell';shell.dataset.workspaceId=id;
       const tab=document.createElement('button');
       tab.type='button';tab.className='workspace-tab'+(id===workspaceId?' active':'');
       tab.textContent=recordName;tab.title=recordName;tab.setAttribute('aria-pressed',String(id===workspaceId));
