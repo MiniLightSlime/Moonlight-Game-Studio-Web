@@ -129,6 +129,7 @@ try {
   const keyboardFileOrder = await page.locator('#fileList .file-entry').evaluateAll(elements => elements.map(element => element.dataset.filePath));
   assert.ok(keyboardFileOrder.indexOf('alpha.html') < keyboardFileOrder.indexOf('zeta.html'),
     'Project files should be reorderable with Alt+Up when their Edit control is focused.');
+  await page.waitForFunction(() => /File alpha\.html moved to position/.test(document.querySelector('#a11yAnnouncements')?.textContent || ''), null, { timeout: 3000 });
   assert.match(await page.locator('#a11yAnnouncements').textContent(), /File alpha\.html moved to position/,
     'Keyboard file reordering should be announced to assistive technology.');
   const alphaTabControl = page.locator('#tabs .tab[data-file-path="alpha.html"] .tab-main');
@@ -189,6 +190,12 @@ try {
     core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
+  });
+  await page.waitForFunction(() => {
+    const html = window.MoonlightStudio.getFileByPath('index.html');
+    const css = window.MoonlightStudio.getFileByPath('css/game.css');
+    const js = window.MoonlightStudio.getFileByPath('js/game.js');
+    return html?.content?.includes('Standalone game') && css?.content?.includes('rgb(1, 2, 3)') && js?.content?.includes('standaloneBundleLoaded');
   });
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
