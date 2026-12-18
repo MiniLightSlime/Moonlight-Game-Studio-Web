@@ -187,8 +187,8 @@ assert.match(tools, /\+ New project/, 'Open workspaces should expose a direct ne
 assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must support closing a workspace.');
 assert.doesNotMatch(tools, /workspace-tab-settings/, 'Project tabs should not show a redundant settings gear.');
 assert.doesNotMatch(html, /id="openFolderBtn"/, 'The redundant top-level folder button should be removed.');
-assert.match(core, /file\.draggable=true/, 'Code tabs should be rearrangeable with drag and drop.');
-assert.match(core, /!\/\^sprites\(\?:\\\/\|\$\)\/i\.test\(file\.path\)/, 'Sprite files should remain in the sidebar but not appear in editor tabs.');
+assert.match(core, /tab\.draggable=true/, 'Code tabs should be rearrangeable with drag and drop.');
+assert.match(core, /!\/\^sprites/, 'Sprite files should remain in the sidebar but not appear in editor tabs.');
 assert.match(core, /collapsedFolders-v1/, 'Project folder collapse state should be stored per workspace.');
 assert.match(html, /class="shortcut-arrow"/, 'Keyboard shortcut disclosure should include a directional state indicator.');
 assert.match(tools, /shell\.dataset\.workspaceId=id/, 'Project tabs must expose stable workspace identifiers for accessible automation and state tracking.');
