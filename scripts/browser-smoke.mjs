@@ -747,16 +747,24 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length === 1);
   await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
   await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id && document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length === 2, workspaceA.id);
-  await page.evaluate(async key => {
+  const assetLossCheck = await page.evaluate(async key => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open('offline-html-studio-assets-v1', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => { const tx = db.transaction('assets', 'readwrite'); tx.objectStore('assets').delete(key); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+    localStorage.removeItem('offline-html-studio-asset-fallback-v1:' + encodeURIComponent(key));
+    return await window.MoonlightStudio.readAsset('shared/sprite.png');
   }, workspaceA.key);
+  assert.equal(assetLossCheck, null, 'The missing-asset fixture must remove both IndexedDB and localStorage fallback copies.');
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceB.id);
   await page.evaluate(id => window.MoonlightProjectManager.switchWorkspace(id), workspaceA.id);
-  await page.waitForFunction(() => window.MoonlightStudio.hasRestoreWarning() &&
-    document.querySelector('#toast')?.textContent.includes('file entries were kept'));
-  assert.equal(await page.evaluate(() => window.MoonlightStudio.hasRestoreWarning()), true,
-    'Missing-asset recovery must remain observable after a project switch.');
+  const recoveryState = await page.evaluate(() => ({
+    warning: window.MoonlightStudio.hasRestoreWarning(),
+    toast: document.querySelector('#toast')?.textContent || '',
+    asset: window.MoonlightStudio.getFileByPath('shared/sprite.png')?.binary
+  }));
+  assert.equal(recoveryState.warning, true,
+    'Missing-asset recovery must remain observable after a project switch: ' + JSON.stringify(recoveryState));
+  assert.match(recoveryState.toast, /file entries were kept/,
+    'The missing-asset recovery message must remain visible after the project switch.');
   assert.equal(await page.evaluate(() => window.MoonlightStudio.getFileByPath('shared/sprite.png')?.binary), true, 'A missing binary asset must retain its project file entry after restoration.');
   await page.evaluate(async () => window.MoonlightStudio.saveAsset({ path: 'shared/sprite.png', name: 'sprite.png', imageData: 'data:image/png;base64,QUFBQQ==', mimeType: 'image/png', byteSize: 4 }));
 
