@@ -207,13 +207,11 @@ try {
     'The editor/preview divider should not render a second handle.');
   const shortcutDisclosure = page.locator('.shortcut-details');
   const shortcutArrow = shortcutDisclosure.locator('.shortcut-arrow');
-  assert.equal(await shortcutArrow.evaluate(element => getComputedStyle(element).transform), 'matrix(1, 0, 0, 1, 0, 0)',
-    'The keyboard-shortcuts arrow should point down while the menu is closed.');
+  assert.equal(await shortcutArrow.textContent(), '⌄', 'The keyboard-shortcuts arrow should point down while the menu is closed.');
   await shortcutDisclosure.locator('summary').click();
   await page.waitForFunction(() => document.querySelector('.shortcut-details')?.open === true);
-  await page.waitForTimeout(200);
-  assert.equal(await shortcutArrow.evaluate(element => getComputedStyle(element).transform), 'matrix(-1, 0, 0, -1, 0, 0)',
-    'The keyboard-shortcuts arrow should point up while the menu is open.');
+  await page.waitForFunction(() => document.querySelector('.shortcut-arrow')?.textContent === '⌃');
+  assert.equal(await shortcutArrow.textContent(), '⌃', 'The keyboard-shortcuts arrow should point up while the menu is open.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
