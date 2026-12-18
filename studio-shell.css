@@ -2234,3 +2234,17 @@
 .file-selection-actions{display:flex;flex-wrap:wrap;gap:5px;padding:3px 2px 7px}
 .file-selection-actions[hidden]{display:none}
 .file-selection-actions .btn{min-height:30px}
+
+
+/* Project-file tree and workspace tabs use the shared Moonlight tokens. */
+.file-folder-row{color:var(--muted);border-radius:var(--radius-sm)}
+.file-folder-row:hover{background:var(--panel2);color:var(--text)}
+.file-folder-icon{color:var(--accent)}
+.file-entry[hidden],.file-folder-row[hidden]{display:none!important}
+.tab.dragging{opacity:.45}
+.tab:active{cursor:grabbing}
+.shortcut-details summary{display:flex;align-items:center;justify-content:space-between}
+.shortcut-details summary::before{content:none!important;display:none!important}
+.shortcut-arrow{color:var(--accent);display:inline-block;transform:rotate(0deg);transition:transform .16s ease}
+.shortcut-details[open] .shortcut-arrow{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.shortcut-arrow,.tab{transition:none!important}}
