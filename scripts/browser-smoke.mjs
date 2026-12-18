@@ -210,6 +210,7 @@ try {
   assert.equal(await shortcutArrow.evaluate(element => getComputedStyle(element).transform), 'matrix(1, 0, 0, 1, 0, 0)',
     'The keyboard-shortcuts arrow should point down while the menu is closed.');
   await shortcutDisclosure.locator('summary').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.shortcut-arrow')).transform === 'matrix(-1, 0, 0, -1, 0, 0)');
   assert.equal(await shortcutArrow.evaluate(element => getComputedStyle(element).transform), 'matrix(-1, 0, 0, -1, 0, 0)',
     'The keyboard-shortcuts arrow should point up while the menu is open.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
