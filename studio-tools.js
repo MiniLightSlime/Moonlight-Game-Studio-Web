@@ -329,7 +329,7 @@
       tab.textContent=recordName;tab.title=recordName;tab.setAttribute('aria-pressed',String(id===workspaceId));
       tab.title=recordName+' · double-click to edit project settings';
       tab.addEventListener('click',()=>switchWorkspace(id).catch(error=>core.showToast(error.message||'Could not switch project.',true)));
-      tab.addEventListener('dblclick',event=>{event.preventDefault();const openSettings=()=>showProjectSettingsDialog();if(id===workspaceId)openSettings();else switchWorkspace(id).then(openSettings).catch(error=>core.showToast(error.message||'Could not open project settings.',true));});
+      tab.addEventListener('dblclick',event=>{event.preventDefault();if(id===workspaceId)showProjectSettingsDialog();});
       const close=document.createElement('button');close.type='button';close.className='workspace-tab-close';close.textContent='×';close.title='Close '+recordName;close.setAttribute('aria-label','Close project '+recordName);
       close.addEventListener('click',event=>{event.stopPropagation();closeWorkspace(id).catch(error=>core.showToast(error.message||'Could not close project.',true));});
       shell.append(tab,close);workspaceTabs.append(shell);
