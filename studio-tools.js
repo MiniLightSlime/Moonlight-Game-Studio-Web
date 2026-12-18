@@ -500,7 +500,7 @@
     if(comma<0)fail('has a malformed data URL');
     const header=value.slice(5,comma),payload=value.slice(comma+1),parts=header.split(';');
     const mimeType=(parts.shift()||'text/plain').toLowerCase();
-    if(!/^[a-z0-9!#  async function importProjectObject(data) {^_.+-]+\/[a-z0-9!#  async function importProjectObject(data) {^_.+-]+$/.test(mimeType))fail('has an invalid MIME type');
+    if(!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mimeType))fail('has an invalid MIME type');
     const isBase64=parts.some(part=>part.toLowerCase()==='base64');
     if(parts.some(part=>part.toLowerCase()==='base64')&&parts[parts.length-1].toLowerCase()!=='base64')fail('has malformed Base64 metadata');
     let decodedBytes=0;
