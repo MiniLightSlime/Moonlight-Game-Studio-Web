@@ -739,21 +739,16 @@ try {
   await page.waitForFunction(() => window.MoonlightStudio.getFileByPath('shared/note.txt')?.content === 'Unsaved draft from project B');
 
   assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
-  await page.locator('#workspaceTabs .workspace-tab-settings').first().click();
+  const workspaceATab = page.locator('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + workspaceA.id + '"]');
+  await workspaceATab.locator('.workspace-tab-settings').click();
   await page.locator('#projectModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
-  await page.locator('#workspaceTabs .workspace-tab-close').first().click();
-  await page.waitForTimeout(1800);
-  const closeState = await page.evaluate(() => ({
-    openTabs: document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length,
-    activeId: window.MoonlightProjectManager.getWorkspaceId(),
-    toast: document.querySelector('#toast')?.textContent || '',
-    manifest: localStorage.getItem('moonlight-studio-open-workspaces-v1')
-  }));
-  assert.equal(closeState.openTabs, 1, 'Closing a project tab should remove it from the open tabs: ' + JSON.stringify(closeState));
+  await workspaceATab.locator('.workspace-tab-close').click();
+  await page.waitForFunction(id => !document.querySelector('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + id + '"]'), workspaceA.id);
   await page.locator('#workspaceTabs .workspace-reopen').selectOption(workspaceA.id);
-  await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id && document.querySelectorAll('#workspaceTabs .workspace-tab-shell').length === 2, workspaceA.id);
+  await page.waitForFunction(id => window.MoonlightProjectManager.getWorkspaceId() === id &&
+    !!document.querySelector('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + id + '"]'), workspaceA.id);
   const assetLossCheck = await page.evaluate(async key => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open('offline-html-studio-assets-v1', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => { const tx = db.transaction('assets', 'readwrite'); tx.objectStore('assets').delete(key); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
