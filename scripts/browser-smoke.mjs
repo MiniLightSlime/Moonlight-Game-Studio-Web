@@ -880,6 +880,7 @@ try {
     'Malformed binary project assets must be rejected before a new workspace is created.');
   const invalidAssetCases = [
     ['invalid-size-type.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/png', 'not-a-number', /invalid declared size/i],
+    ['mismatched-zero-size.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/png', 0, /declared size that does not match/i],
     ['mismatched-size.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/png', 5, /declared size that does not match/i],
     ['mismatched-mime.mgsp', 'data:image/png;base64,QUFBQQ==', 'image/jpeg', 4, /MIME type that does not match/i]
   ];

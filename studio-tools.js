@@ -516,9 +516,10 @@
       fail('contains invalid encoded data');
     }
     if(decodedBytes>15*1024*1024)fail('is larger than the 15 MB decoded asset limit');
-    const declaredSize=declaredBytes===undefined||declaredBytes===null||declaredBytes===''?0:Number(declaredBytes);
-    if(declaredSize<0||!Number.isFinite(declaredSize))fail('has an invalid declared size');
-    if(declaredSize>0&&declaredSize!==decodedBytes)fail('has a declared size that does not match its decoded data');
+    const hasDeclaredSize=declaredBytes!==undefined&&declaredBytes!==null&&declaredBytes!=='';
+    const declaredSize=hasDeclaredSize?Number(declaredBytes):0;
+    if(hasDeclaredSize&&(declaredSize<0||!Number.isFinite(declaredSize)))fail('has an invalid declared size');
+    if(hasDeclaredSize&&declaredSize!==decodedBytes)fail('has a declared size that does not match its decoded data');
     const expectedMime=String(declaredMime||'').split(';')[0].trim().toLowerCase();
     if(expectedMime&&expectedMime!==mimeType)fail('has a MIME type that does not match its data URL');
     return {mimeType,byteSize:decodedBytes};
