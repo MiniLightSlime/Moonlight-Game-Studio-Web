@@ -122,7 +122,7 @@ assert.doesNotMatch(topbarMarkup, /id="folderBtn"/, 'The separate Folder button 
 assert.doesNotMatch(core, /folderBtn/, 'The separate Folder button must not remain wired.');
 assert.match(tools, /studio:save-project/, 'The Save menu should dispatch whole-project saving to the project manager.');
 assert.match(html, /class="shortcut-arrow"/, 'The keyboard shortcuts disclosure should include its directional indicator.');
-assert.match(shellCss, /\.shortcut-details\[open\] \.shortcut-arrow/, 'The keyboard shortcuts arrow should change direction when expanded.');
+assert.match(core, /shortcutArrow\.textContent=shortcutDetails\.open\?'⌃':'⌄'/, 'The keyboard shortcuts arrow should change glyph direction when expanded.');
 assert.match(core, /offline-html-studio-draft-v1/);
 assert.match(core, /offline-html-studio-assets-v1/);
 assert.match(core, /previewTokenStores/, 'Preview storage must be associated with a preview token.');
