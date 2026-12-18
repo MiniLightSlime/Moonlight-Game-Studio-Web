@@ -92,7 +92,9 @@
   async function confirmRemoveSelectedFiles(){
     const ids=[...selectedFileIds];$('fileBulkRemoveCheck').hidden=true;
     const removed=await window.MoonlightStudio.removeFiles(ids);
-    showToast('Removed '+removed.length+' file'+(removed.length===1?'':'s'));
+    const failed=ids.length-removed.length;
+    if(removed.length)showToast('Removed '+removed.length+' file'+(removed.length===1?'':'s'));
+    if(failed)showToast(failed+' file'+(failed===1?'':'s')+' could not be removed. Failed entries remain selected.',true);
   }
   function syncActive(){const f=active();if(!f||f.binary)return;f.content=els.code.value;renderStats();scheduleDraft();schedulePreview();renderFileDirty();}
   function renderFileDirty(){const rows=els.fileList.querySelectorAll('.file-entry');rows.forEach((node,index)=>{const f=files[index];if(!f)return;const dirty=!f.binary&&f.content!==f.savedContent,item=node.querySelector('.file'),exists=item?.querySelector('.dirty-dot');if(dirty&&!exists){const d=document.createElement('span');d.className='dirty-dot';item?.append(d);}else if(!dirty&&exists)exists.remove();});for(let i=0;i<els.tabs.children.length;i++){const f=files[i];const tab=els.tabs.children[i];if(!f)continue;const dirty=!f.binary&&f.content!==f.savedContent;const dot=tab.querySelector('.dirty-dot');if(dirty&&!dot){const d=document.createElement('span');d.className='dirty-dot';tab.querySelector('.tab-main')?.append(d);}else if(!dirty&&dot)dot.remove();}els.savedStatus.textContent=hasDirty()?'Unsaved changes • backing up draft…':'All changes saved';}
@@ -138,12 +140,16 @@
     try{
       if(file.binary){const stored=file.imageData?{imageData:file.imageData}:await readAsset(oldPath);if(!stored?.imageData)throw new Error('The asset could not be read before renaming.');await saveAsset({...stored,path:nextPath,name:clean});await deleteAsset(oldPath);file.imageData=stored.imageData;}
       else{
+        const quotedDouble='"'+oldPath+'"',nextDouble='"'+nextPath+'"';
+        const quotedSingle="'"+oldPath+"'",nextSingle="'"+nextPath+"'";
         for(const other of files){
           if(other.binary)continue;
-          other.content=other.content.split(oldPath).join(nextPath);
+          other.content=other.content.split(quotedDouble).join(nextDouble).split(quotedSingle).join(nextSingle);
         }
       }
-      file.name=clean;file.path=nextPath;renderFiles();if(activeId===id)activate(id);scheduleDraft();schedulePreview();showToast('Renamed to '+nextPath);return true;
+      file.name=clean;file.path=nextPath;
+      window.dispatchEvent(new CustomEvent('studio:file-renamed',{detail:{oldPath,nextPath}}));
+      renderFiles();if(activeId===id)activate(id);scheduleDraft();schedulePreview();showToast('Renamed to '+nextPath);return true;
     }catch(error){showToast(error?.message||'Could not rename this file.',true);return false;}
   }
   const formatBytes=bytes=>bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB';
@@ -1040,6 +1046,7 @@
     getFiles:()=>files,
     getWorkspaceId:()=>workspaceId,
     getAssetStorageKey:path=>assetStorageKey(path),
+    hasRestoreWarning:()=>restoreWarning,
     setWorkspaceId(id){workspaceId=String(id||'legacy');return workspaceId;},
     captureWorkspace(){if(active()&&!active().binary)active().content=els.code.value;return {files:files.map(file=>({id:file.id,name:file.name,path:file.path,binary:!!file.binary,content:file.binary?undefined:file.content,savedContent:file.savedContent,mimeType:file.mimeType||null,byteSize:file.byteSize||0})),activePath:active()?.path||null,previewPath:pickPreview()?.path||null,cursorStart:els.code.selectionStart,cursorEnd:els.code.selectionEnd,editorScrollTop:els.codeViewport.scrollTop,editorScrollLeft:els.codeViewport.scrollLeft,viewportPreset:$('viewportPreset')?.value||'responsive',ratio:document.documentElement.style.getPropertyValue('--ratio')||'52%',wordWrap,autoPreview:els.autoPreview.checked,consoleVisible:els.console.classList.contains('visible'),currentView};},
     async restoreWorkspace(snapshot,id){
