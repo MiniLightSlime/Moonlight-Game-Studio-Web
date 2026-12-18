@@ -188,6 +188,14 @@ assert.match(tools, /async function closeWorkspace\(/, 'Open project tabs must s
 assert.match(tools, /workspace-tab-settings/, 'Project settings must remain accessible after removing the old toolbar button.');
 assert.match(tools, /Reopen project…/, 'Closed workspaces must remain recoverable from the project tabs.');
 assert.match(tools, /current project could not be saved/i, 'Project switching and creation must stop when workspace persistence fails.');
+assert.match(core, /hasRestoreWarning:\(\)=>restoreWarning/, 'Workspace restoration must expose its recovery warning state to the project manager.');
+assert.match(tools, /if\(!core\.hasRestoreWarning\?\.\(\)\)core\.showToast\('Switched to '/, 'A successful switch must not overwrite a missing-asset recovery warning.');
+assert.match(tools, /await core\.restoreWorkspace\(previousSnapshot,previousId\)/, 'Failed workspace switches must restore the previous project.');
+assert.doesNotMatch(core, /other\.content=other\.content\.split\(oldPath\)\.join\(nextPath\)/, 'File renaming must not rewrite arbitrary matching substrings in source files.');
+assert.match(core, /studio:file-renamed/, 'File rename events must allow project metadata to stay synchronized.');
+assert.match(tools, /project\.startFile===oldPath\)\{project\.startFile=nextPath/, 'Renaming a project start page must update project metadata.');
+assert.match(tools, /find\(file=>!file\.binary&&\/\\\.html\?\$\/i\.test\(file\.name\)/, 'Project creation must correctly find an HTML fallback start page.');
+
 assert.match(core, /function selectAllFiles\(/, 'Project file selection must support selecting all files.');
 assert.match(core, /function removeSelectedFiles\(/, 'Project file selection must provide a bulk removal action.');
 assert.match(html, /id="fileBulkRemoveCheck"/, 'Bulk file removal must use an in-app confirmation.');
