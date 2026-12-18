@@ -180,8 +180,13 @@ try {
     'The editor/preview divider should have one visible handle.');
   assert.equal(await page.locator('#resize').evaluate(element => getComputedStyle(element, '::after').content), 'none',
     'The editor/preview divider should not render a second handle.');
-  assert.equal(await page.locator('.shortcut-details summary').evaluate(element => getComputedStyle(element, '::before').content), '"›"',
-    'Keyboard shortcuts should show an arrow indicating that the summary is clickable.');
+  const shortcutDisclosure = page.locator('.shortcut-details');
+  const shortcutArrow = shortcutDisclosure.locator('.shortcut-arrow');
+  assert.equal(await shortcutArrow.evaluate(element => getComputedStyle(element).transform), 'matrix(1, 0, 0, 1, 0, 0)',
+    'The keyboard-shortcuts arrow should point down while the menu is closed.');
+  await shortcutDisclosure.locator('summary').click();
+  assert.equal(await shortcutArrow.evaluate(element => getComputedStyle(element).transform), 'matrix(-1, 0, 0, -1, 0, 0)',
+    'The keyboard-shortcuts arrow should point up while the menu is open.');
   await page.getByRole('group', { name: 'Main studio actions' }).waitFor();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('group', { name: 'Workspace view' }).waitFor();
@@ -510,7 +515,7 @@ try {
     'Changing the active editor file must not reload the running program.');
   assert.equal(await runningPreview.locator('#runtime-state').textContent(), '1',
     'Runtime state must survive switching between HTML, CSS, and JavaScript editor files.');
-  await page.locator('#workspaceTabs .workspace-tab-shell:has(.workspace-tab.active) .workspace-tab-settings').click();
+  await page.locator('#workspaceTabs .workspace-tab-shell:has(.workspace-tab.active) .workspace-tab').dblclick();
   await page.locator('#projectStartFile').selectOption('alt.html');
   await page.waitForFunction(() => document.querySelector('#previewName')?.textContent === 'alt.html');
   await page.frameLocator('#preview').locator('#alternate-page').waitFor();
@@ -739,7 +744,7 @@ try {
 
   assert.ok(await page.locator('#workspaceTabs .workspace-tab-close').count() >= 2, 'Each open project tab should expose a close control.');
   const workspaceATab = page.locator('#workspaceTabs .workspace-tab-shell[data-workspace-id="' + workspaceA.id + '"]');
-  await workspaceATab.locator('.workspace-tab-settings').click();
+  await workspaceATab.locator('.workspace-tab').dblclick();
   await page.locator('#projectModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#createProjectBtn').isVisible(), false, 'Project settings must not show the new-project creation action.');
   await page.getByRole('button', { name: 'Close project manager' }).click();
