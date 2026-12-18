@@ -129,6 +129,7 @@ try {
   const keyboardFileOrder = await page.locator('#fileList .file-entry').evaluateAll(elements => elements.map(element => element.dataset.filePath));
   assert.ok(keyboardFileOrder.indexOf('alpha.html') < keyboardFileOrder.indexOf('zeta.html'),
     'Project files should be reorderable with Alt+Up when their Edit control is focused.');
+  await page.waitForFunction(() => /File alpha\.html moved to position/.test(document.querySelector('#a11yAnnouncements')?.textContent || ''), null, { timeout: 3000 });
   assert.match(await page.locator('#a11yAnnouncements').textContent(), /File alpha\.html moved to position/,
     'Keyboard file reordering should be announced to assistive technology.');
   const alphaTabControl = page.locator('#tabs .tab[data-file-path="alpha.html"] .tab-main');
