@@ -928,10 +928,12 @@
         const path=resolveAssetPath(String(value??''));
         if(path===null)return false;
         const requestId=++nextAssetRequest;
+        const previousRequest=latestAssetRequest.get(element);
+        if(previousRequest)pendingAssetRequests.delete(previousRequest);
         latestAssetRequest.set(element,requestId);
         pendingAssetRequests.set(requestId,{element,apply,value:String(value)});
         apply(transparentAsset);
-        try{parent.postMessage({__studioAssetRequest:k,previewToken:p,assetRequestId:requestId,path},'*')}catch{}
+        try{parent.postMessage({__studio:k,__studioAssetRequest:true,previewToken:p,assetRequestId:requestId,path},'*')}catch{}
         return true;
       };
       const resourceProperties=[
@@ -1126,7 +1128,7 @@
       const token=typeof e.data.previewToken==='string'?e.data.previewToken:null,key=typeof e.data.storeKey==='string'?e.data.storeKey:'';
       if(!token||!previewTokenStores.has(token))return;
       const expectedStoreKey=previewTokenStores.get(token);
-      if(token===activePreviewToken&&typeof e.data.path==='string'&&Number.isInteger(e.data.assetRequestId)){
+      if(token===activePreviewToken&&e.data.__studioAssetRequest===true&&typeof e.data.path==='string'&&Number.isInteger(e.data.assetRequestId)){
         const asset=files.find(file=>file.path===e.data.path);
         const url=assetURL(asset);
         try{els.preview.contentWindow?.postMessage({__studioAssetResponse:sessionKey,previewToken:token,assetRequestId:e.data.assetRequestId,url},'*')}catch{}
