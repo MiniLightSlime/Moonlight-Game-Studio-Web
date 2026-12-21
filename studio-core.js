@@ -900,17 +900,78 @@
     }
     return -1;
   }
-  function instrumentPreview(html,store,storageId,previewToken){
+  function instrumentPreview(html,store,storageId,previewToken,basePath){
     const script=`/*@studio_${sessionKey}*/(()=>{
       const k=${JSON.stringify(sessionKey)};
       const storageId=${JSON.stringify(storageId||'').replace(/</g,'\\u003c')};
       const p=${JSON.stringify(previewToken||'').replace(/</g,'\\u003c')};
+      const resourceBase=${JSON.stringify(basePath||'').replace(/</g,'\\u003c')};
       const init=${JSON.stringify(store||{}).replace(/</g,'\\u003c')};
       /* The preview is sandboxed, so the browser blocks real storage. These stand-ins work the same way for your page; localStorage is saved by the editor, per file. */
       const mk=(seed,onChange)=>{const d=Object.assign(Object.create(null),seed);const m={getItem:q=>(q=String(q))in d?d[q]:null,setItem:(q,v)=>{d[String(q)]=String(v);onChange(d)},removeItem:q=>{delete d[String(q)];onChange(d)},clear:()=>{for(const q in d)delete d[q];onChange(d)},key:i=>Object.keys(d)[i]??null};return new Proxy(m,{get:(t,p)=>p==='length'?Object.keys(d).length:p in t?t[p]:typeof p==='string'?d[p]:undefined,set:(t,p,v)=>{if(typeof p==='string'){d[p]=String(v);onChange(d)}return true},deleteProperty:(t,p)=>{delete d[p];onChange(d);return true},has:(t,p)=>p in t||p in d,ownKeys:()=>Object.keys(d),getOwnPropertyDescriptor:(t,p)=>p in d?{value:d[p],enumerable:true,configurable:true,writable:true}:undefined})};
       let tm=0,pending=null;const flush=()=>{if(tm){clearTimeout(tm);tm=0}if(pending){try{parent.postMessage({__studio:k,previewToken:p,storeKey:storageId,store:Object.assign({},pending)},'*')}catch{}pending=null}try{parent.postMessage({__studio:k,previewToken:p,storeKey:storageId,flushed:true},'*')}catch{}};const save=d=>{pending=d;if(tm)clearTimeout(tm);tm=setTimeout(flush,80)};
       const local=mk(init,save),session=mk({},()=>{});
-      window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',flush);window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data?.__studioFlush===k)flush();if(e.data?.__studioClear===k&&e.data.storeKey===storageId&&e.data.previewToken===p){local.clear();flush();try{parent.postMessage({__studio:k,previewToken:p,storeKey:storageId,cleared:storageId},'*')}catch{}}});
+      const transparentAsset='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+      const pendingAssetRequests=new Map(),latestAssetRequest=new WeakMap();let nextAssetRequest=0;
+      const resolveAssetPath=value=>{
+        if(typeof value!=='string')return null;
+        const raw=value.trim();
+        if(!raw||/^(?:[a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(raw))return null;
+        try{
+          const folder=resourceBase.includes('/')?resourceBase.slice(0,resourceBase.lastIndexOf('/')+1):'';
+          const url=new URL(raw,'https://local.invalid/'+folder);
+          if(url.origin!=='https://local.invalid')return null;
+          return decodeURIComponent(url.pathname.slice(1));
+        }catch{return null;}
+      };
+      const requestLocalAsset=(element,value,apply)=>{
+        const path=resolveAssetPath(String(value??''));
+        if(path===null)return false;
+        const requestId=++nextAssetRequest;
+        const previousRequest=latestAssetRequest.get(element);
+        if(previousRequest)pendingAssetRequests.delete(previousRequest);
+        latestAssetRequest.set(element,requestId);
+        pendingAssetRequests.set(requestId,{element,apply,value:String(value)});
+        apply(transparentAsset);
+        try{parent.postMessage({__studio:k,__studioAssetRequest:true,previewToken:p,assetRequestId:requestId,path},'*')}catch{}
+        return true;
+      };
+      const resourceProperties=[
+        [window.HTMLImageElement?.prototype,'src'],
+        [window.HTMLMediaElement?.prototype,'src'],
+        [window.HTMLSourceElement?.prototype,'src'],
+        [window.HTMLTrackElement?.prototype,'src'],
+        [window.HTMLVideoElement?.prototype,'poster']
+      ];
+      for(const [prototype,property] of resourceProperties){
+        if(!prototype)continue;
+        const descriptor=Object.getOwnPropertyDescriptor(prototype,property);
+        if(!descriptor?.set||!descriptor.configurable)continue;
+        Object.defineProperty(prototype,property,{...descriptor,set(value){
+          if(!requestLocalAsset(this,value,resolved=>descriptor.set.call(this,resolved)))descriptor.set.call(this,value);
+        }});
+      }
+      const nativeSetAttribute=Element.prototype.setAttribute;
+      Element.prototype.setAttribute=function(name,value){
+        const attribute=String(name).toLowerCase();
+        const resourceElement=this instanceof HTMLImageElement||this instanceof HTMLMediaElement||this instanceof HTMLSourceElement||this instanceof HTMLTrackElement;
+        const videoPoster=attribute==='poster'&&this instanceof HTMLVideoElement;
+        if((attribute==='src'&&resourceElement||videoPoster)&&requestLocalAsset(this,value,resolved=>nativeSetAttribute.call(this,name,resolved)))return;
+        return nativeSetAttribute.call(this,name,value);
+      };
+      window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',flush);window.addEventListener('message',e=>{
+        if(e.source!==parent)return;
+        if(e.data?.__studioAssetResponse===k&&e.data.previewToken===p){
+          const requestId=e.data.assetRequestId,pending=pendingAssetRequests.get(requestId);
+          if(!pending||latestAssetRequest.get(pending.element)!==requestId)return;
+          pendingAssetRequests.delete(requestId);
+          const resolved=typeof e.data.url==='string'&&/^data:/i.test(e.data.url)?e.data.url:pending.value;
+          pending.apply(resolved);
+          return;
+        }
+        if(e.data?.__studioFlush===k)flush();
+        if(e.data?.__studioClear===k&&e.data.storeKey===storageId&&e.data.previewToken===p){local.clear();flush();try{parent.postMessage({__studio:k,previewToken:p,storeKey:storageId,cleared:storageId},'*')}catch{}}
+      });
       for(const [n,v] of [['localStorage',local],['sessionStorage',session]]){try{Object.defineProperty(window,n,{get:()=>v,configurable:true})}catch{}}
       const send=(level,args)=>{try{const lines=args.map(a=>{try{return typeof a==='string'?a:JSON.stringify(a)}catch{return String(a)}}).join(' ');parent.postMessage({__studio:k,previewToken:p,level,lines:lines.length>4000?lines.slice(0,4000)+'…':lines},'*')}catch{}};
       for(const level of ['log','info','warn','error','debug']){const prev=console[level].bind(console);console[level]=(...a)=>{send(level,a);prev(...a)}}
@@ -931,7 +992,7 @@
   }
   function emptyPreview(){return '<!DOCTYPE html><html><body style="font:14px system-ui,sans-serif;background:#f7f8fc;color:#70809a;display:grid;place-items:center;height:95vh;text-align:center"><div><div style="font-size:38px;margin-bottom:9px">◇</div><strong>Nothing to preview</strong><p>Open an HTML file to get started.</p></div></body></html>';}
   function flushPreviewStorage(){return new Promise(resolve=>{const token=activePreviewToken;if(!token||!els.preview.contentWindow){resolve();return;}let settled=false;const finish=()=>{if(settled)return;settled=true;if(previewFlushResolve===finish)previewFlushResolve=null;clearTimeout(timeout);resolve();};const timeout=setTimeout(finish,500);previewFlushResolve=finish;try{els.preview.contentWindow.postMessage({__studioFlush:sessionKey,previewToken:token},'*');}catch{finish();}});}
-  function refreshPreview(){clearTimeout(liveTimer);const request=++previewRenderRequest;return flushPreviewStorage().then(()=>{if(request!==previewRenderRequest)return false;const f=pickPreview(),storageId=f?STORE_PREFIX+workspaceId+':'+f.path:null,previewToken=uid();activePreviewToken=previewToken;activePreviewStorageKey=storageId;previewTokenStores.set(previewToken,storageId||'');while(previewTokenStores.size>12){const oldest=previewTokenStores.keys().next().value;previewTokenStores.delete(oldest);blockedPreviewTokens.delete(oldest);}activePreviewLabel=f?.name||'the preview';els.previewName.textContent=f?.name||'';els.consoleOutput.replaceChildren();logs=0;logsSuppressed=false;els.errorCount.textContent='';let content=emptyPreview();if(f)content=buildHTML(f);const doc=instrumentPreview(content,loadStore(storageId),storageId,previewToken);srcMap=f?buildSrcMap(doc,f):null;const loaded=new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);els.preview.removeEventListener('load',finish);resolve(true);};els.preview.addEventListener('load',finish,{once:true});timer=setTimeout(finish,1500);});els.preview.srcdoc=doc;status(f?'Preview updated':'Ready');return loaded;});}
+  function refreshPreview(){clearTimeout(liveTimer);const request=++previewRenderRequest;return flushPreviewStorage().then(()=>{if(request!==previewRenderRequest)return false;const f=pickPreview(),storageId=f?STORE_PREFIX+workspaceId+':'+f.path:null,previewToken=uid();activePreviewToken=previewToken;activePreviewStorageKey=storageId;previewTokenStores.set(previewToken,storageId||'');while(previewTokenStores.size>12){const oldest=previewTokenStores.keys().next().value;previewTokenStores.delete(oldest);blockedPreviewTokens.delete(oldest);}activePreviewLabel=f?.name||'the preview';els.previewName.textContent=f?.name||'';els.consoleOutput.replaceChildren();logs=0;logsSuppressed=false;els.errorCount.textContent='';let content=emptyPreview();if(f)content=buildHTML(f);const doc=instrumentPreview(content,loadStore(storageId),storageId,previewToken,f?.path||'');srcMap=f?buildSrcMap(doc,f):null;const loaded=new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);els.preview.removeEventListener('load',finish);resolve(true);};els.preview.addEventListener('load',finish,{once:true});timer=setTimeout(finish,1500);});els.preview.srcdoc=doc;status(f?'Preview updated':'Ready');return loaded;});}
   function addLog(level,message,line){
     if(logs>=500){if(!logsSuppressed){logsSuppressed=true;const limit=document.createElement('div');limit.className='log warn';limit.textContent='[warn] Console limit reached (500 messages). Further output is suppressed until the preview is run again.';els.consoleOutput.append(limit);}return;}
     if(logs===0)els.consoleOutput.replaceChildren();logs++;const div=document.createElement('div');div.className='log '+(level==='error'?'error':level==='warn'?'warn':level==='info'?'info':'');const safeMessage=String(message);div.textContent='['+level+'] '+(safeMessage.length>4000?safeMessage.slice(0,4000)+'…':safeMessage);
@@ -1067,6 +1128,12 @@
       const token=typeof e.data.previewToken==='string'?e.data.previewToken:null,key=typeof e.data.storeKey==='string'?e.data.storeKey:'';
       if(!token||!previewTokenStores.has(token))return;
       const expectedStoreKey=previewTokenStores.get(token);
+      if(token===activePreviewToken&&e.data.__studioAssetRequest===true&&typeof e.data.path==='string'&&Number.isInteger(e.data.assetRequestId)){
+        const asset=files.find(file=>file.path===e.data.path);
+        const url=assetURL(asset);
+        try{els.preview.contentWindow?.postMessage({__studioAssetResponse:sessionKey,previewToken:token,assetRequestId:e.data.assetRequestId,url},'*')}catch{}
+        return;
+      }
       if(token===activePreviewToken&&typeof e.data.navigate==='string'){
         const target=files.find(file=>file.path===e.data.navigate&&!file.binary&&/\.html?$/i.test(file.name));
         if(target){previewId=target.id;refreshPreview();}
