@@ -156,7 +156,7 @@
     // Scale the 2:1 isometric diamonds to the board instead of using
     // a fixed pixel spacing. The full guide stays clipped to the canvas.
     planeCtx.beginPath();
-    planeCtx.strokeStyle = 'rgba(48, 76, 101, .72)';
+    planeCtx.strokeStyle = '#b7c2cc';
     planeCtx.lineWidth = 1 / state.zoom;
     const verticalStep = Math.max(1, Math.min(state.width / 4, state.height / 2));
     const halfWidth = state.width / 2;
