@@ -18,7 +18,7 @@
     '#203B70', '#315FA8', '#5795D1', '#A9D2F2', '#373B78', '#6257A5', '#9A83D6', '#D6B8E8'
   ];
   const state = {
-    width: 16, height: 16, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
+    width: 32, height: 32, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
     brush: 1, grid: true, background: 'checkerboard', mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
