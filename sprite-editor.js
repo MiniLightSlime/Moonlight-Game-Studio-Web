@@ -145,7 +145,7 @@
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
     if (state.background !== 'isometric') return;
-    const spacing = 8;
+    const spacing = 16;
     planeCtx.beginPath();
     planeCtx.strokeStyle = 'rgba(48, 76, 101, .38)';
     planeCtx.lineWidth = 1 / state.zoom;
