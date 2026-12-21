@@ -329,18 +329,21 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .pixel-control-label select, .pixel-inspector-panel input { width: 100%; min-width: 0; height: 31px; padding: 4px 7px; border: 1px solid #30485e; border-radius: 4px; background: #09131e; color: #e3eef7; font: .68rem var(--mono); }
 .pixel-check-label { display: inline-flex; align-items: center; gap: 7px; color: #a8bdcf; font: .66rem var(--mono); white-space: nowrap; }
 .pixel-check-label input { accent-color: #5da6d5; }
+.pixel-background-label select { min-width: 112px; height: 29px; padding: 3px 7px; border: 1px solid #30485e; border-radius: 4px; background: #09131e; color: #e3eef7; font: .66rem var(--mono); }
 .pixel-stage-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pixel-stage-toolbar { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 12px; border-bottom: 1px solid #263c50; background: #101c29; }
 .pixel-canvas-label, .pixel-zoom-label { color: #b8cde0; font: 600 .68rem var(--mono); font-variant-numeric: tabular-nums; }
 .pixel-zoom-label { min-width: 68px; text-align: center; }
 .pixel-canvas-viewport { display: flex; flex: 1; align-items: safe center; justify-content: safe center; min-width: 0; min-height: 260px; overflow: auto; padding: 28px; background-color: #0a121c; background-image: linear-gradient(#122131 1px, transparent 1px), linear-gradient(90deg, #122131 1px, transparent 1px); background-size: 24px 24px; overscroll-behavior: contain; }
 .pixel-canvas-wrap { position: relative; flex: 0 0 auto; overflow: hidden; border: 1px solid #8196a7; background-color: #e5eaf0; background-image: linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%), linear-gradient(45deg, #b7c2cc 25%, transparent 25%, transparent 75%, #b7c2cc 75%); background-position: 0 0, 24px 24px; background-size: 48px 48px; box-shadow: 0 12px 35px #0008; }
-#pixelCanvas, #pixelGridCanvas { position: absolute; inset: 0; display: block; max-width: none; max-height: none; image-rendering: pixelated; }
-#pixelCanvas { cursor: crosshair; touch-action: none; }
-#pixelGridCanvas { pointer-events: none; }
+.pixel-canvas-wrap.isometric-background { background-color: #e5eaf0; background-image: none; }
+#pixelPlaneCanvas, #pixelCanvas, #pixelGridCanvas { position: absolute; inset: 0; display: block; max-width: none; max-height: none; image-rendering: pixelated; }
+#pixelPlaneCanvas { z-index: 0; pointer-events: none; }
+#pixelCanvas { z-index: 1; cursor: crosshair; touch-action: none; }
+#pixelGridCanvas { z-index: 2; pointer-events: none; }
 #pixelHoverOutline {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   top: 0;
   left: 0;
   display: none;
