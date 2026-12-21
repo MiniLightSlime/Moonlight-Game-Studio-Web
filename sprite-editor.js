@@ -18,12 +18,14 @@
     '#203B70', '#315FA8', '#5795D1', '#A9D2F2', '#373B78', '#6257A5', '#9A83D6', '#D6B8E8'
   ];
   const state = {
-    width: 16, height: 16, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
-    brush: 1, grid: true, mirror: false, dirty: false, sourcePath: null, savedPath: null,
+    width: 32, height: 32, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
+    brush: 1, grid: true, background: 'checkerboard', mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
   const canvas = $('pixelCanvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const planeCanvas = $('pixelPlaneCanvas');
+  const planeCtx = planeCanvas.getContext('2d');
   const gridCanvas = $('pixelGridCanvas');
   const gridCtx = gridCanvas.getContext('2d');
   const hoverOutline = $('pixelHoverOutline');
@@ -116,12 +118,14 @@
     wrap.style.height = cssHeight + 'px';
     wrap.style.backgroundSize = checkerboard.patternSize + 'px ' + checkerboard.patternSize + 'px';
     wrap.style.backgroundPosition = '0 0, ' + checkerboard.squareSize + 'px ' + checkerboard.squareSize + 'px';
+    wrap.classList.toggle('isometric-background', state.background === 'isometric');
     if (hoveredPoint) positionHoverOutline();
     $('pixelCanvasInfo').textContent = state.width + ' × ' + state.height + ' px';
     $('pixelWidth').value = state.width;
     $('pixelHeight').value = state.height;
     $('pixelZoomLabel').textContent = state.autoFit ? 'Fit · ' + state.zoom + '×' : state.zoom + '×';
     drawGrid();
+    drawIsometricPlane();
   }
   function setCanvasDimensions(width, height) {
     setHoveredPoint(null);
@@ -131,9 +135,27 @@
     canvas.height = height;
     gridCanvas.width = width;
     gridCanvas.height = height;
+    planeCanvas.width = width;
+    planeCanvas.height = height;
     ctx.imageSmoothingEnabled = false;
+    planeCtx.imageSmoothingEnabled = false;
     gridCtx.imageSmoothingEnabled = false;
     updateCanvasDisplay();
+  }
+  function drawIsometricPlane() {
+    planeCtx.clearRect(0, 0, state.width, state.height);
+    if (state.background !== 'isometric') return;
+    const spacing = 16;
+    planeCtx.beginPath();
+    planeCtx.strokeStyle = 'rgba(48, 76, 101, .38)';
+    planeCtx.lineWidth = 1 / state.zoom;
+    for (let offset = -state.height; offset <= state.width + state.height; offset += spacing) {
+      planeCtx.moveTo(offset, 0);
+      planeCtx.lineTo(offset - state.height * 2, state.height);
+      planeCtx.moveTo(offset, 0);
+      planeCtx.lineTo(offset + state.height * 2, state.height);
+    }
+    planeCtx.stroke();
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
@@ -719,6 +741,11 @@
     $('pixelGridToggle').addEventListener('change', event => {
       state.grid = event.target.checked;
       drawGrid();
+    });
+    $('pixelBackgroundSelect').addEventListener('change', event => {
+      state.background = event.target.value;
+      updateCanvasDisplay();
+      setStatus(state.background === 'isometric' ? 'Isometric plane guide on · 2:1 angle' : 'Checkerboard background selected');
     });
     $('pixelMirrorToggle').addEventListener('change', event => {
       state.mirror = event.target.checked;
