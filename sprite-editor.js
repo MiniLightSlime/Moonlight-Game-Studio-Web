@@ -40,6 +40,7 @@
   let selectionOrigin = null;
   let selectionSource = null;
   let selectionBefore = null;
+  let selectionScaleHandle = null;
 
   function calculateFitZoom(availableWidth, availableHeight, width, height) {
     if (![availableWidth, availableHeight, width, height].every(Number.isFinite) ||
@@ -376,6 +377,7 @@
     if (selectionAction) {
       if (selectionBefore && selectionAction !== 'marquee') applySnapshot(selectionBefore);
       selectionAction = null;
+      selectionScaleHandle = null;
       selectionAnchor = null;
       selectionOrigin = null;
       selectionSource = null;
@@ -422,6 +424,7 @@
     const handle = selectionHandleHit(point);
     if (handle) {
       selectionAction = 'scale';
+      selectionScaleHandle = handle;
       selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
       selectionOrigin = { x: selection.x, y: selection.y };
       const right = selection.x + selection.width - 1;
@@ -473,10 +476,10 @@
       const right = original.x + original.width - 1;
       const bottom = original.y + original.height - 1;
       let left = original.x, top = original.y, nextRight = right, nextBottom = bottom;
-      if (selectionAnchor.x === right) left = Math.min(right, point.x);
-      else nextRight = Math.max(original.x, point.x);
-      if (selectionAnchor.y === bottom) top = Math.min(bottom, point.y);
-      else nextBottom = Math.max(original.y, point.y);
+      if (selectionScaleHandle.includes('w')) left = Math.min(right, point.x);
+      else if (selectionScaleHandle.includes('e')) nextRight = Math.max(original.x, point.x);
+      if (selectionScaleHandle.includes('n')) top = Math.min(bottom, point.y);
+      else if (selectionScaleHandle.includes('s')) nextBottom = Math.max(original.y, point.y);
       left = Math.max(0, Math.min(state.width - 1, left));
       top = Math.max(0, Math.min(state.height - 1, top));
       nextRight = Math.max(left, Math.min(state.width - 1, nextRight));
@@ -498,6 +501,7 @@
     if (!selectionAction) return;
     const action = selectionAction;
     selectionAction = null;
+    selectionScaleHandle = null;
     selectionAnchor = null;
     selectionOrigin = null;
     selectionSource = null;
