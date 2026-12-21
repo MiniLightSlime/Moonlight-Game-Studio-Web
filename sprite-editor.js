@@ -41,6 +41,8 @@
   let selectionSource = null;
   let selectionBefore = null;
   let selectionScaleHandle = null;
+  let selectionAnimationFrame = null;
+  let selectionDashOffset = 0;
 
   function calculateFitZoom(availableWidth, availableHeight, width, height) {
     if (![availableWidth, availableHeight, width, height].every(Number.isFinite) ||
@@ -205,11 +207,11 @@
     gridCtx.lineWidth = 2.5 / state.zoom;
     gridCtx.strokeStyle = '#172536';
     gridCtx.setLineDash([3 / state.zoom, 2 / state.zoom]);
-    gridCtx.lineDashOffset = 0;
+    gridCtx.lineDashOffset = selectionDashOffset;
     gridCtx.strokeRect(outlineX, outlineY, outlineWidth, outlineHeight);
     gridCtx.lineWidth = 1.25 / state.zoom;
     gridCtx.strokeStyle = '#ffffff';
-    gridCtx.lineDashOffset = 2.5 / state.zoom;
+    gridCtx.lineDashOffset = selectionDashOffset + 2.5 / state.zoom;
     gridCtx.strokeRect(outlineX, outlineY, outlineWidth, outlineHeight);
     gridCtx.setLineDash([]);
     const handleSize = 5 / state.zoom;
@@ -231,6 +233,15 @@
       gridCtx.strokeRect(x - half, y - half, handleSize, handleSize);
     });
     gridCtx.restore();
+    if (selection && selectionAnimationFrame === null) {
+      selectionAnimationFrame = requestAnimationFrame(animateSelectionMarquee);
+    }
+  }
+  function animateSelectionMarquee() {
+    selectionAnimationFrame = null;
+    if (!selection || !$('pixelEditorModal').classList.contains('open')) return;
+    selectionDashOffset = (selectionDashOffset + 0.5) % 5;
+    drawGrid();
   }
   function applySnapshot(snapshot) {
     setCanvasDimensions(snapshot.width, snapshot.height);
@@ -546,6 +557,20 @@
     setTool('select');
     drawGrid();
     setStatus('Selected entire sprite');
+  }
+  function nudgeSelection(dx, dy) {
+    if (!selection) return;
+    const nextX = Math.max(0, Math.min(state.width - selection.width, selection.x + dx));
+    const nextY = Math.max(0, Math.min(state.height - selection.height, selection.y + dy));
+    if (nextX === selection.x && nextY === selection.y) return;
+    const before = captureSnapshot();
+    const pixels = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
+    ctx.clearRect(selection.x, selection.y, selection.width, selection.height);
+    ctx.putImageData(pixels, nextX, nextY);
+    selection.x = nextX;
+    selection.y = nextY;
+    recordChange(before, 'Moved selection 1 px');
+    drawGrid();
   }
   function deleteSelection() {
     if (!selection) return;
@@ -1036,6 +1061,13 @@
       if (mod && key === 'z') { event.preventDefault(); event.stopImmediatePropagation(); undo(); return; }
       if (mod && key === 'y') { event.preventDefault(); event.stopImmediatePropagation(); redo(); return; }
       if (mod && key === 'a') { event.preventDefault(); selectAll(); return; }
+      if (mod && key === 'd') { event.preventDefault(); deselect(); return; }
+      if (selection && state.tool === 'select' && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+        event.preventDefault();
+        nudgeSelection(key === 'arrowleft' ? -1 : key === 'arrowright' ? 1 : 0,
+          key === 'arrowup' ? -1 : key === 'arrowdown' ? 1 : 0);
+        return;
+      }
       if (key === 'escape') { event.preventDefault(); deselect(); return; }
       if (key === 'delete' || key === 'backspace') { if (selection && state.tool === 'select') { event.preventDefault(); deleteSelection(); return; } }
       if (key === 'b') setTool('pencil');
