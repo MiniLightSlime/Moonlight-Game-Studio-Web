@@ -154,21 +154,25 @@
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
     if (state.background !== 'isometric') return;
-    // Scale the 2:1 isometric diamonds to the board instead of using
-    // a fixed pixel spacing. The full guide stays clipped to the canvas.
-    planeCtx.beginPath();
-    planeCtx.strokeStyle = '#b7c2cc';
-    planeCtx.lineWidth = 1 / state.zoom;
+    // Use a high-contrast, two-pass guide so the 2:1 plane remains legible
+    // over both light and dark sprite pixels at every zoom level.
     const verticalStep = Math.max(1, Math.min(state.width / 4, state.height / 2));
     const halfWidth = state.width / 2;
-    for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += verticalStep) {
-      const startY = offset + 0.5 / state.zoom;
-      planeCtx.moveTo(0, startY);
-      planeCtx.lineTo(state.width, startY + halfWidth);
-      planeCtx.moveTo(0, startY);
-      planeCtx.lineTo(state.width, startY - halfWidth);
-    }
-    planeCtx.stroke();
+    const drawLines = (color, lineWidth) => {
+      planeCtx.beginPath();
+      planeCtx.strokeStyle = color;
+      planeCtx.lineWidth = lineWidth / state.zoom;
+      for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += verticalStep) {
+        const startY = offset;
+        planeCtx.moveTo(0, startY);
+        planeCtx.lineTo(state.width, startY + halfWidth);
+        planeCtx.moveTo(0, startY);
+        planeCtx.lineTo(state.width, startY - halfWidth);
+      }
+      planeCtx.stroke();
+    };
+    drawLines('rgba(255, 255, 255, .96)', 2.6);
+    drawLines('rgba(25, 43, 64, .92)', 1.25);
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
