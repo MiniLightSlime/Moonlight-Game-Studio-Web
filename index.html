@@ -148,35 +148,33 @@
   </section>
 </div>
 
-<div class="studio-modal" id="pixelEditorModal" aria-hidden="true">
+<div class="studio-modal pixel-modal" id="pixelEditorModal" aria-hidden="true">
   <section class="studio-dialog pixel-dialog" role="dialog" aria-modal="true" aria-labelledby="pixelEditorTitle">
     <header class="studio-dialog-header pixel-dialog-header">
-      <div class="pixel-title-wrap">
-        <h2 id="pixelEditorTitle">Pixel sprite editor</h2>
-        <p>Draw crisp sprites, build a palette, and export transparent PNGs.</p>
-      </div>
+      <div class="pixel-title-wrap"><span class="pixel-kicker">MOONLIGHT / CREATIVE TOOLS</span><h2 id="pixelEditorTitle">Sprite editor</h2><p>Make crisp pixel art, one pixel at a time.</p></div>
       <div class="pixel-header-actions">
         <label class="pixel-name-label">Sprite name<input id="pixelSpriteName" value="new-sprite" maxlength="64" spellcheck="false"></label>
         <button class="btn small" id="pixelNewBtn" type="button">New</button>
-        <button class="btn small" id="pixelImportBtn" type="button">Import image</button>
-        <button class="btn small" id="pixelSaveBtn" type="button">Save to project</button>
-        <button class="btn small" id="pixelSaveAsBtn" type="button">Save As</button>
-        <button class="btn small primary" id="pixelDownloadBtn" type="button">Download PNG</button>
-        <button class="btn quiet square" data-close-modal="pixelEditorModal" aria-label="Close pixel sprite editor">×</button>
+        <button class="btn small" id="pixelImportBtn" type="button">Import</button>
+        <button class="btn small" id="pixelSaveBtn" type="button">Save</button>
+        <button class="btn small" id="pixelSaveAsBtn" type="button">Save as</button>
+        <button class="btn small primary" id="pixelDownloadBtn" type="button">Export PNG</button>
+        <button class="btn quiet square" data-close-modal="pixelEditorModal" aria-label="Close sprite editor">×</button>
       </div>
     </header>
     <div class="pixel-toolbar">
-      <div class="pixel-tool-group" role="toolbar" aria-label="Drawing tools">
+      <div class="pixel-tool-group pixel-draw-tools" role="toolbar" aria-label="Drawing tools">
+        <span class="pixel-toolbar-label">DRAW</span>
         <button class="btn small pixel-tool active" type="button" data-pixel-tool="pencil" aria-pressed="true" title="Pencil (B)">Pencil</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="eraser" aria-pressed="false" title="Eraser (E)">Eraser</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="fill" aria-pressed="false" title="Fill (G)">Fill</button>
-        <button class="btn small pixel-tool" type="button" data-pixel-tool="eyedropper" aria-pressed="false" title="Eyedropper (I)">Pick</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="eyedropper" aria-pressed="false" title="Eyedropper (I)">Picker</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="line" aria-pressed="false" title="Line (L)">Line</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="rectangle" aria-pressed="false" title="Rectangle (R)">Rectangle</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="select" aria-pressed="false" title="Select, move, and scale (M)">Select</button>
       </div>
-      <span class="pixel-toolbar-spacer"></span>
-      <div class="pixel-tool-group">
+      <div class="pixel-toolbar-spacer"></div>
+      <div class="pixel-tool-group pixel-edit-tools" role="toolbar" aria-label="Edit actions">
         <button class="btn small" id="pixelUndoBtn" type="button" title="Undo (Ctrl+Z)" disabled>Undo</button>
         <button class="btn small" id="pixelRedoBtn" type="button" title="Redo (Ctrl+Y)" disabled>Redo</button>
         <span class="pixel-toolbar-divider"></span>
@@ -188,31 +186,20 @@
     </div>
     <div class="pixel-editor-layout">
       <aside class="pixel-panel pixel-palette-panel">
-        <div class="pixel-panel-heading"><strong>Palette</strong><span id="pixelColorValue">#F8FAFC</span></div>
-        <div class="pixel-current-color"><span id="pixelCurrentColorSwatch"></span><label>Current color<input id="pixelColor" type="color" value="#f8fafc"></label></div>
+        <div class="pixel-panel-heading"><strong>Color</strong><span>PALETTE</span></div>
+        <div class="pixel-current-color"><span id="pixelCurrentColorSwatch"></span><label>Active color<input id="pixelColor" type="color" value="#f8fafc"></label></div>
+        <div class="pixel-color-value" id="pixelColorValue">#F8FAFC</div>
         <div class="pixel-palette" id="pixelPalette" aria-label="Color palette"></div>
-        <label class="pixel-control-label">Brush size
-          <select id="pixelBrushSize">
-            <option value="1">1 px</option>
-            <option value="2">2 px</option>
-            <option value="3">3 px</option>
-            <option value="4">4 px</option>
-            <option value="6">6 px</option>
-            <option value="8">8 px</option>
-          </select>
-        </label>
+        <div class="pixel-panel-rule"></div>
+        <label class="pixel-control-label">Brush size<select id="pixelBrushSize"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="6">6 px</option><option value="8">8 px</option></select></label>
         <label class="pixel-check-label"><input id="pixelMirrorToggle" type="checkbox"> Mirror drawing</label>
+        <p class="pixel-hint">Tip: use [ and ] to change brush size.</p>
       </aside>
       <main class="pixel-stage-panel">
         <div class="pixel-stage-toolbar">
-          <span class="pixel-canvas-label" id="pixelCanvasInfo">32 × 32 px</span>
+          <div class="pixel-document-meta"><strong id="pixelCanvasInfo">32 × 32 px</strong><span>TRANSPARENT CANVAS</span></div>
           <span class="pixel-stage-spacer"></span>
-          <label class="pixel-check-label pixel-background-label">Background
-            <select id="pixelBackgroundSelect" aria-label="Sprite canvas background">
-              <option value="checkerboard">Checkerboard</option>
-              <option value="isometric">Isometric plane</option>
-            </select>
-          </label>
+          <label class="pixel-check-label pixel-background-label">View<select id="pixelBackgroundSelect" aria-label="Sprite canvas background"><option value="checkerboard">Transparency</option><option value="isometric">Isometric guide</option></select></label>
           <span class="pixel-toolbar-divider"></span>
           <button class="btn small" id="pixelZoomFit" type="button" title="Fit canvas to the workspace">Fit</button>
           <button class="btn small square" id="pixelZoomOut" type="button" aria-label="Zoom out">−</button>
@@ -220,30 +207,21 @@
           <button class="btn small square" id="pixelZoomIn" type="button" aria-label="Zoom in">+</button>
         </div>
         <div class="pixel-canvas-viewport" id="pixelCanvasViewport">
-          <div class="pixel-canvas-wrap" id="pixelCanvasWrap">
-            <canvas id="pixelPlaneCanvas" width="32" height="32" aria-hidden="true"></canvas>
-            <canvas id="pixelCanvas" width="32" height="32" tabindex="0" aria-label="Pixel art drawing canvas"></canvas>
-            <canvas id="pixelGridCanvas" width="32" height="32" aria-hidden="true"></canvas>
-            <div id="pixelHoverOutline" aria-hidden="true"></div>
-          </div>
+          <div class="pixel-canvas-wrap" id="pixelCanvasWrap"><canvas id="pixelPlaneCanvas" width="32" height="32" aria-hidden="true"></canvas><canvas id="pixelCanvas" width="32" height="32" tabindex="0" aria-label="Pixel art drawing canvas"></canvas><canvas id="pixelGridCanvas" width="32" height="32" aria-hidden="true"></canvas><div id="pixelHoverOutline" aria-hidden="true"></div></div>
         </div>
         <div class="pixel-statusbar"><span id="pixelStatus">Ready to draw</span><span id="pixelCoords">X: — · Y: —</span></div>
       </main>
       <aside class="pixel-panel pixel-inspector-panel">
-        <div class="pixel-panel-heading"><strong>Canvas</strong><span>PIXEL ART</span></div>
-        <div class="pixel-size-fields">
-          <label>Width<input id="pixelWidth" type="number" min="1" max="256" value="32"></label>
-          <label>Height<input id="pixelHeight" type="number" min="1" max="256" value="32"></label>
-        </div>
-        <button class="btn small pixel-full-btn" id="pixelResizeBtn" type="button">Resize canvas</button>
-        <div class="pixel-inspector-divider"></div>
-        <label class="pixel-control-label">Edit existing project image
-          <select id="pixelAssetSelect"><option value="">Choose an image…</option></select>
-        </label>
-        <button class="btn small pixel-full-btn" id="pixelOpenAssetBtn" type="button">Edit selected image</button>
-        <p class="pixel-hint" id="pixelAssetHint">Imported images are copied into the editor. Your original asset stays unchanged.</p>
-        <div class="pixel-inspector-divider"></div>
-        <p class="pixel-shortcuts"><strong>Shortcuts</strong><span>B Pencil · E Eraser</span><span>G Fill · I Pick color</span><span>L Line · R Rectangle · M Select</span><span>Drag selection to move; drag its lower-right corner to scale (nearest neighbor)</span><span>Ctrl+Z Undo · Ctrl+Y Redo</span><span>[ / ] Brush size</span></p>
+        <div class="pixel-panel-heading"><strong>Canvas setup</strong><span>DOCUMENT</span></div>
+        <div class="pixel-size-fields"><label>Width<input id="pixelWidth" type="number" min="1" max="256" value="32"></label><label>Height<input id="pixelHeight" type="number" min="1" max="256" value="32"></label></div>
+        <button class="btn small pixel-full-btn" id="pixelResizeBtn" type="button">Apply dimensions</button>
+        <div class="pixel-panel-rule"></div>
+        <div class="pixel-panel-heading"><strong>Project image</strong></div>
+        <label class="pixel-control-label">Open existing image<select id="pixelAssetSelect"><option value="">Choose an image…</option></select></label>
+        <button class="btn small pixel-full-btn" id="pixelOpenAssetBtn" type="button">Open image</button>
+        <p class="pixel-hint" id="pixelAssetHint">Your original image stays unchanged until you save over it.</p>
+        <div class="pixel-panel-rule"></div>
+        <div class="pixel-shortcuts"><strong>Quick shortcuts</strong><span><kbd>B</kbd> Pencil · <kbd>E</kbd> Eraser</span><span><kbd>G</kbd> Fill · <kbd>I</kbd> Picker</span><span><kbd>M</kbd> Select · <kbd>Esc</kbd> Deselect</span><span><kbd>Ctrl+A</kbd> Select all · <kbd>Del</kbd> Remove</span><span>Drag a selection to move; use its handles to resize.</span></div>
       </aside>
     </div>
   </section>
