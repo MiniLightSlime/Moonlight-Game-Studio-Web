@@ -152,7 +152,7 @@ assert.match(spriteEditor, /state\.savedPath \|\| uniqueAssetPath/, 'Repeated sp
 const spritePathContext = vm.createContext({
   core: { getFiles: () => [{ path: 'Sprites/Hero.png' }, { path: 'sprites/hero-2.png' }] }
 });
-vm.runInContext(extract(spriteEditor, 'function uniqueAssetPath(', 'async function saveToProject()') +
+vm.runInContext(extract(spriteEditor, 'function uniqueAssetPath(', 'async function saveToProject(saveAs = false)') +
   '\nthis.uniqueAssetPath = uniqueAssetPath;', spritePathContext);
 assert.equal(spritePathContext.uniqueAssetPath('sprites/hero.png'), 'sprites/hero-3.png',
   'Sprite paths must avoid case-insensitive collisions across project files.');
