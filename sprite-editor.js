@@ -37,6 +37,7 @@
   let selection = null;
   let selectionAction = null;
   let selectionAnchor = null;
+  let selectionOrigin = null;
   let selectionSource = null;
   let selectionBefore = null;
 
@@ -373,6 +374,7 @@
       if (selectionBefore && selectionAction !== 'marquee') applySnapshot(selectionBefore);
       selectionAction = null;
       selectionAnchor = null;
+      selectionOrigin = null;
       selectionSource = null;
       selectionBefore = null;
       drawing = false;
@@ -409,13 +411,16 @@
       selectionAction = 'scale';
       selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
       selectionAnchor = { x: selection.x, y: selection.y };
+      selectionOrigin = { x: selection.x, y: selection.y };
     } else if (pointInSelection(point, selection)) {
       selectionAction = 'move';
       selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
       selectionAnchor = { x: point.x - selection.x, y: point.y - selection.y };
+      selectionOrigin = { x: selection.x, y: selection.y };
     } else {
       selectionAction = 'marquee';
       selectionAnchor = point;
+      selectionOrigin = null;
       selection = { x: point.x, y: point.y, width: 1, height: 1 };
       selectionSource = null;
       drawGrid();
@@ -446,14 +451,9 @@
       selection.width = width;
       selection.height = height;
     }
-    ctx.clearRect(selectionBefore.width ? (selectionAction === 'move' ? selectionAnchor.x : selection.x) : 0, 0, 0, 0);
     // Restore the original frame, then clear the original selected pixels.
     ctx.putImageData(selectionBefore.image, 0, 0);
-    if (selectionAction === 'move') {
-      ctx.clearRect(selectionAnchor.x, selectionAnchor.y, selectionSource.width, selectionSource.height);
-    } else {
-      ctx.clearRect(selection.x, selection.y, selectionSource.width, selectionSource.height);
-    }
+    ctx.clearRect(selectionOrigin.x, selectionOrigin.y, selectionSource.width, selectionSource.height);
     const temp = document.createElement('canvas');
     temp.width = selectionSource.width;
     temp.height = selectionSource.height;
@@ -468,6 +468,7 @@
     const action = selectionAction;
     selectionAction = null;
     selectionAnchor = null;
+    selectionOrigin = null;
     selectionSource = null;
     drawing = false;
     if (action !== 'marquee' && selectionBefore) {
