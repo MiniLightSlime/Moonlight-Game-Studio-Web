@@ -19,7 +19,7 @@
   ];
   const state = {
     width: 32, height: 32, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
-    brush: 1, background: 'checkerboard', mirror: false, dirty: false, sourcePath: null, savedPath: null,
+    brush: 1, background: 'checkerboard', showPixelGrid: false, mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
   const canvas = $('pixelCanvas');
@@ -176,34 +176,61 @@
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
-    if (selection) {
+    if (state.showPixelGrid && state.zoom >= 4) {
+      // One-screen-pixel solid separators keep individual pixels readable.
       gridCtx.save();
-      gridCtx.strokeStyle = 'rgba(255, 220, 120, .95)';
+      gridCtx.beginPath();
+      gridCtx.strokeStyle = 'rgba(18, 34, 52, .48)';
       gridCtx.lineWidth = 1 / state.zoom;
-      gridCtx.setLineDash([3 / state.zoom, 2 / state.zoom]);
-      gridCtx.strokeRect(selection.x + 0.5 / state.zoom, selection.y + 0.5 / state.zoom,
-        Math.max(0, selection.width - 1 / state.zoom), Math.max(0, selection.height - 1 / state.zoom));
-      gridCtx.setLineDash([]);
-      // Eight resize handles make the selection behave like a conventional
-      // pixel-editor marquee instead of exposing only a lower-right grip.
-      const handleSize = Math.max(1.5 / state.zoom, Math.min(3 / state.zoom, 5 / state.zoom));
-      const half = handleSize / 2;
-      const right = selection.x + selection.width - 1;
-      const bottom = selection.y + selection.height - 1;
-      const handles = [
-        [selection.x, selection.y], [(selection.x + right) / 2, selection.y], [right, selection.y],
-        [right, (selection.y + bottom) / 2], [right, bottom],
-        [(selection.x + right) / 2, bottom], [selection.x, bottom], [selection.x, (selection.y + bottom) / 2]
-      ];
-      gridCtx.fillStyle = '#ffe08a';
-      gridCtx.strokeStyle = '#26384b';
-      gridCtx.lineWidth = 1 / state.zoom;
-      handles.forEach(([x, y]) => {
-        gridCtx.fillRect(x - half, y - half, handleSize, handleSize);
-        gridCtx.strokeRect(x - half, y - half, handleSize, handleSize);
-      });
+      for (let x = 1; x < state.width; x++) {
+        const edge = x + 0.5 / state.zoom;
+        gridCtx.moveTo(edge, 0);
+        gridCtx.lineTo(edge, state.height);
+      }
+      for (let y = 1; y < state.height; y++) {
+        const edge = y + 0.5 / state.zoom;
+        gridCtx.moveTo(0, edge);
+        gridCtx.lineTo(state.width, edge);
+      }
+      gridCtx.stroke();
       gridCtx.restore();
     }
+    if (!selection) return;
+    gridCtx.save();
+    const outlineX = selection.x + 0.5 / state.zoom;
+    const outlineY = selection.y + 0.5 / state.zoom;
+    const outlineWidth = Math.max(0, selection.width - 1 / state.zoom);
+    const outlineHeight = Math.max(0, selection.height - 1 / state.zoom);
+    // High-contrast dashed marquee remains visible over light and dark art.
+    gridCtx.lineWidth = 2.5 / state.zoom;
+    gridCtx.strokeStyle = '#172536';
+    gridCtx.setLineDash([3 / state.zoom, 2 / state.zoom]);
+    gridCtx.lineDashOffset = 0;
+    gridCtx.strokeRect(outlineX, outlineY, outlineWidth, outlineHeight);
+    gridCtx.lineWidth = 1.25 / state.zoom;
+    gridCtx.strokeStyle = '#ffffff';
+    gridCtx.lineDashOffset = 2.5 / state.zoom;
+    gridCtx.strokeRect(outlineX, outlineY, outlineWidth, outlineHeight);
+    gridCtx.setLineDash([]);
+    const handleSize = 5 / state.zoom;
+    const half = handleSize / 2;
+    const right = selection.x + selection.width - 1;
+    const bottom = selection.y + selection.height - 1;
+    const middleX = (selection.x + right) / 2;
+    const middleY = (selection.y + bottom) / 2;
+    const handles = [
+      [selection.x, selection.y], [middleX, selection.y], [right, selection.y],
+      [right, middleY], [right, bottom], [middleX, bottom],
+      [selection.x, bottom], [selection.x, middleY]
+    ];
+    gridCtx.fillStyle = '#ffffff';
+    gridCtx.strokeStyle = '#172536';
+    gridCtx.lineWidth = 1 / state.zoom;
+    handles.forEach(([x, y]) => {
+      gridCtx.fillRect(x - half, y - half, handleSize, handleSize);
+      gridCtx.strokeRect(x - half, y - half, handleSize, handleSize);
+    });
+    gridCtx.restore();
   }
   function applySnapshot(snapshot) {
     setCanvasDimensions(snapshot.width, snapshot.height);
@@ -255,6 +282,7 @@
   }
   function setTool(tool) {
     state.tool = tool;
+    canvas.style.cursor = 'crosshair';
     updateToolButtons();
     setStatus(tool.charAt(0).toUpperCase() + tool.slice(1) + ' tool selected');
   }
@@ -572,8 +600,18 @@
     else if (state.tool === 'eraser') paintPixel(point.x, point.y, null);
   }
   function handlePointerMove(event) {
-    setHoveredPoint(isInsideCanvas(event) ? canvasPoint(event) : null);
-    if (!drawing) return;
+    const inside = isInsideCanvas(event);
+    const point = inside ? canvasPoint(event) : null;
+    setHoveredPoint(point);
+    if (!drawing) {
+      if (state.tool === 'select' && point) {
+        const handle = selectionHandleHit(point);
+        const cursors = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize',
+          n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+        canvas.style.cursor = handle ? cursors[handle] : pointInSelection(point, selection) ? 'move' : 'crosshair';
+      }
+      return;
+    }
     event.preventDefault();
     const point = canvasPoint(event);
     if (state.tool === 'select') {
@@ -942,6 +980,11 @@
       state.background = event.target.value;
       updateCanvasDisplay();
       setStatus(state.background === 'isometric' ? 'Isometric plane guide on · 2:1 angle' : 'Checkerboard background selected');
+    });
+    $('pixelGridToggle').addEventListener('change', event => {
+      state.showPixelGrid = event.target.checked;
+      drawGrid();
+      setStatus(state.showPixelGrid ? 'Pixel grid on · solid pixel separators' : 'Pixel grid off');
     });
     $('pixelMirrorToggle').addEventListener('change', event => {
       state.mirror = event.target.checked;
