@@ -114,6 +114,8 @@
     canvas.style.height = cssHeight + 'px';
     gridCanvas.style.width = cssWidth + 'px';
     gridCanvas.style.height = cssHeight + 'px';
+    planeCanvas.style.width = cssWidth + 'px';
+    planeCanvas.style.height = cssHeight + 'px';
     wrap.style.width = cssWidth + 'px';
     wrap.style.height = cssHeight + 'px';
     wrap.style.backgroundSize = checkerboard.patternSize + 'px ' + checkerboard.patternSize + 'px';
