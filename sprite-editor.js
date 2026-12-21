@@ -148,7 +148,7 @@
     const spacing = 8;
     planeCtx.beginPath();
     planeCtx.strokeStyle = 'rgba(48, 76, 101, .38)';
-    planeCtx.lineWidth = 0.35;
+    planeCtx.lineWidth = 1 / state.zoom;
     for (let offset = -state.height; offset <= state.width + state.height; offset += spacing) {
       planeCtx.moveTo(offset, 0);
       planeCtx.lineTo(offset - state.height * 2, state.height);
