@@ -309,6 +309,8 @@
   }
   function setPointColor(x, y, color) {
     if (x < 0 || y < 0 || x >= state.width || y >= state.height) return;
+    // An active marquee constrains all brush-based edits to its selected pixels.
+    if (selection && !pointInSelection({ x, y }, selection)) return;
     if (color === null) ctx.clearRect(x, y, 1, 1);
     else { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); }
   }
@@ -358,6 +360,7 @@
     return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16), 255];
   }
   function fillArea(x, y, color) {
+    if (selection && !pointInSelection({ x, y }, selection)) return;
     const image = ctx.getImageData(0, 0, state.width, state.height);
     const data = image.data;
     const start = (y * state.width + x) * 4;
@@ -368,6 +371,9 @@
     let head = 0;
     let tail = 0;
     function enqueue(index) {
+      const px = index % state.width;
+      const py = Math.floor(index / state.width);
+      if (selection && !pointInSelection({ x: px, y: py }, selection)) return;
       const offset = index * 4;
       if (data[offset] !== target[0] || data[offset + 1] !== target[1] ||
           data[offset + 2] !== target[2] || data[offset + 3] !== target[3]) return;
@@ -561,7 +567,7 @@
       recordChange(selectionBefore, action === 'move' ? 'Moved selected pixels' : 'Scaled selection with nearest-neighbor pixels');
     } else if (action === 'marquee') {
       setStatus(selection && selection.width > 1 && selection.height > 1
-        ? 'Selected ' + selection.width + ' × ' + selection.height + ' px · drag inside to move, corner to scale'
+        ? 'Selected ' + selection.width + ' × ' + selection.height + ' px · drag to move, handles to resize'
         : 'Selection created');
     }
     selectionBefore = null;
@@ -984,7 +990,7 @@
     $('pixelGridToggle').addEventListener('change', event => {
       state.showPixelGrid = event.target.checked;
       drawGrid();
-      setStatus(state.showPixelGrid ? 'Pixel grid on · solid pixel separators' : 'Pixel grid off');
+      setStatus(state.showPixelGrid ? 'Pixel grid on · solid separators appear at 4× zoom and above' : 'Pixel grid off');
     });
     $('pixelMirrorToggle').addEventListener('change', event => {
       state.mirror = event.target.checked;
