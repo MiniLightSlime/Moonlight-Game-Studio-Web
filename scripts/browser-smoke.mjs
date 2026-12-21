@@ -194,7 +194,7 @@ try {
     core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
   });
-  await page.waitForFunction(() => window.__dynamicAssetLoads === 2, { timeout: 10000 });
+  await page.waitForFunction(() => window.__dynamicAssetLoads === 2, null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.__dynamicAssetLoads), 2,
     'Dynamically assigned image src properties and setAttribute paths should resolve project assets in the preview.');
   await page.locator('[data-open-tool="assets"]').click();
