@@ -33,11 +33,11 @@ assert.doesNotMatch(html, /<style\b/, 'The document shell should not carry a lar
 assert.match(shellCss, /@media\s*\(max-width:\s*740px\)/, 'The extracted shell stylesheet must retain mobile layout rules.');
 assert.match(html, /src=["']studio-tools\.js["']/);
 assert.match(html, /src=["']sprite-editor\.js["']/);
-assert.match(html, /id="pixelCanvas" width="16" height="16"/, 'The default sprite canvas must be 16 × 16.');
-assert.match(html, /id="pixelGridCanvas" width="16" height="16"/, 'The pixel grid must start at 16 × 16.');
+assert.match(html, /id="pixelCanvas" width="32" height="32"/, 'The default sprite canvas must be 32 × 32.');
+assert.match(html, /id="pixelGridCanvas" width="32" height="32"/, 'The pixel grid must start at 32 × 32.');
 assert.match(html, /id="pixelHoverOutline" aria-hidden="true"/, 'The pixel editor must provide a non-exported cursor highlight overlay.');
-assert.match(html, /id="pixelWidth" type="number" min="1" max="256" value="16"/);
-assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="16"/);
+assert.match(html, /id="pixelWidth" type="number" min="1" max="256" value="32"/);
+assert.match(html, /id="pixelHeight" type="number" min="1" max="256" value="32"/);
 assert.match(html, /id="pixelZoomFit"/, 'The sprite editor must expose a Fit control.');
 const topbarMarkup = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] || '';
 assert.ok(topbarMarkup, 'The main application top bar must exist.');
@@ -340,4 +340,4 @@ assert.ok(tools.includes("const metadataPath = uniqueProjectPath(directory + bas
 assert.match(tools, /createdIds\.map\(id => core\.removeFile\(id\)/, 'Sprite-sheet slicing should roll back partial exports.');
 
 console.log('Moonlight Game Studio validation passed.');
-console.log('Checked release version ' + version + ', 16 × 16 sprite defaults, fit math, two-pixel checkerboard scaling and cursor highlighting, persistent preview across file switches, distinct project and build workflows, core/tool/sprite-editor JavaScript, responsive navigation, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP32 limits.');
+console.log('Checked release version ' + version + ', 32 × 32 sprite defaults, fit math, two-pixel checkerboard scaling and cursor highlighting, persistent preview across file switches, distinct project and build workflows, core/tool/sprite-editor JavaScript, responsive navigation, interface IDs, project path safety, six templates, ' + snippets.length + ' snippets, and ZIP32 limits.');
