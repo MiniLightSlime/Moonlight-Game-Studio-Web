@@ -497,6 +497,25 @@
     ctx.drawImage(temp, selection.x, selection.y, selection.width, selection.height);
     drawGrid();
   }
+  function deselect() {
+    if (!selection) return;
+    selection = null;
+    drawGrid();
+    setStatus('Selection cleared');
+  }
+  function selectAll() {
+    selection = { x: 0, y: 0, width: state.width, height: state.height };
+    setTool('select');
+    drawGrid();
+    setStatus('Selected entire sprite');
+  }
+  function deleteSelection() {
+    if (!selection) return;
+    const before = captureSnapshot();
+    ctx.clearRect(selection.x, selection.y, selection.width, selection.height);
+    recordChange(before, 'Cleared selected pixels');
+    drawGrid();
+  }
   function finishSelectionAction() {
     if (!selectionAction) return;
     const action = selectionAction;
@@ -963,6 +982,9 @@
       if (target && /INPUT|SELECT|TEXTAREA/.test(target.tagName)) return;
       if (mod && key === 'z') { event.preventDefault(); event.stopImmediatePropagation(); undo(); return; }
       if (mod && key === 'y') { event.preventDefault(); event.stopImmediatePropagation(); redo(); return; }
+      if (mod && key === 'a') { event.preventDefault(); selectAll(); return; }
+      if (key === 'escape') { event.preventDefault(); deselect(); return; }
+      if (key === 'delete' || key === 'backspace') { if (selection && state.tool === 'select') { event.preventDefault(); deleteSelection(); return; } }
       if (key === 'b') setTool('pencil');
       else if (key === 'e') setTool('eraser');
       else if (key === 'g') setTool('fill');
