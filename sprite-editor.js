@@ -184,8 +184,8 @@
       // pixel-editor marquee instead of exposing only a lower-right grip.
       const handleSize = Math.max(1.5 / state.zoom, Math.min(3 / state.zoom, 5 / state.zoom));
       const half = handleSize / 2;
-      const right = selection.x + selection.width;
-      const bottom = selection.y + selection.height;
+      const right = selection.x + selection.width - 1;
+      const bottom = selection.y + selection.height - 1;
       const handles = [
         [selection.x, selection.y], [(selection.x + right) / 2, selection.y], [right, selection.y],
         [right, (selection.y + bottom) / 2], [right, bottom],
