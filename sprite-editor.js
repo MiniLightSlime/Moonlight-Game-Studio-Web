@@ -153,13 +153,14 @@
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
     if (state.background !== 'isometric') return;
-    // A 2:1 isometric grid has 16 px horizontal by 8 px vertical diamonds.
-    // These guides are drawn in the canvas's native pixel coordinates.
+    // Scale the 2:1 isometric diamonds to the board instead of using
+    // a fixed pixel spacing. The full guide stays clipped to the canvas.
     planeCtx.beginPath();
     planeCtx.strokeStyle = 'rgba(48, 76, 101, .72)';
     planeCtx.lineWidth = 1 / state.zoom;
+    const verticalStep = Math.max(1, Math.min(state.width / 4, state.height / 2));
     const halfWidth = state.width / 2;
-    for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += 8) {
+    for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += verticalStep) {
       const startY = offset + 0.5 / state.zoom;
       planeCtx.moveTo(0, startY);
       planeCtx.lineTo(state.width, startY + halfWidth);
