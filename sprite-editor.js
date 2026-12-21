@@ -193,8 +193,8 @@
         Math.max(0, selection.width - 1 / state.zoom), Math.max(0, selection.height - 1 / state.zoom));
       gridCtx.setLineDash([]);
       gridCtx.fillStyle = '#ffe08a';
-      gridCtx.fillRect(selection.x + selection.width - 2 / state.zoom,
-        selection.y + selection.height - 2 / state.zoom, 2 / state.zoom, 2 / state.zoom);
+      gridCtx.fillRect(selection.x + selection.width - 8 / state.zoom,
+        selection.y + selection.height - 8 / state.zoom, 8 / state.zoom, 8 / state.zoom);
       gridCtx.restore();
     }
   }
