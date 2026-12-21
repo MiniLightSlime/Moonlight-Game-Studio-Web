@@ -196,6 +196,7 @@ try {
     core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
+    await core.refreshPreview();
   });
   try {
     await page.waitForFunction(() => window.__dynamicAssetLoads === 2, null, { timeout: 10000 });
