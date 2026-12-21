@@ -145,15 +145,17 @@
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
     if (state.background !== 'isometric') return;
-    const spacing = 16;
+    // A 2:1 isometric grid has 16 px horizontal by 8 px vertical diamonds.
+    // These guides are drawn in the canvas's native pixel coordinates.
     planeCtx.beginPath();
-    planeCtx.strokeStyle = 'rgba(48, 76, 101, .38)';
-    planeCtx.lineWidth = 1 / state.zoom;
-    for (let offset = -state.height; offset <= state.width + state.height; offset += spacing) {
-      planeCtx.moveTo(offset, 0);
-      planeCtx.lineTo(offset - state.height * 2, state.height);
-      planeCtx.moveTo(offset, 0);
-      planeCtx.lineTo(offset + state.height * 2, state.height);
+    planeCtx.strokeStyle = 'rgba(48, 76, 101, .72)';
+    planeCtx.lineWidth = 1;
+    const halfWidth = state.width / 2;
+    for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += 8) {
+      planeCtx.moveTo(0, offset + 0.5);
+      planeCtx.lineTo(state.width, offset + halfWidth + 0.5);
+      planeCtx.moveTo(0, offset + 0.5);
+      planeCtx.lineTo(state.width, offset - halfWidth + 0.5);
     }
     planeCtx.stroke();
   }
@@ -162,14 +164,14 @@
     if (!state.grid || state.zoom < 6) return;
     gridCtx.beginPath();
     gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
-    gridCtx.lineWidth = 1 / state.zoom;
+    gridCtx.lineWidth = 1;
     for (let x = 1; x < state.width; x++) {
-      gridCtx.moveTo(x, 0);
-      gridCtx.lineTo(x, state.height);
+      gridCtx.moveTo(x + 0.5, 0);
+      gridCtx.lineTo(x + 0.5, state.height);
     }
     for (let y = 1; y < state.height; y++) {
-      gridCtx.moveTo(0, y);
-      gridCtx.lineTo(state.width, y);
+      gridCtx.moveTo(0, y + 0.5);
+      gridCtx.lineTo(state.width, y + 0.5);
     }
     gridCtx.stroke();
   }
@@ -543,7 +545,7 @@
   }
   function newSprite() {
     if (state.dirty && !window.confirm('Discard the unsaved sprite changes?')) return;
-    resetSprite(16, 16);
+    resetSprite(32, 32);
   }
   function imageFile(file) { return /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || ''); }
   function updateAssetSelect() {
