@@ -2246,3 +2246,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   #pixelEditorModal .pixel-canvas-viewport { min-height: 260px; padding: 14px; }
   #pixelEditorModal .pixel-stage-toolbar { flex-wrap: wrap; padding: 8px; }
 }
+
+/* Pixel grid and selection-tool affordances */
+#pixelEditorModal .pixel-grid-toggle { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel2); }
+#pixelEditorModal .pixel-grid-toggle input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+#pixelEditorModal #pixelCanvas { cursor: crosshair; }
+#pixelEditorModal #pixelGridCanvas { image-rendering: pixelated; }
+@media (max-width: 760px) {
+  #pixelEditorModal .pixel-grid-toggle { min-height: 32px; }
+}
