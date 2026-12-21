@@ -395,6 +395,14 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  const originalSpriteData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=';
+  await page.evaluate(async imageData => {
+    const core = window.MoonlightStudio;
+    await core.saveAsset({ path: 'sprites/original.png', name: 'original.png', imageData, mimeType: 'image/png', byteSize: 68 });
+    core.addFile('original.png', '', { path: 'sprites/original.png', binary: true, imageData, mimeType: 'image/png', byteSize: 68, quiet: true });
+    await core.saveAsset({ path: 'sprites/recovered.png', name: 'recovered.png', imageData, mimeType: 'image/png', byteSize: 68 });
+    core.addFile('recovered.png', '', { path: 'sprites/recovered.png', binary: true, imageData: 'data:image/png;base64,not-valid', mimeType: 'image/png', byteSize: 68, quiet: true });
+  }, originalSpriteData);
   const spriteButton = page.getByRole('button', { name: 'Open pixel sprite editor' });
   await spriteButton.click();
   await page.waitForFunction(() => {
@@ -405,6 +413,15 @@ try {
       document.querySelector('.app')?.inert === true &&
       modal.contains(document.activeElement);
   });
+  assert.equal(await page.locator('#pixelSaveAsBtn').count(), 1, 'The sprite editor should expose a separate Save As action.');
+  await page.locator('#pixelAssetSelect').selectOption('sprites/recovered.png');
+  await page.locator('#pixelOpenAssetBtn').click();
+  await page.waitForFunction(() => document.querySelector('#pixelCanvasInfo')?.textContent === '1 × 1 px');
+  assert.match(await page.locator('#pixelStatus').textContent(), /Imported 1 × 1 px/,
+    'The sprite editor should fall back to the valid stored image when the in-memory image data is stale.');
+  await page.locator('#pixelAssetSelect').selectOption('sprites/original.png');
+  await page.locator('#pixelOpenAssetBtn').click();
+  await page.waitForFunction(() => document.querySelector('#pixelCanvasInfo')?.textContent === '1 × 1 px');
   const pixelCanvas = page.locator('#pixelCanvas');
   const pixelBounds = await pixelCanvas.boundingBox();
   assert.ok(pixelBounds?.width > 0 && pixelBounds?.height > 0, 'The sprite canvas should be visible when its editor opens.');
@@ -439,6 +456,30 @@ try {
     'none', 'The cursor outline should hide when the pointer leaves the sprite canvas.');
   assert.equal(await page.locator('#pixelCoords').textContent(), 'X: — · Y: —',
     'Pixel coordinates should reset when the pointer leaves the sprite canvas.');
+  await page.locator('#pixelSpriteName').fill('original');
+  await page.locator('#pixelSaveAsBtn').click();
+  await page.waitForFunction(() => Boolean(window.MoonlightStudio.getFileByPath('sprites/original-2.png')));
+  const duplicateInitial = await page.evaluate(() => ({
+    original: window.MoonlightStudio.getFileByPath('sprites/original.png')?.imageData,
+    duplicate: window.MoonlightStudio.getFileByPath('sprites/original-2.png')?.imageData
+  }));
+  assert.equal(duplicateInitial.original, originalSpriteData, 'Save As must leave the source sprite untouched.');
+  assert.equal(duplicateInitial.duplicate, originalSpriteData, 'Save As must create a pixel-identical copy under a separate asset path.');
+  await page.locator('#pixelColor').fill('#000000');
+  const editedBounds = await pixelCanvas.boundingBox();
+  await page.mouse.click(editedBounds.x + editedBounds.width / 2, editedBounds.y + editedBounds.height / 2);
+  await page.locator('#pixelSaveBtn').click();
+  await page.waitForFunction(() => {
+    const original = window.MoonlightStudio.getFileByPath('sprites/original.png');
+    const duplicate = window.MoonlightStudio.getFileByPath('sprites/original-2.png');
+    return original && duplicate && original.imageData !== duplicate.imageData;
+  });
+  const duplicateAfterEdit = await page.evaluate(() => ({
+    original: window.MoonlightStudio.getFileByPath('sprites/original.png')?.imageData,
+    duplicate: window.MoonlightStudio.getFileByPath('sprites/original-2.png')?.imageData
+  }));
+  assert.equal(duplicateAfterEdit.original, originalSpriteData, 'Saving edits after Save As must not overwrite the original asset.');
+  assert.notEqual(duplicateAfterEdit.duplicate, originalSpriteData, 'Normal Save should update the newly created copy.');
   await page.locator('#pixelSpriteName').focus();
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator('#pixelEditorModal').evaluate(element => element.contains(document.activeElement)),

@@ -447,12 +447,15 @@
     while (existing.has(key(base + '-' + index + suffix))) index++;
     return base + '-' + index + suffix;
   }
-  async function saveToProject() {
+  async function saveToProject(saveAs = false) {
     const name = safeSpriteName($('pixelSpriteName').value);
     $('pixelSaveBtn').disabled = true;
+    $('pixelSaveAsBtn').disabled = true;
     try {
       const data = canvas.toDataURL('image/png');
-      let path = state.savedPath || uniqueAssetPath('sprites/' + name + '.png');
+      let path = saveAs
+        ? uniqueAssetPath('sprites/' + name + '.png')
+        : state.savedPath || uniqueAssetPath('sprites/' + name + '.png');
       const collision = core.getFiles().find(file =>
         file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US')
       );
@@ -487,6 +490,7 @@
       core.showToast(error && error.message ? error.message : 'Could not save this sprite.', true);
     } finally {
       $('pixelSaveBtn').disabled = false;
+      $('pixelSaveAsBtn').disabled = false;
     }
   }
 
@@ -542,13 +546,22 @@
       : 'Import an image into the project first, or use Import image above.';
   }
   async function sourceForAsset(file) {
-    if (file.imageData) return file.imageData;
+    const sources = [];
+    const addSource = value => {
+      if (typeof value === 'string' && value && !sources.includes(value)) sources.push(value);
+    };
+    // Prefer the in-memory copy, but keep the durable asset-store copy as a fallback.
+    // A stale or partially restored file entry must not hide a valid saved image.
+    addSource(file.imageData);
     if (file.binary) {
       const stored = await core.readAsset(file.path);
-      return stored && stored.imageData ? stored.imageData : '';
+      addSource(stored?.imageData);
     }
-    if (/\.svg$/i.test(file.name)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(file.content);
-    return '';
+    if (/^data:image\//i.test(file.content || '')) addSource(file.content);
+    if (!sources.length && /\.svg$/i.test(file.name) && typeof file.content === 'string') {
+      addSource('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(file.content));
+    }
+    return sources;
   }
   async function assertSafeImageSource(source) {
     const response = await fetch(source);
@@ -642,8 +655,19 @@
     if (!file) { setStatus('Choose an image from the project first.'); return; }
     $('pixelOpenAssetBtn').disabled = true;
     try {
-      const source = await sourceForAsset(file);
-      await loadImageSource(source, file.name, file.path);
+      const sources = await sourceForAsset(file);
+      if (!sources.length) throw new Error('The selected image is not available in browser storage.');
+      let lastError = null;
+      for (const source of sources) {
+        try {
+          await loadImageSource(source, file.name, file.path);
+          lastError = null;
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      if (lastError) throw lastError;
     } catch (error) {
       core.showToast(error && error.message ? error.message : 'Could not open this image.', true);
       setStatus(error && error.message ? error.message : 'Could not open this image.');
@@ -711,7 +735,8 @@
     $('pixelImportBtn').addEventListener('click', () => $('pixelLocalImport').click());
     $('pixelLocalImport').addEventListener('change', importLocalImage);
     $('pixelOpenAssetBtn').addEventListener('click', openSelectedAsset);
-    $('pixelSaveBtn').addEventListener('click', saveToProject);
+    $('pixelSaveBtn').addEventListener('click', () => saveToProject());
+    $('pixelSaveAsBtn').addEventListener('click', () => saveToProject(true));
     $('pixelDownloadBtn').addEventListener('click', downloadPNG);
     $('pixelZoomFit').addEventListener('click', fitCanvas);
     $('pixelZoomOut').addEventListener('click', () => zoomCanvas(-2));
