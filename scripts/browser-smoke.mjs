@@ -445,10 +445,11 @@ try {
   const pixelCanvas = page.locator('#pixelCanvas');
   const pixelBounds = await pixelCanvas.boundingBox();
   assert.ok(pixelBounds?.width > 0 && pixelBounds?.height > 0, 'The sprite canvas should be visible when its editor opens.');
-  const hoverX = 3, hoverY = 4;
+  const canvasDimensions = await pixelCanvas.evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
+  const hoverX = 0, hoverY = 0;
   await page.mouse.move(
-    pixelBounds.x + pixelBounds.width * (hoverX + 0.5) / 16,
-    pixelBounds.y + pixelBounds.height * (hoverY + 0.5) / 16
+    pixelBounds.x + pixelBounds.width * (hoverX + 0.5) / canvasDimensions.width,
+    pixelBounds.y + pixelBounds.height * (hoverY + 0.5) / canvasDimensions.height
   );
   const hoverState = await page.evaluate(() => {
     const canvas = document.querySelector('#pixelCanvas');
