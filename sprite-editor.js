@@ -125,6 +125,7 @@
     $('pixelHeight').value = state.height;
     $('pixelZoomLabel').textContent = state.autoFit ? 'Fit · ' + state.zoom + '×' : state.zoom + '×';
     drawGrid();
+    drawIsometricPlane();
   }
   function setCanvasDimensions(width, height) {
     setHoveredPoint(null);
@@ -140,7 +141,6 @@
     planeCtx.imageSmoothingEnabled = false;
     gridCtx.imageSmoothingEnabled = false;
     updateCanvasDisplay();
-    drawIsometricPlane();
   }
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
