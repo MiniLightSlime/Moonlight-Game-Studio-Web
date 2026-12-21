@@ -744,7 +744,6 @@
     });
     $('pixelBackgroundSelect').addEventListener('change', event => {
       state.background = event.target.value;
-      drawIsometricPlane();
       updateCanvasDisplay();
       setStatus(state.background === 'isometric' ? 'Isometric plane guide on · 2:1 angle' : 'Checkerboard background selected');
     });
