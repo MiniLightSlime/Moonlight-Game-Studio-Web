@@ -19,7 +19,7 @@
   ];
   const state = {
     width: 32, height: 32, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
-    brush: 1, grid: true, background: 'checkerboard', mirror: false, dirty: false, sourcePath: null, savedPath: null,
+    brush: 1, background: 'checkerboard', mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
   const canvas = $('pixelCanvas');
@@ -171,20 +171,6 @@
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
-    if (state.grid) {
-      gridCtx.beginPath();
-      gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
-      gridCtx.lineWidth = 1 / state.zoom;
-      for (let x = 1; x < state.width; x++) {
-        gridCtx.moveTo(x + 0.5 / state.zoom, 0);
-        gridCtx.lineTo(x + 0.5 / state.zoom, state.height);
-      }
-      for (let y = 1; y < state.height; y++) {
-        gridCtx.moveTo(0, y + 0.5 / state.zoom);
-        gridCtx.lineTo(state.width, y + 0.5 / state.zoom);
-      }
-      gridCtx.stroke();
-    }
     if (selection) {
       gridCtx.save();
       gridCtx.strokeStyle = 'rgba(255, 220, 120, .95)';
@@ -881,10 +867,6 @@
     $('pixelBrushSize').addEventListener('change', event => {
       state.brush = Math.max(1, Math.min(8, Number(event.target.value) || 1));
       setStatus('Brush size ' + state.brush + ' px');
-    });
-    $('pixelGridToggle').addEventListener('change', event => {
-      state.grid = event.target.checked;
-      drawGrid();
     });
     $('pixelBackgroundSelect').addEventListener('change', event => {
       state.background = event.target.value;
