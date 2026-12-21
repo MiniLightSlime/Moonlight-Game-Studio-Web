@@ -19,7 +19,7 @@
   ];
   const state = {
     width: 32, height: 32, zoom: 12, autoFit: true, tool: 'pencil', color: '#F3F4F6',
-    brush: 1, background: 'checkerboard', mirror: false, dirty: false, sourcePath: null, savedPath: null,
+    brush: 1, background: 'checkerboard', showPixelGrid: false, mirror: false, dirty: false, sourcePath: null, savedPath: null,
     undo: [], redo: []
   };
   const canvas = $('pixelCanvas');
@@ -41,6 +41,8 @@
   let selectionSource = null;
   let selectionBefore = null;
   let selectionScaleHandle = null;
+  let selectionAnimationFrame = null;
+  let selectionDashOffset = 0;
 
   function calculateFitZoom(availableWidth, availableHeight, width, height) {
     if (![availableWidth, availableHeight, width, height].every(Number.isFinite) ||
@@ -154,52 +156,92 @@
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
     if (state.background !== 'isometric') return;
-    // Scale the 2:1 isometric diamonds to the board instead of using
-    // a fixed pixel spacing. The full guide stays clipped to the canvas.
-    planeCtx.beginPath();
-    planeCtx.strokeStyle = '#b7c2cc';
-    planeCtx.lineWidth = 1 / state.zoom;
+    // Use a high-contrast, two-pass guide so the 2:1 plane remains legible
+    // over both light and dark sprite pixels at every zoom level.
     const verticalStep = Math.max(1, Math.min(state.width / 4, state.height / 2));
     const halfWidth = state.width / 2;
-    for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += verticalStep) {
-      const startY = offset + 0.5 / state.zoom;
-      planeCtx.moveTo(0, startY);
-      planeCtx.lineTo(state.width, startY + halfWidth);
-      planeCtx.moveTo(0, startY);
-      planeCtx.lineTo(state.width, startY - halfWidth);
-    }
-    planeCtx.stroke();
+    const drawLines = (color, lineWidth) => {
+      planeCtx.beginPath();
+      planeCtx.strokeStyle = color;
+      planeCtx.lineWidth = lineWidth / state.zoom;
+      for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += verticalStep) {
+        const startY = offset;
+        planeCtx.moveTo(0, startY);
+        planeCtx.lineTo(state.width, startY + halfWidth);
+        planeCtx.moveTo(0, startY);
+        planeCtx.lineTo(state.width, startY - halfWidth);
+      }
+      planeCtx.stroke();
+    };
+    drawLines('rgba(255, 255, 255, .96)', 2.6);
+    drawLines('rgba(25, 43, 64, .92)', 1.25);
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
-    if (selection) {
+    if (state.showPixelGrid && state.zoom >= 4) {
+      // One-screen-pixel solid separators keep individual pixels readable.
       gridCtx.save();
-      gridCtx.strokeStyle = 'rgba(255, 220, 120, .95)';
+      gridCtx.beginPath();
+      gridCtx.strokeStyle = 'rgba(18, 34, 52, .48)';
       gridCtx.lineWidth = 1 / state.zoom;
-      gridCtx.setLineDash([3 / state.zoom, 2 / state.zoom]);
-      gridCtx.strokeRect(selection.x + 0.5 / state.zoom, selection.y + 0.5 / state.zoom,
-        Math.max(0, selection.width - 1 / state.zoom), Math.max(0, selection.height - 1 / state.zoom));
-      gridCtx.setLineDash([]);
-      // Eight resize handles make the selection behave like a conventional
-      // pixel-editor marquee instead of exposing only a lower-right grip.
-      const handleSize = Math.max(1.5 / state.zoom, Math.min(3 / state.zoom, 5 / state.zoom));
-      const half = handleSize / 2;
-      const right = selection.x + selection.width - 1;
-      const bottom = selection.y + selection.height - 1;
-      const handles = [
-        [selection.x, selection.y], [(selection.x + right) / 2, selection.y], [right, selection.y],
-        [right, (selection.y + bottom) / 2], [right, bottom],
-        [(selection.x + right) / 2, bottom], [selection.x, bottom], [selection.x, (selection.y + bottom) / 2]
-      ];
-      gridCtx.fillStyle = '#ffe08a';
-      gridCtx.strokeStyle = '#26384b';
-      gridCtx.lineWidth = 1 / state.zoom;
-      handles.forEach(([x, y]) => {
-        gridCtx.fillRect(x - half, y - half, handleSize, handleSize);
-        gridCtx.strokeRect(x - half, y - half, handleSize, handleSize);
-      });
+      for (let x = 1; x < state.width; x++) {
+        const edge = x + 0.5 / state.zoom;
+        gridCtx.moveTo(edge, 0);
+        gridCtx.lineTo(edge, state.height);
+      }
+      for (let y = 1; y < state.height; y++) {
+        const edge = y + 0.5 / state.zoom;
+        gridCtx.moveTo(0, edge);
+        gridCtx.lineTo(state.width, edge);
+      }
+      gridCtx.stroke();
       gridCtx.restore();
     }
+    if (!selection) return;
+    gridCtx.save();
+    const outlineX = selection.x + 0.5 / state.zoom;
+    const outlineY = selection.y + 0.5 / state.zoom;
+    const outlineWidth = Math.max(0, selection.width - 1 / state.zoom);
+    const outlineHeight = Math.max(0, selection.height - 1 / state.zoom);
+    // High-contrast dashed marquee remains visible over light and dark art.
+    gridCtx.lineWidth = 2.5 / state.zoom;
+    gridCtx.strokeStyle = '#172536';
+    gridCtx.setLineDash([3 / state.zoom, 2 / state.zoom]);
+    gridCtx.lineDashOffset = selectionDashOffset;
+    gridCtx.strokeRect(outlineX, outlineY, outlineWidth, outlineHeight);
+    gridCtx.lineWidth = 1.25 / state.zoom;
+    gridCtx.strokeStyle = '#ffffff';
+    gridCtx.lineDashOffset = selectionDashOffset + 2.5 / state.zoom;
+    gridCtx.strokeRect(outlineX, outlineY, outlineWidth, outlineHeight);
+    gridCtx.setLineDash([]);
+    const handleSize = 5 / state.zoom;
+    const half = handleSize / 2;
+    const right = selection.x + selection.width - 1;
+    const bottom = selection.y + selection.height - 1;
+    const middleX = (selection.x + right) / 2;
+    const middleY = (selection.y + bottom) / 2;
+    const handles = [
+      [selection.x, selection.y], [middleX, selection.y], [right, selection.y],
+      [right, middleY], [right, bottom], [middleX, bottom],
+      [selection.x, bottom], [selection.x, middleY]
+    ];
+    gridCtx.fillStyle = '#ffffff';
+    gridCtx.strokeStyle = '#172536';
+    gridCtx.lineWidth = 1 / state.zoom;
+    handles.forEach(([x, y]) => {
+      gridCtx.fillRect(x - half, y - half, handleSize, handleSize);
+      gridCtx.strokeRect(x - half, y - half, handleSize, handleSize);
+    });
+    gridCtx.restore();
+    if (selection && selectionAnimationFrame === null) {
+      selectionAnimationFrame = requestAnimationFrame(animateSelectionMarquee);
+    }
+  }
+  function animateSelectionMarquee() {
+    selectionAnimationFrame = null;
+    if (!selection || !$('pixelEditorModal').classList.contains('open')) return;
+    selectionDashOffset = (selectionDashOffset + 0.5) % 5;
+    drawGrid();
   }
   function applySnapshot(snapshot) {
     setCanvasDimensions(snapshot.width, snapshot.height);
@@ -251,6 +293,7 @@
   }
   function setTool(tool) {
     state.tool = tool;
+    canvas.style.cursor = 'crosshair';
     updateToolButtons();
     setStatus(tool.charAt(0).toUpperCase() + tool.slice(1) + ' tool selected');
   }
@@ -277,6 +320,8 @@
   }
   function setPointColor(x, y, color) {
     if (x < 0 || y < 0 || x >= state.width || y >= state.height) return;
+    // An active marquee constrains all brush-based edits to its selected pixels.
+    if (selection && !pointInSelection({ x, y }, selection)) return;
     if (color === null) ctx.clearRect(x, y, 1, 1);
     else { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); }
   }
@@ -326,6 +371,7 @@
     return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16), 255];
   }
   function fillArea(x, y, color) {
+    if (selection && !pointInSelection({ x, y }, selection)) return;
     const image = ctx.getImageData(0, 0, state.width, state.height);
     const data = image.data;
     const start = (y * state.width + x) * 4;
@@ -336,6 +382,9 @@
     let head = 0;
     let tail = 0;
     function enqueue(index) {
+      const px = index % state.width;
+      const py = Math.floor(index / state.width);
+      if (selection && !pointInSelection({ x: px, y: py }, selection)) return;
       const offset = index * 4;
       if (data[offset] !== target[0] || data[offset + 1] !== target[1] ||
           data[offset + 2] !== target[2] || data[offset + 3] !== target[3]) return;
@@ -509,6 +558,20 @@
     drawGrid();
     setStatus('Selected entire sprite');
   }
+  function nudgeSelection(dx, dy) {
+    if (!selection) return;
+    const nextX = Math.max(0, Math.min(state.width - selection.width, selection.x + dx));
+    const nextY = Math.max(0, Math.min(state.height - selection.height, selection.y + dy));
+    if (nextX === selection.x && nextY === selection.y) return;
+    const before = captureSnapshot();
+    const pixels = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
+    ctx.clearRect(selection.x, selection.y, selection.width, selection.height);
+    ctx.putImageData(pixels, nextX, nextY);
+    selection.x = nextX;
+    selection.y = nextY;
+    recordChange(before, 'Moved selection 1 px');
+    drawGrid();
+  }
   function deleteSelection() {
     if (!selection) return;
     const before = captureSnapshot();
@@ -529,7 +592,7 @@
       recordChange(selectionBefore, action === 'move' ? 'Moved selected pixels' : 'Scaled selection with nearest-neighbor pixels');
     } else if (action === 'marquee') {
       setStatus(selection && selection.width > 1 && selection.height > 1
-        ? 'Selected ' + selection.width + ' × ' + selection.height + ' px · drag inside to move, corner to scale'
+        ? 'Selected ' + selection.width + ' × ' + selection.height + ' px · drag to move, handles to resize'
         : 'Selection created');
     }
     selectionBefore = null;
@@ -568,24 +631,34 @@
     else if (state.tool === 'eraser') paintPixel(point.x, point.y, null);
   }
   function handlePointerMove(event) {
-    setHoveredPoint(isInsideCanvas(event) ? canvasPoint(event) : null);
-    if (!drawing) return;
+    const inside = isInsideCanvas(event);
+    const point = inside ? canvasPoint(event) : null;
+    setHoveredPoint(point);
+    if (!drawing) {
+      if (state.tool === 'select' && point) {
+        const handle = selectionHandleHit(point);
+        const cursors = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize',
+          n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+        canvas.style.cursor = handle ? cursors[handle] : pointInSelection(point, selection) ? 'move' : 'crosshair';
+      }
+      return;
+    }
     event.preventDefault();
-    const point = canvasPoint(event);
+    const currentPoint = canvasPoint(event);
     if (state.tool === 'select') {
-      renderSelectionPreview(point);
+      renderSelectionPreview(currentPoint);
       return;
     }
     if (state.tool === 'pencil') {
-      drawLine(lastPoint, point, state.color);
-      lastPoint = point;
+      drawLine(lastPoint, currentPoint, state.color);
+      lastPoint = currentPoint;
     } else if (state.tool === 'eraser') {
-      drawLine(lastPoint, point, null);
-      lastPoint = point;
+      drawLine(lastPoint, currentPoint, null);
+      lastPoint = currentPoint;
     } else if (state.tool === 'line' || state.tool === 'rectangle') {
       applySnapshot(strokeBefore);
-      if (state.tool === 'line') drawLine(strokeStart, point, state.color);
-      else drawRectangle(strokeStart, point, state.color);
+      if (state.tool === 'line') drawLine(strokeStart, currentPoint, state.color);
+      else drawRectangle(strokeStart, currentPoint, state.color);
     }
   }
   function handlePointerUp(event) {
@@ -939,6 +1012,11 @@
       updateCanvasDisplay();
       setStatus(state.background === 'isometric' ? 'Isometric plane guide on · 2:1 angle' : 'Checkerboard background selected');
     });
+    $('pixelGridToggle').addEventListener('change', event => {
+      state.showPixelGrid = event.target.checked;
+      drawGrid();
+      setStatus(state.showPixelGrid ? 'Pixel grid on · solid separators appear at 4× zoom and above' : 'Pixel grid off');
+    });
     $('pixelMirrorToggle').addEventListener('change', event => {
       state.mirror = event.target.checked;
       setStatus(state.mirror ? 'Horizontal mirror drawing on' : 'Mirror drawing off');
@@ -983,6 +1061,13 @@
       if (mod && key === 'z') { event.preventDefault(); event.stopImmediatePropagation(); undo(); return; }
       if (mod && key === 'y') { event.preventDefault(); event.stopImmediatePropagation(); redo(); return; }
       if (mod && key === 'a') { event.preventDefault(); selectAll(); return; }
+      if (mod && key === 'd') { event.preventDefault(); deselect(); return; }
+      if (selection && state.tool === 'select' && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+        event.preventDefault();
+        nudgeSelection(key === 'arrowleft' ? -1 : key === 'arrowright' ? 1 : 0,
+          key === 'arrowup' ? -1 : key === 'arrowdown' ? 1 : 0);
+        return;
+      }
       if (key === 'escape') { event.preventDefault(); deselect(); return; }
       if (key === 'delete' || key === 'backspace') { if (selection && state.tool === 'select') { event.preventDefault(); deleteSelection(); return; } }
       if (key === 'b') setTool('pencil');
