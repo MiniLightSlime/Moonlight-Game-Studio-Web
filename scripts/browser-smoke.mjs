@@ -185,7 +185,9 @@ try {
     const core = window.MoonlightStudio;
     await core.clearFiles();
     window.__dynamicAssetLoads = 0;
+    window.__dynamicAssetRequests = 0;
     window.addEventListener('message', event => {
+      if (event.data?.__studioAssetRequest === true) window.__dynamicAssetRequests++;
       if (event.data?.__dynamicAssetLoaded === 1) window.__dynamicAssetLoads++;
     });
     core.addFile('index.html', '<!doctype html><html><head><link rel="stylesheet" href="css/game.css"></head><body><img id="hero" src="assets/hero.png"><img id="runtime-property"><img id="runtime-attribute"><script>const propertyImage=document.getElementById("runtime-property");const attributeImage=document.getElementById("runtime-attribute");propertyImage.onload=()=>{if(propertyImage.currentSrc.startsWith("data:image/png"))parent.postMessage({__dynamicAssetLoaded:propertyImage.naturalWidth},"*")};attributeImage.onload=()=>{if(attributeImage.currentSrc.startsWith("data:image/png"))parent.postMessage({__dynamicAssetLoaded:attributeImage.naturalWidth},"*")};propertyImage.src="sprites/player.png";attributeImage.setAttribute("src","./sprites/player.png");</script><h1>Standalone game</h1><script src="js/game.js"></script></body></html>', { path: 'index.html', quiet: true });
@@ -195,7 +197,16 @@ try {
     core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
   });
-  await page.waitForFunction(() => window.__dynamicAssetLoads === 2, null, { timeout: 10000 });
+  try {
+    await page.waitForFunction(() => window.__dynamicAssetLoads === 2, null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      requests: window.__dynamicAssetRequests,
+      loads: window.__dynamicAssetLoads,
+      previewConsole: document.querySelector('#consoleOutput')?.innerText || ''
+    }));
+    throw new Error('Dynamic project asset loading failed: ' + JSON.stringify(diagnostics) + '. ' + error.message);
+  }
   assert.equal(await page.evaluate(() => window.__dynamicAssetLoads), 2,
     'Dynamically assigned image src properties and setAttribute paths should resolve project assets in the preview.');
   await page.locator('[data-open-tool="assets"]').click();
