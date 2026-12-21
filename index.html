@@ -173,6 +173,7 @@
         <button class="btn small pixel-tool" type="button" data-pixel-tool="eyedropper" aria-pressed="false" title="Eyedropper (I)">Pick</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="line" aria-pressed="false" title="Line (L)">Line</button>
         <button class="btn small pixel-tool" type="button" data-pixel-tool="rectangle" aria-pressed="false" title="Rectangle (R)">Rectangle</button>
+        <button class="btn small pixel-tool" type="button" data-pixel-tool="select" aria-pressed="false" title="Select, move, and scale (M)">Select</button>
       </div>
       <span class="pixel-toolbar-spacer"></span>
       <div class="pixel-tool-group">
@@ -204,7 +205,7 @@
       </aside>
       <main class="pixel-stage-panel">
         <div class="pixel-stage-toolbar">
-          <span class="pixel-canvas-label" id="pixelCanvasInfo">16 × 16 px</span>
+          <span class="pixel-canvas-label" id="pixelCanvasInfo">32 × 32 px</span>
           <span class="pixel-stage-spacer"></span>
           <label class="pixel-check-label"><input id="pixelGridToggle" type="checkbox" checked> Pixel grid</label>
           <label class="pixel-check-label pixel-background-label">Background
@@ -243,7 +244,7 @@
         <button class="btn small pixel-full-btn" id="pixelOpenAssetBtn" type="button">Edit selected image</button>
         <p class="pixel-hint" id="pixelAssetHint">Imported images are copied into the editor. Your original asset stays unchanged.</p>
         <div class="pixel-inspector-divider"></div>
-        <p class="pixel-shortcuts"><strong>Shortcuts</strong><span>B Pencil · E Eraser</span><span>G Fill · I Pick color</span><span>L Line · R Rectangle</span><span>Ctrl+Z Undo · Ctrl+Y Redo</span><span>[ / ] Brush size</span></p>
+        <p class="pixel-shortcuts"><strong>Shortcuts</strong><span>B Pencil · E Eraser</span><span>G Fill · I Pick color</span><span>L Line · R Rectangle · M Select</span><span>Drag selection to move; drag its lower-right corner to scale (nearest neighbor)</span><span>Ctrl+Z Undo · Ctrl+Y Redo</span><span>[ / ] Brush size</span></p>
       </aside>
     </div>
   </section>

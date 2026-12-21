@@ -34,6 +34,12 @@
   let strokeStart = null;
   let lastPoint = null;
   let strokeBefore = null;
+  let selection = null;
+  let selectionAction = null;
+  let selectionAnchor = null;
+  let selectionOrigin = null;
+  let selectionSource = null;
+  let selectionBefore = null;
 
   function calculateFitZoom(availableWidth, availableHeight, width, height) {
     if (![availableWidth, availableHeight, width, height].every(Number.isFinite) ||
@@ -114,6 +120,8 @@
     canvas.style.height = cssHeight + 'px';
     gridCanvas.style.width = cssWidth + 'px';
     gridCanvas.style.height = cssHeight + 'px';
+    planeCanvas.style.width = cssWidth + 'px';
+    planeCanvas.style.height = cssHeight + 'px';
     wrap.style.width = cssWidth + 'px';
     wrap.style.height = cssHeight + 'px';
     wrap.style.backgroundSize = checkerboard.patternSize + 'px ' + checkerboard.patternSize + 'px';
@@ -145,33 +153,50 @@
   function drawIsometricPlane() {
     planeCtx.clearRect(0, 0, state.width, state.height);
     if (state.background !== 'isometric') return;
-    const spacing = 16;
+    // A 2:1 isometric grid has 16 px horizontal by 8 px vertical diamonds.
+    // These guides are drawn in the canvas's native pixel coordinates.
     planeCtx.beginPath();
-    planeCtx.strokeStyle = 'rgba(48, 76, 101, .38)';
+    planeCtx.strokeStyle = 'rgba(48, 76, 101, .72)';
     planeCtx.lineWidth = 1 / state.zoom;
-    for (let offset = -state.height; offset <= state.width + state.height; offset += spacing) {
-      planeCtx.moveTo(offset, 0);
-      planeCtx.lineTo(offset - state.height * 2, state.height);
-      planeCtx.moveTo(offset, 0);
-      planeCtx.lineTo(offset + state.height * 2, state.height);
+    const halfWidth = state.width / 2;
+    for (let offset = -halfWidth; offset <= state.height + halfWidth; offset += 8) {
+      const startY = offset + 0.5 / state.zoom;
+      planeCtx.moveTo(0, startY);
+      planeCtx.lineTo(state.width, startY + halfWidth);
+      planeCtx.moveTo(0, startY);
+      planeCtx.lineTo(state.width, startY - halfWidth);
     }
     planeCtx.stroke();
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
-    if (!state.grid || state.zoom < 6) return;
-    gridCtx.beginPath();
-    gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
-    gridCtx.lineWidth = 1 / state.zoom;
-    for (let x = 1; x < state.width; x++) {
-      gridCtx.moveTo(x, 0);
-      gridCtx.lineTo(x, state.height);
+    if (state.grid) {
+      gridCtx.beginPath();
+      gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
+      gridCtx.lineWidth = 1 / state.zoom;
+      for (let x = 1; x < state.width; x++) {
+        gridCtx.moveTo(x + 0.5 / state.zoom, 0);
+        gridCtx.lineTo(x + 0.5 / state.zoom, state.height);
+      }
+      for (let y = 1; y < state.height; y++) {
+        gridCtx.moveTo(0, y + 0.5 / state.zoom);
+        gridCtx.lineTo(state.width, y + 0.5 / state.zoom);
+      }
+      gridCtx.stroke();
     }
-    for (let y = 1; y < state.height; y++) {
-      gridCtx.moveTo(0, y);
-      gridCtx.lineTo(state.width, y);
+    if (selection) {
+      gridCtx.save();
+      gridCtx.strokeStyle = 'rgba(255, 220, 120, .95)';
+      gridCtx.lineWidth = 1 / state.zoom;
+      gridCtx.setLineDash([3 / state.zoom, 2 / state.zoom]);
+      gridCtx.strokeRect(selection.x + 0.5 / state.zoom, selection.y + 0.5 / state.zoom,
+        Math.max(0, selection.width - 1 / state.zoom), Math.max(0, selection.height - 1 / state.zoom));
+      gridCtx.setLineDash([]);
+      gridCtx.fillStyle = '#ffe08a';
+      gridCtx.fillRect(selection.x + selection.width - 8 / state.zoom,
+        selection.y + selection.height - 8 / state.zoom, 8 / state.zoom, 8 / state.zoom);
+      gridCtx.restore();
     }
-    gridCtx.stroke();
   }
   function applySnapshot(snapshot) {
     setCanvasDimensions(snapshot.width, snapshot.height);
@@ -346,6 +371,17 @@
     drawGrid();
   }
   function cancelStroke() {
+    if (selectionAction) {
+      if (selectionBefore && selectionAction !== 'marquee') applySnapshot(selectionBefore);
+      selectionAction = null;
+      selectionAnchor = null;
+      selectionOrigin = null;
+      selectionSource = null;
+      selectionBefore = null;
+      drawing = false;
+      drawGrid();
+      return;
+    }
     if (!drawing) return;
     drawing = false;
     if (strokeBefore) applySnapshot(strokeBefore);
@@ -354,12 +390,108 @@
     lastPoint = null;
     drawGrid();
   }
+  function normalizeSelection(a, b) {
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    return { x, y, width: Math.abs(a.x - b.x) + 1, height: Math.abs(a.y - b.y) + 1 };
+  }
+  function pointInSelection(point, rect) {
+    return !!rect && point.x >= rect.x && point.y >= rect.y &&
+      point.x < rect.x + rect.width && point.y < rect.y + rect.height;
+  }
+  function selectionHandleHit(point) {
+    if (!selection) return false;
+    return point.x >= selection.x + selection.width - 2 &&
+      point.y >= selection.y + selection.height - 2 &&
+      point.x < selection.x + selection.width &&
+      point.y < selection.y + selection.height;
+  }
+  function beginSelectionAction(point, event) {
+    selectionBefore = captureSnapshot();
+    if (selectionHandleHit(point)) {
+      selectionAction = 'scale';
+      selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
+      selectionAnchor = { x: selection.x, y: selection.y };
+      selectionOrigin = { x: selection.x, y: selection.y };
+    } else if (pointInSelection(point, selection)) {
+      selectionAction = 'move';
+      selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
+      selectionAnchor = { x: point.x - selection.x, y: point.y - selection.y };
+      selectionOrigin = { x: selection.x, y: selection.y };
+    } else {
+      selectionAction = 'marquee';
+      selectionAnchor = point;
+      selectionOrigin = null;
+      selection = { x: point.x, y: point.y, width: 1, height: 1 };
+      selectionSource = null;
+      drawGrid();
+    }
+    drawing = true;
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+    setStatus(selectionAction === 'scale' ? 'Drag to scale selection' :
+      selectionAction === 'move' ? 'Drag to move selection' : 'Drag to select an area');
+  }
+  function renderSelectionPreview(point) {
+    if (!selectionAction || !selectionAnchor) return;
+    if (selectionAction === 'marquee') {
+      selection = normalizeSelection(selectionAnchor, point);
+      drawGrid();
+      return;
+    }
+    const before = selectionBefore;
+    applySnapshot(before);
+    if (selectionAction === 'move') {
+      selection = {
+        x: Math.max(0, Math.min(state.width - selectionSource.width, point.x - selectionAnchor.x)),
+        y: Math.max(0, Math.min(state.height - selectionSource.height, point.y - selectionAnchor.y)),
+        width: selectionSource.width, height: selectionSource.height
+      };
+    } else {
+      const width = Math.max(1, Math.min(state.width - selection.x, point.x - selectionAnchor.x + 1));
+      const height = Math.max(1, Math.min(state.height - selection.y, point.y - selectionAnchor.y + 1));
+      selection.width = width;
+      selection.height = height;
+    }
+    // Restore the original frame, then clear the original selected pixels.
+    ctx.putImageData(selectionBefore.image, 0, 0);
+    ctx.clearRect(selectionOrigin.x, selectionOrigin.y, selectionSource.width, selectionSource.height);
+    const temp = document.createElement('canvas');
+    temp.width = selectionSource.width;
+    temp.height = selectionSource.height;
+    const tempCtx = temp.getContext('2d');
+    tempCtx.putImageData(selectionSource, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(temp, selection.x, selection.y, selection.width, selection.height);
+    drawGrid();
+  }
+  function finishSelectionAction() {
+    if (!selectionAction) return;
+    const action = selectionAction;
+    selectionAction = null;
+    selectionAnchor = null;
+    selectionOrigin = null;
+    selectionSource = null;
+    drawing = false;
+    if (action !== 'marquee' && selectionBefore) {
+      recordChange(selectionBefore, action === 'move' ? 'Moved selected pixels' : 'Scaled selection with nearest-neighbor pixels');
+    } else if (action === 'marquee') {
+      setStatus(selection && selection.width > 1 && selection.height > 1
+        ? 'Selected ' + selection.width + ' × ' + selection.height + ' px · drag inside to move, corner to scale'
+        : 'Selection created');
+    }
+    selectionBefore = null;
+    drawGrid();
+  }
   function handlePointerDown(event) {
     if (event.button !== 0) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
     const point = canvasPoint(event);
     setHoveredPoint(point);
+    if (state.tool === 'select') {
+      beginSelectionAction(point, event);
+      return;
+    }
     if (state.tool === 'eyedropper') {
       const sample = ctx.getImageData(point.x, point.y, 1, 1).data;
       const hex = sample[3] === 0 ? '#000000' : '#' + Array.from(sample.slice(0, 3), value => value.toString(16).padStart(2, '0')).join('');
@@ -387,6 +519,10 @@
     if (!drawing) return;
     event.preventDefault();
     const point = canvasPoint(event);
+    if (state.tool === 'select') {
+      renderSelectionPreview(point);
+      return;
+    }
     if (state.tool === 'pencil') {
       drawLine(lastPoint, point, state.color);
       lastPoint = point;
@@ -403,6 +539,10 @@
     if (!drawing) return;
     setHoveredPoint(isInsideCanvas(event) ? canvasPoint(event) : null);
     const point = canvasPoint(event);
+    if (state.tool === 'select') {
+      finishSelectionAction();
+      return;
+    }
     if (state.tool === 'line' || state.tool === 'rectangle') {
       applySnapshot(strokeBefore);
       if (state.tool === 'line') drawLine(strokeStart, point, state.color);
@@ -451,6 +591,7 @@
     recordChange(before, kind === 'rotate' ? 'Rotated sprite' : 'Flipped sprite');
   }
   function clearSprite() {
+    if (!window.confirm('Clear the entire sprite? This can be undone.')) return;
     const before = captureSnapshot();
     ctx.clearRect(0, 0, state.width, state.height);
     recordChange(before, 'Canvas cleared');
@@ -531,8 +672,10 @@
     }
   }
   function resetSprite(width, height) {
+    selection = null;
+    selectionAction = null;
     state.autoFit = true;
-    state.savedPath = sourcePath && /\.png$/i.test(sourcePath) ? sourcePath : null;
+    state.savedPath = null;
     setCanvasDimensions(width, height);
     ctx.clearRect(0, 0, width, height);
     resetHistory();
@@ -543,7 +686,7 @@
   }
   function newSprite() {
     if (state.dirty && !window.confirm('Discard the unsaved sprite changes?')) return;
-    resetSprite(16, 16);
+    resetSprite(32, 32);
   }
   function imageFile(file) { return /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || ''); }
   function updateAssetSelect() {
@@ -796,6 +939,7 @@
       else if (key === 'i') setTool('eyedropper');
       else if (key === 'l') setTool('line');
       else if (key === 'r') setTool('rectangle');
+      else if (key === 'm') setTool('select');
       else if (key === '[' || key === ']') {
         event.preventDefault();
         const sizes = [1, 2, 3, 4, 6, 8];
