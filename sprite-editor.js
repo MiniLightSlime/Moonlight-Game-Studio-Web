@@ -644,21 +644,21 @@
       return;
     }
     event.preventDefault();
-    const point = canvasPoint(event);
+    const currentPoint = canvasPoint(event);
     if (state.tool === 'select') {
-      renderSelectionPreview(point);
+      renderSelectionPreview(currentPoint);
       return;
     }
     if (state.tool === 'pencil') {
-      drawLine(lastPoint, point, state.color);
-      lastPoint = point;
+      drawLine(lastPoint, currentPoint, state.color);
+      lastPoint = currentPoint;
     } else if (state.tool === 'eraser') {
-      drawLine(lastPoint, point, null);
-      lastPoint = point;
+      drawLine(lastPoint, currentPoint, null);
+      lastPoint = currentPoint;
     } else if (state.tool === 'line' || state.tool === 'rectangle') {
       applySnapshot(strokeBefore);
-      if (state.tool === 'line') drawLine(strokeStart, point, state.color);
-      else drawRectangle(strokeStart, point, state.color);
+      if (state.tool === 'line') drawLine(strokeStart, currentPoint, state.color);
+      else drawRectangle(strokeStart, currentPoint, state.color);
     }
   }
   function handlePointerUp(event) {
