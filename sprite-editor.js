@@ -429,6 +429,7 @@
     recordChange(before, kind === 'rotate' ? 'Rotated sprite' : 'Flipped sprite');
   }
   function clearSprite() {
+    if (!window.confirm('Clear the entire sprite canvas? This will remove all pixels. You can undo this action.')) return;
     const before = captureSnapshot();
     ctx.clearRect(0, 0, state.width, state.height);
     recordChange(before, 'Canvas cleared');
