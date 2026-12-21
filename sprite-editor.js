@@ -447,12 +447,15 @@
     while (existing.has(key(base + '-' + index + suffix))) index++;
     return base + '-' + index + suffix;
   }
-  async function saveToProject() {
+  async function saveToProject(saveAs = false) {
     const name = safeSpriteName($('pixelSpriteName').value);
     $('pixelSaveBtn').disabled = true;
+    $('pixelSaveAsBtn').disabled = true;
     try {
       const data = canvas.toDataURL('image/png');
-      let path = state.savedPath || uniqueAssetPath('sprites/' + name + '.png');
+      let path = saveAs
+        ? uniqueAssetPath('sprites/' + name + '.png')
+        : state.savedPath || uniqueAssetPath('sprites/' + name + '.png');
       const collision = core.getFiles().find(file =>
         file.path.toLocaleLowerCase('en-US') === path.toLocaleLowerCase('en-US')
       );
@@ -487,6 +490,7 @@
       core.showToast(error && error.message ? error.message : 'Could not save this sprite.', true);
     } finally {
       $('pixelSaveBtn').disabled = false;
+      $('pixelSaveAsBtn').disabled = false;
     }
   }
 
@@ -711,7 +715,8 @@
     $('pixelImportBtn').addEventListener('click', () => $('pixelLocalImport').click());
     $('pixelLocalImport').addEventListener('change', importLocalImage);
     $('pixelOpenAssetBtn').addEventListener('click', openSelectedAsset);
-    $('pixelSaveBtn').addEventListener('click', saveToProject);
+    $('pixelSaveBtn').addEventListener('click', () => saveToProject());
+    $('pixelSaveAsBtn').addEventListener('click', () => saveToProject(true));
     $('pixelDownloadBtn').addEventListener('click', downloadPNG);
     $('pixelZoomFit').addEventListener('click', fitCanvas);
     $('pixelZoomOut').addEventListener('click', () => zoomCanvas(-2));
