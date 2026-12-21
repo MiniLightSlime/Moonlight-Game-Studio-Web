@@ -170,19 +170,20 @@
   }
   function drawGrid() {
     gridCtx.clearRect(0, 0, state.width, state.height);
-    if (!state.grid) return;
-    gridCtx.beginPath();
-    gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
-    gridCtx.lineWidth = 1 / state.zoom;
-    for (let x = 1; x < state.width; x++) {
-      gridCtx.moveTo(x + 0.5 / state.zoom, 0);
-      gridCtx.lineTo(x + 0.5 / state.zoom, state.height);
+    if (state.grid) {
+      gridCtx.beginPath();
+      gridCtx.strokeStyle = 'rgba(7, 15, 25, .48)';
+      gridCtx.lineWidth = 1 / state.zoom;
+      for (let x = 1; x < state.width; x++) {
+        gridCtx.moveTo(x + 0.5 / state.zoom, 0);
+        gridCtx.lineTo(x + 0.5 / state.zoom, state.height);
+      }
+      for (let y = 1; y < state.height; y++) {
+        gridCtx.moveTo(0, y + 0.5 / state.zoom);
+        gridCtx.lineTo(state.width, y + 0.5 / state.zoom);
+      }
+      gridCtx.stroke();
     }
-    for (let y = 1; y < state.height; y++) {
-      gridCtx.moveTo(0, y + 0.5 / state.zoom);
-      gridCtx.lineTo(state.width, y + 0.5 / state.zoom);
-    }
-    gridCtx.stroke();
     if (selection) {
       gridCtx.save();
       gridCtx.strokeStyle = 'rgba(255, 220, 120, .95)';
