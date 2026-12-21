@@ -129,6 +129,7 @@ try {
   const keyboardFileOrder = await page.locator('#fileList .file-entry').evaluateAll(elements => elements.map(element => element.dataset.filePath));
   assert.ok(keyboardFileOrder.indexOf('alpha.html') < keyboardFileOrder.indexOf('zeta.html'),
     'Project files should be reorderable with Alt+Up when their Edit control is focused.');
+  await page.waitForFunction(() => /File alpha\\.html moved to position/.test(document.querySelector('#a11yAnnouncements')?.textContent || ''));
   assert.match(await page.locator('#a11yAnnouncements').textContent(), /File alpha\.html moved to position/,
     'Keyboard file reordering should be announced to assistive technology.');
   const alphaTabControl = page.locator('#tabs .tab[data-file-path="alpha.html"] .tab-main');
@@ -183,13 +184,20 @@ try {
   await page.evaluate(async () => {
     const core = window.MoonlightStudio;
     await core.clearFiles();
-    core.addFile('index.html', '<!doctype html><html><head><link rel="stylesheet" href="css/game.css"></head><body><img id="hero" src="assets/hero.png"><h1>Standalone game</h1><script src="js/game.js"></script></body></html>', { path: 'index.html', quiet: true });
+    window.__dynamicAssetLoads = 0;
+    window.addEventListener('message', event => {
+      if (event.data?.__dynamicAssetLoaded === 1) window.__dynamicAssetLoads++;
+    });
+    core.addFile('index.html', '<!doctype html><html><head><link rel="stylesheet" href="css/game.css"></head><body><img id="hero" src="assets/hero.png"><img id="runtime-property"><img id="runtime-attribute"><script>const propertyImage=document.getElementById("runtime-property");const attributeImage=document.getElementById("runtime-attribute");propertyImage.onload=()=>{if(propertyImage.currentSrc.startsWith("data:image/png"))parent.postMessage({__dynamicAssetLoaded:propertyImage.naturalWidth},"*")};attributeImage.onload=()=>{if(attributeImage.currentSrc.startsWith("data:image/png"))parent.postMessage({__dynamicAssetLoaded:attributeImage.naturalWidth},"*")};propertyImage.src="sprites/player.png";attributeImage.setAttribute("src","./sprites/player.png");</script><h1>Standalone game</h1><script src="js/game.js"></script></body></html>', { path: 'index.html', quiet: true });
     core.addFile('game.css', 'body { background: rgb(1, 2, 3); }', { path: 'css/game.css', quiet: true });
     core.addFile('game.js', 'window.standaloneBundleLoaded = true;', { path: 'js/game.js', quiet: true });
     core.addFile('hero.png', '', { path: 'assets/hero.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.addFile('player.png', '', { path: 'sprites/player.png', binary: true, imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5h8AAAAASUVORK5CYII=', mimeType: 'image/png', byteSize: 68, quiet: true });
     core.setPreview(core.getFileByPath('index.html').id);
   });
+  await page.waitForFunction(() => window.__dynamicAssetLoads === 2, null, { timeout: 10000 });
+  assert.equal(await page.evaluate(() => window.__dynamicAssetLoads), 2,
+    'Dynamically assigned image src properties and setAttribute paths should resolve project assets in the preview.');
   await page.locator('[data-open-tool="assets"]').click();
   await page.locator('#assetModal').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#assetFolderInput').count(), 1, 'The asset browser should support importing complete folders.');
@@ -942,7 +950,7 @@ try {
       name + ' must be rejected without creating a workspace.');
   }
   assert.deepEqual(pageErrors, [], 'The application raised browser errors: ' + pageErrors.join('; '));
-  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, sprite pixel hover alignment and dismissal, shared modal focus/inert behavior, persistent preview across editor-file switches, project start-page preview, local HTML navigation, ES module imports, clicker save restoration, distinct project/build actions, and static web ZIP export.');
+  console.log('Browser smoke tests passed: responsive overflow checks from 320px to desktop, six modal layouts on mobile, accessible control names, mobile view state announcements, sprite pixel hover alignment and dismissal, shared modal focus/inert behavior, persistent preview across editor-file switches, project start-page preview, static and dynamically assigned local assets, local HTML navigation, ES module imports, clicker save restoration, distinct project/build actions, and static web ZIP export.');
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
