@@ -40,6 +40,7 @@
   let selectionOrigin = null;
   let selectionSource = null;
   let selectionBefore = null;
+  let selectionScaleHandle = null;
 
   function calculateFitZoom(availableWidth, availableHeight, width, height) {
     if (![availableWidth, availableHeight, width, height].every(Number.isFinite) ||
@@ -179,9 +180,24 @@
       gridCtx.strokeRect(selection.x + 0.5 / state.zoom, selection.y + 0.5 / state.zoom,
         Math.max(0, selection.width - 1 / state.zoom), Math.max(0, selection.height - 1 / state.zoom));
       gridCtx.setLineDash([]);
+      // Eight resize handles make the selection behave like a conventional
+      // pixel-editor marquee instead of exposing only a lower-right grip.
+      const handleSize = Math.max(1.5 / state.zoom, Math.min(3 / state.zoom, 5 / state.zoom));
+      const half = handleSize / 2;
+      const right = selection.x + selection.width - 1;
+      const bottom = selection.y + selection.height - 1;
+      const handles = [
+        [selection.x, selection.y], [(selection.x + right) / 2, selection.y], [right, selection.y],
+        [right, (selection.y + bottom) / 2], [right, bottom],
+        [(selection.x + right) / 2, bottom], [selection.x, bottom], [selection.x, (selection.y + bottom) / 2]
+      ];
       gridCtx.fillStyle = '#ffe08a';
-      gridCtx.fillRect(selection.x + selection.width - 8 / state.zoom,
-        selection.y + selection.height - 8 / state.zoom, 8 / state.zoom, 8 / state.zoom);
+      gridCtx.strokeStyle = '#26384b';
+      gridCtx.lineWidth = 1 / state.zoom;
+      handles.forEach(([x, y]) => {
+        gridCtx.fillRect(x - half, y - half, handleSize, handleSize);
+        gridCtx.strokeRect(x - half, y - half, handleSize, handleSize);
+      });
       gridCtx.restore();
     }
   }
@@ -361,6 +377,7 @@
     if (selectionAction) {
       if (selectionBefore && selectionAction !== 'marquee') applySnapshot(selectionBefore);
       selectionAction = null;
+      selectionScaleHandle = null;
       selectionAnchor = null;
       selectionOrigin = null;
       selectionSource = null;
@@ -387,19 +404,37 @@
       point.x < rect.x + rect.width && point.y < rect.y + rect.height;
   }
   function selectionHandleHit(point) {
-    if (!selection) return false;
-    return point.x >= selection.x + selection.width - 2 &&
-      point.y >= selection.y + selection.height - 2 &&
-      point.x < selection.x + selection.width &&
-      point.y < selection.y + selection.height;
+    if (!selection) return null;
+    const right = selection.x + selection.width - 1;
+    const bottom = selection.y + selection.height - 1;
+    const middleX = selection.x + Math.floor((selection.width - 1) / 2);
+    const middleY = selection.y + Math.floor((selection.height - 1) / 2);
+    const handles = [
+      ['nw', selection.x, selection.y], ['n', middleX, selection.y], ['ne', right, selection.y],
+      ['e', right, middleY], ['se', right, bottom], ['s', middleX, bottom],
+      ['sw', selection.x, bottom], ['w', selection.x, middleY]
+    ];
+    const tolerance = Math.max(1, Math.ceil(3 / state.zoom));
+    const hit = handles.find(([, x, y]) =>
+      Math.abs(point.x - x) <= tolerance && Math.abs(point.y - y) <= tolerance);
+    return hit ? hit[0] : null;
   }
   function beginSelectionAction(point, event) {
     selectionBefore = captureSnapshot();
-    if (selectionHandleHit(point)) {
+    const handle = selectionHandleHit(point);
+    if (handle) {
       selectionAction = 'scale';
+      selectionScaleHandle = handle;
       selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
-      selectionAnchor = { x: selection.x, y: selection.y };
       selectionOrigin = { x: selection.x, y: selection.y };
+      const right = selection.x + selection.width - 1;
+      const bottom = selection.y + selection.height - 1;
+      selectionAnchor = {
+        x: handle.includes('w') ? right : handle.includes('e') ? selection.x : null,
+        y: handle.includes('n') ? bottom : handle.includes('s') ? selection.y : null
+      };
+      if (selectionAnchor.x === null) selectionAnchor.x = selection.x;
+      if (selectionAnchor.y === null) selectionAnchor.y = selection.y;
     } else if (pointInSelection(point, selection)) {
       selectionAction = 'move';
       selectionSource = ctx.getImageData(selection.x, selection.y, selection.width, selection.height);
@@ -415,8 +450,8 @@
     }
     drawing = true;
     if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
-    setStatus(selectionAction === 'scale' ? 'Drag to scale selection' :
-      selectionAction === 'move' ? 'Drag to move selection' : 'Drag to select an area');
+    setStatus(selectionAction === 'scale' ? 'Drag a selection handle to resize' :
+      selectionAction === 'move' ? 'Drag inside the selection to move it' : 'Drag to select an area');
   }
   function renderSelectionPreview(point) {
     if (!selectionAction || !selectionAnchor) return;
@@ -425,8 +460,7 @@
       drawGrid();
       return;
     }
-    const before = selectionBefore;
-    applySnapshot(before);
+    applySnapshot(selectionBefore);
     if (selectionAction === 'move') {
       selection = {
         x: Math.max(0, Math.min(state.width - selectionSource.width, point.x - selectionAnchor.x)),
@@ -434,12 +468,24 @@
         width: selectionSource.width, height: selectionSource.height
       };
     } else {
-      const width = Math.max(1, Math.min(state.width - selection.x, point.x - selectionAnchor.x + 1));
-      const height = Math.max(1, Math.min(state.height - selection.y, point.y - selectionAnchor.y + 1));
-      selection.width = width;
-      selection.height = height;
+      const old = selectionBefore;
+      const original = {
+        x: selectionOrigin.x, y: selectionOrigin.y,
+        width: selectionSource.width, height: selectionSource.height
+      };
+      const right = original.x + original.width - 1;
+      const bottom = original.y + original.height - 1;
+      let left = original.x, top = original.y, nextRight = right, nextBottom = bottom;
+      if (selectionScaleHandle.includes('w')) left = Math.min(right, point.x);
+      else if (selectionScaleHandle.includes('e')) nextRight = Math.max(original.x, point.x);
+      if (selectionScaleHandle.includes('n')) top = Math.min(bottom, point.y);
+      else if (selectionScaleHandle.includes('s')) nextBottom = Math.max(original.y, point.y);
+      left = Math.max(0, Math.min(state.width - 1, left));
+      top = Math.max(0, Math.min(state.height - 1, top));
+      nextRight = Math.max(left, Math.min(state.width - 1, nextRight));
+      nextBottom = Math.max(top, Math.min(state.height - 1, nextBottom));
+      selection = { x: left, y: top, width: nextRight - left + 1, height: nextBottom - top + 1 };
     }
-    // Restore the original frame, then clear the original selected pixels.
     ctx.putImageData(selectionBefore.image, 0, 0);
     ctx.clearRect(selectionOrigin.x, selectionOrigin.y, selectionSource.width, selectionSource.height);
     const temp = document.createElement('canvas');
@@ -451,10 +497,30 @@
     ctx.drawImage(temp, selection.x, selection.y, selection.width, selection.height);
     drawGrid();
   }
+  function deselect() {
+    if (!selection) return;
+    selection = null;
+    drawGrid();
+    setStatus('Selection cleared');
+  }
+  function selectAll() {
+    selection = { x: 0, y: 0, width: state.width, height: state.height };
+    setTool('select');
+    drawGrid();
+    setStatus('Selected entire sprite');
+  }
+  function deleteSelection() {
+    if (!selection) return;
+    const before = captureSnapshot();
+    ctx.clearRect(selection.x, selection.y, selection.width, selection.height);
+    recordChange(before, 'Cleared selected pixels');
+    drawGrid();
+  }
   function finishSelectionAction() {
     if (!selectionAction) return;
     const action = selectionAction;
     selectionAction = null;
+    selectionScaleHandle = null;
     selectionAnchor = null;
     selectionOrigin = null;
     selectionSource = null;
@@ -916,6 +982,9 @@
       if (target && /INPUT|SELECT|TEXTAREA/.test(target.tagName)) return;
       if (mod && key === 'z') { event.preventDefault(); event.stopImmediatePropagation(); undo(); return; }
       if (mod && key === 'y') { event.preventDefault(); event.stopImmediatePropagation(); redo(); return; }
+      if (mod && key === 'a') { event.preventDefault(); selectAll(); return; }
+      if (key === 'escape') { event.preventDefault(); deselect(); return; }
+      if (key === 'delete' || key === 'backspace') { if (selection && state.tool === 'select') { event.preventDefault(); deleteSelection(); return; } }
       if (key === 'b') setTool('pencil');
       else if (key === 'e') setTool('eraser');
       else if (key === 'g') setTool('fill');
