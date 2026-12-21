@@ -400,6 +400,8 @@ try {
     const core = window.MoonlightStudio;
     await core.saveAsset({ path: 'sprites/original.png', name: 'original.png', imageData, mimeType: 'image/png', byteSize: 68 });
     core.addFile('original.png', '', { path: 'sprites/original.png', binary: true, imageData, mimeType: 'image/png', byteSize: 68, quiet: true });
+    await core.saveAsset({ path: 'sprites/recovered.png', name: 'recovered.png', imageData, mimeType: 'image/png', byteSize: 68 });
+    core.addFile('recovered.png', '', { path: 'sprites/recovered.png', binary: true, imageData: 'data:image/png;base64,not-valid', mimeType: 'image/png', byteSize: 68, quiet: true });
   }, originalSpriteData);
   const spriteButton = page.getByRole('button', { name: 'Open pixel sprite editor' });
   await spriteButton.click();
@@ -412,6 +414,11 @@ try {
       modal.contains(document.activeElement);
   });
   assert.equal(await page.locator('#pixelSaveAsBtn').count(), 1, 'The sprite editor should expose a separate Save As action.');
+  await page.locator('#pixelAssetSelect').selectOption('sprites/recovered.png');
+  await page.locator('#pixelOpenAssetBtn').click();
+  await page.waitForFunction(() => document.querySelector('#pixelCanvasInfo')?.textContent === '1 × 1 px');
+  assert.match(await page.locator('#pixelStatus').textContent(), /Imported 1 × 1 px/,
+    'The sprite editor should fall back to the valid stored image when the in-memory image data is stale.');
   await page.locator('#pixelAssetSelect').selectOption('sprites/original.png');
   await page.locator('#pixelOpenAssetBtn').click();
   await page.waitForFunction(() => document.querySelector('#pixelCanvasInfo')?.textContent === '1 × 1 px');
